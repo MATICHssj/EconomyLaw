@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Copy, Share2, Users } from 'lucide-react';
 import {
-  coupleBalance,
+  householdMonth,
   formatMonthKey,
   monthEnd,
   monthKey,
@@ -10,12 +10,12 @@ import {
   type Household,
 } from '@fina/core';
 import { hasCloud } from '@/config';
+import { HouseholdSummary, MoneyArrangement } from './MoneyArrangement';
 import {
   createHousehold,
   createInvite,
   joinHousehold,
   leaveHousehold,
-  updateHousehold,
 } from '@/lib/household';
 import { useData } from '@/stores/data';
 import { useSession } from '@/stores/session';
@@ -25,7 +25,6 @@ import {
   Card,
   CardTitle,
   Input,
-  Money,
   MoneyInput,
   PageHeader,
   Segmented,
@@ -175,7 +174,7 @@ function HouseholdView({ household }: { household: Household }) {
   const [month] = useState(monthKey(todayISO()));
   const balance = useMemo(
     () =>
-      coupleBalance(
+      householdMonth(
         household,
         txs.filter(
           (t) =>
@@ -207,36 +206,7 @@ function HouseholdView({ household }: { household: Household }) {
       />
       <Card>
         <CardTitle>Cuentas claras · {formatMonthKey(month)}</CardTitle>
-        <p className="text-sm text-muted">
-          Gastos compartidos:{' '}
-          <Money cents={balance.totalSharedCents} className="font-semibold text-ink" /> · reparto{' '}
-          {household.splitMode === 'equal' ? '50/50' : 'según ingreso'}
-        </p>
-        <div className="mt-3 space-y-2">
-          {balance.members.map((m) => (
-            <div
-              key={m.uid}
-              className="flex items-center justify-between rounded-xl bg-surface-2 p-3"
-            >
-              <span className="font-medium text-ink">{names(m.uid)}</span>
-              <span className="text-right text-sm">
-                pagó <Money cents={m.paidCents} className="font-semibold text-ink" />
-                <span className="block text-xs text-muted">
-                  le toca <Money cents={m.fairShareCents} />
-                </span>
-              </span>
-            </div>
-          ))}
-        </div>
-        {balance.settlement ? (
-          <p className="mt-3 rounded-xl bg-accent-50 p-3 text-ink dark:bg-accent-950/50">
-            Para quedar a mano: <b>{names(balance.settlement.fromUid)}</b> le transfiere{' '}
-            <Money cents={balance.settlement.amountCents} className="font-bold" /> a{' '}
-            <b>{names(balance.settlement.toUid)}</b>.
-          </p>
-        ) : (
-          <p className="mt-3 text-income">¡Están a mano!</p>
-        )}
+        <HouseholdSummary household={household} month={balance} names={names} uid={uid} />
       </Card>
       <Card className="space-y-3">
         <CardTitle>Invitar</CardTitle>
@@ -274,34 +244,11 @@ function HouseholdView({ household }: { household: Household }) {
           </Button>
         )}
       </Card>
-      <Card className="space-y-3">
-        <CardTitle>Reparto de gastos</CardTitle>
-        <Segmented
-          value={household.splitMode}
-          onChange={(v) => void updateHousehold(household.id, { splitMode: v })}
-          options={[
-            { value: 'equal', label: '50 / 50' },
-            { value: 'income', label: 'Según ingreso' },
-          ]}
-        />
-        {household.splitMode === 'income' && (
-          <div className="space-y-2">
-            {household.members.map((m) => (
-              <MoneyInput
-                key={m}
-                label={`Ingreso de ${names(m)}`}
-                value={household.weights[m] ?? 0}
-                onChange={(v) =>
-                  void updateHousehold(household.id, { weights: { ...household.weights, [m]: v } })
-                }
-              />
-            ))}
-          </div>
-        )}
-      </Card>
+      <MoneyArrangement household={household} names={names} />
       <Tip>
-        Para registrar un gasto común, elige “{household.name}” al anotar, o cambia arriba a la
-        vista del hogar. Crea cuentas y metas compartidas desde esa vista.
+        Al anotar, elige <b>“De los dos”</b> para un gasto compartido, <b>“Solo mío”</b> para algo
+        personal o <b>“De tu pareja”</b> si le pagaste algo suyo. También puedes compartir viajes,
+        cuentas y metas.
       </Tip>
       <Button
         variant="ghost"

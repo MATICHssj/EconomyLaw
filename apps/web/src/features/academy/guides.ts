@@ -218,6 +218,57 @@ export const GUIDES: Lesson[] = [
   },
 ];
 
+GUIDES.push(
+  {
+    id: 'formulario-guia',
+    emoji: 'i:list',
+    title: 'Anota escribiendo o con formulario',
+    minutes: 1,
+    track: 'app',
+    level: 'basic',
+    body: [
+      'Toca **+**. Arriba eliges **Escribir** (“tacos 120”) o **Formulario**: pones el monto, en qué fue, la categoría y la fecha, como en “Editar”.',
+      '¿Se te pasó algo? Escribe **“ayer compré tacos 120”**, “antier súper 1,200” o “el lunes gasolina 500”. También puedes tocar **Hoy / Ayer / Antier** debajo de lo que escribiste.',
+      'Fina recuerda cuál modo usaste la última vez.',
+    ],
+    steps: [{ text: 'Abrir “Anotar” y probar el formulario', to: '/?capture=1' }],
+    tryIt: { label: 'Anotar algo', to: '/?capture=1' },
+  },
+  {
+    id: 'categorias-guia',
+    emoji: 'i:tag',
+    title: 'Tus categorías e íconos',
+    minutes: 2,
+    track: 'app',
+    level: 'basic',
+    body: [
+      'En **Más → Categorías e íconos** cambia el ícono y el color de cualquier categoría.',
+      'Crea **subcategorías**: en “Deporte y gym” toca **+ Sub** y crea “Fútbol de Mateo” con el ícono de pelota. Así distingues el deporte de tu hijo del tuyo.',
+      'Ponle **palabras para reconocerla** (“futbol, liga”) y cuando escribas “futbol 300” se irá ahí solita.',
+    ],
+    steps: [{ text: 'Personalizar mis categorías', to: '/categorias' }],
+    tryIt: { label: 'Ir a Categorías', to: '/categorias' },
+  },
+  {
+    id: 'herramientas-guia',
+    emoji: 'i:gas',
+    title: 'Calculadoras: gasolina y más',
+    minutes: 2,
+    track: 'app',
+    level: 'basic',
+    body: [
+      '**Gasolina:** toca cuántas rayas marca tu tanque y cuánto vas a cargar; te digo cuántos días te dura, cuándo volver a cargar y cuánto gastas al mes.',
+      '**Dividir la cuenta** con propina, **tu aguinaldo** (cuánto te toca y para cuándo) y **¿MSI o de contado?**',
+      'Están en **Más → Herramientas**.',
+    ],
+    steps: [
+      { text: '¿Cuánto me dura la gasolina?', to: '/herramientas/gasolina' },
+      { text: 'Calcular mi aguinaldo', to: '/herramientas/aguinaldo' },
+    ],
+    tryIt: { label: 'Probar la de gasolina', to: '/herramientas/gasolina' },
+  },
+);
+
 export type LearnPath = 'zero' | 'organized' | 'expert';
 
 /** Rutas: qué guías ver y en qué orden, según qué tanto sabes. */
@@ -228,12 +279,15 @@ export const PATHS: Record<LearnPath, { label: string; tagline: string; lessons:
     lessons: [
       'primeros-pasos',
       'captura',
+      'formulario-guia',
       'ver-gastos',
       'corregir',
       'preguntale',
       'hormiga',
+      'categorias-guia',
       'whatsapp-guia',
       'proteger',
+      'fraudes',
     ],
   },
   organized: {
@@ -244,16 +298,31 @@ export const PATHS: Record<LearnPath, { label: string; tagline: string; lessons:
       'presupuesto-guia',
       'pagos-guia',
       'automatico',
+      'herramientas-guia',
       'metas-guia',
       'tarjetas',
+      'estado-cuenta',
+      'debito-credito',
       'viajes',
       'pareja',
+      'pareja-modos',
     ],
   },
   expert: {
     label: 'Experto',
     tagline: 'Quiero control total y automatizar todo.',
-    lessons: ['reglas-guia', 'importar', 'basecero', 'deudas', 'patrimonio-guia', 'sat'],
+    lessons: [
+      'reglas-guia',
+      'importar',
+      'basecero',
+      'deudas',
+      'patrimonio-guia',
+      'apartados',
+      'comisiones',
+      'cuesta-enero',
+      'ptu',
+      'sat',
+    ],
   },
 };
 

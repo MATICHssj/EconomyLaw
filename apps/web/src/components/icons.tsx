@@ -1,4 +1,51 @@
 import {
+  Volleyball,
+  Medal,
+  Footprints,
+  Waves,
+  PersonStanding,
+  School,
+  Backpack,
+  Music,
+  Palette,
+  Gamepad2,
+  Dog,
+  Cat,
+  Hammer,
+  Plug,
+  Wifi,
+  Film,
+  Pizza,
+  Sandwich,
+  IceCream,
+  Apple,
+  Wine,
+  Glasses,
+  Syringe,
+  Cake,
+  Flower2,
+  TreePine,
+  Church,
+  Train,
+  SquareParking,
+  Umbrella,
+  Droplets,
+  Hotel,
+  Book,
+  Guitar,
+  ShoppingBasket,
+  Store,
+  Truck,
+  Bone,
+  Fish,
+  Carrot,
+  Milk,
+  Soup,
+  Popcorn,
+  Headphones,
+  Watch,
+  Bath,
+  Award,
   BedDouble,
   Building2,
   Globe,
@@ -204,6 +251,63 @@ export const ICONS = {
   map: MapIcon,
   city: Building2,
   nfc: Nfc,
+  // Para categorías personalizadas
+  ball: Volleyball,
+  trophy: Trophy,
+  medal: Medal,
+  run: Footprints,
+  swim: Waves,
+  bike: Bike,
+  gym: Dumbbell,
+  kid: Baby,
+  persona: PersonStanding,
+  school: School,
+  backpack: Backpack,
+  music: Music,
+  art: Palette,
+  games: Gamepad2,
+  dog: Dog,
+  cat: Cat,
+  tools: Wrench,
+  hammer: Hammer,
+  plug: Plug,
+  wifi: Wifi,
+  film: Film,
+  pizza: Pizza,
+  sandwich: Sandwich,
+  icecream: IceCream,
+  apple: Apple,
+  wine: Wine,
+  glasses: Glasses,
+  doctor: Stethoscope,
+  syringe: Syringe,
+  cake: Cake,
+  flower: Flower2,
+  tree: TreePine,
+  church: Church,
+  train: Train,
+  parking: SquareParking,
+  shield: Shield,
+  umbrella: Umbrella,
+  water: Droplets,
+  hotel: Hotel,
+  bookOpen: Book,
+  guitar: Guitar,
+  basket: ShoppingBasket,
+  store: Store,
+  truck: Truck,
+  bone: Bone,
+  fish: Fish,
+  carrot: Carrot,
+  milk: Milk,
+  soup: Soup,
+  popcorn: Popcorn,
+  headphones: Headphones,
+  watch: Watch,
+  crown: Crown,
+  brain: Brain,
+  bath: Bath,
+  award: Award,
   calendar: CalendarDays,
   calendarClock: CalendarClock,
   alert: TriangleAlert,
@@ -255,6 +359,17 @@ export const PICKABLE_ICONS: IconName[] = [
   'entertainment',
   'clothing',
   'utilities',
+];
+
+/** Íconos para categorías, agrupados para encontrarlos rápido. */
+export const CATEGORY_ICON_GROUPS: Array<{ title: string; icons: IconName[] }> = [
+  { title: 'Familia y personas', icons: ['kid', 'persona', 'people', 'heart', 'school', 'backpack', 'grad', 'gift', 'cake'] },
+  { title: 'Deporte y salud', icons: ['ball', 'gym', 'run', 'swim', 'bike', 'trophy', 'medal', 'doctor', 'syringe', 'pulse', 'brain', 'glasses'] },
+  { title: 'Comida', icons: ['utensils', 'pizza', 'sandwich', 'soup', 'coffee', 'icecream', 'apple', 'carrot', 'fish', 'milk', 'basket', 'wine'] },
+  { title: 'Casa y servicios', icons: ['house', 'tools', 'hammer', 'plug', 'wifi', 'water', 'bath', 'tree', 'flower', 'dog', 'cat', 'bone'] },
+  { title: 'Transporte', icons: ['car_goal', 'bus', 'train', 'plane', 'parking', 'truck'] },
+  { title: 'Ocio', icons: ['music', 'guitar', 'film', 'popcorn', 'games', 'headphones', 'art', 'bookOpen', 'ticket', 'tent'] },
+  { title: 'Dinero y otros', icons: ['piggy', 'coins', 'card', 'bank', 'store', 'shield', 'umbrella', 'church', 'watch', 'crown', 'award', 'tag', 'target'] },
 ];
 
 /** Íconos para viajes. */
@@ -593,15 +708,50 @@ export function IconPicker({
   onChange,
   label = 'Ícono',
   options = PICKABLE_ICONS,
+  groups,
 }: {
   value: string;
   onChange: (v: string) => void;
   label?: string;
   options?: IconName[];
+  /** Si se da, se muestran por grupos (p. ej. Familia, Deporte, Comida…). */
+  groups?: Array<{ title: string; icons: IconName[] }>;
 }) {
+  if (groups)
+    return (
+      <div>
+        <p className="mb-1.5 text-sm font-medium text-ink">{label}</p>
+        <div className="space-y-3">
+          {groups.map((g) => (
+            <div key={g.title}>
+              <p className="mb-1 text-xs text-muted">{g.title}</p>
+              <IconGrid value={value} onChange={onChange} options={g.icons} label={g.title} />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
   return (
     <div>
       <p className="mb-1.5 text-sm font-medium text-ink">{label}</p>
+      <IconGrid value={value} onChange={onChange} options={options} label={label} />
+    </div>
+  );
+}
+
+function IconGrid({
+  value,
+  onChange,
+  options,
+  label,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  options: IconName[];
+  label: string;
+}) {
+  return (
+    <div>
       <div className="grid grid-cols-6 gap-2 sm:grid-cols-8" role="radiogroup" aria-label={label}>
         {options.map((name) => {
           const Icon = ICONS[name];

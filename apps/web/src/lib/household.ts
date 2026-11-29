@@ -36,6 +36,7 @@ export async function createHousehold(
     memberNames: { [uid]: myName },
     splitMode,
     weights: myIncomeCents ? { [uid]: myIncomeCents } : {},
+    fundTargets: {},
     createdBy: uid,
     createdAt: new Date().toISOString(),
   };
@@ -76,7 +77,12 @@ export async function joinHousehold(rawCode: string, myIncomeCents?: number): Pr
 
 export async function updateHousehold(
   hid: string,
-  patch: Partial<Pick<Household, 'name' | 'splitMode' | 'weights' | 'memberNames'>>,
+  patch: Partial<
+    Pick<
+      Household,
+      'name' | 'splitMode' | 'weights' | 'memberNames' | 'providerUid' | 'allowanceCents' | 'fundTargets'
+    >
+  >,
 ): Promise<void> {
   const { doc, updateDoc, db } = await fs();
   await updateDoc(doc(db, 'households', hid), patch);

@@ -6,6 +6,9 @@ import { useData } from '@/stores/data';
 import { useUI } from '@/stores/ui';
 import { Button, Input, MoneyInput, Select, Sheet, Toggle } from '@/components/ui';
 import { CategoryPicker } from './CategoryPicker';
+import { WhoFields } from '@/features/household/WhoFields';
+import { usePartner, type Whose } from '@/features/household/usePartner';
+import type { Space } from '@/lib/backend/types';
 
 const KIND_LABELS: Record<Transaction['kind'], string> = {
   expense: 'Gasto',
@@ -28,6 +31,7 @@ export function EditTransactionSheet() {
   const accounts = allAccounts.filter((a) => !a.archived || a.id === tx?.accountId);
   const level = useData((s) => s.profile?.level ?? 'basic');
   const trips = useData((s) => s.data.trips);
+  const { household, uid, partner } = usePartner();
   const [draft, setDraft] = useState<Transaction | null>(null);
 
   useEffect(() => {
@@ -38,6 +42,15 @@ export function EditTransactionSheet() {
   if (!draft) return null;
   const set = <K extends keyof Transaction>(k: K, v: Transaction[K]) =>
     setDraft((d) => (d ? { ...d, [k]: v } : d));
+  const draftSpace = (draft as Transaction & { space?: Space }).space ?? 'personal';
+  const whose: Whose =
+    draftSpace !== 'household'
+      ? 'mine'
+      : draft.sharedFor && draft.sharedFor === partner?.uid
+        ? 'partner'
+        : 'both';
+  const payer = draft.paidBy ?? draft.createdBy;
+  const paidByPartner = !!partner && payer === partner.uid;
   const twoAccounts =
     draft.kind === 'transfer' || draft.kind === 'debt_payment' || draft.kind === 'investment';
   const accountOptions = [
@@ -154,6 +167,25 @@ export function EditTransactionSheet() {
             )
           }
         />
+        {draft.kind === 'expense' && household && (
+          <WhoFields
+            whose={whose}
+            onWhose={(w) =>
+              setDraft((d) =>
+                d
+                  ? ({
+                      ...d,
+                      space: w === 'mine' ? 'personal' : 'household',
+                      sharedFor: w === 'partner' ? partner?.uid : undefined,
+                      paidBy: w === 'mine' ? undefined : d.paidBy,
+                    } as Transaction)
+                  : d,
+              )
+            }
+            paidByPartner={paidByPartner}
+            onPaidByPartner={(v) => set('paidBy', v ? partner?.uid : (uid ?? undefined))}
+          />
+        )}
         {draft.kind === 'expense' && trips.length > 0 && (
           <Select
             label="Viaje"

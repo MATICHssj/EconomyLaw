@@ -37,6 +37,7 @@ import { useMissions } from '@/features/academy/missions';
 import { CoupleCard } from '@/features/household/CoupleCard';
 import { BackupReminder } from '@/components/BackupReminder';
 import { DuplicatesCard } from '@/components/DuplicatesCard';
+import { KeyNumbers } from './KeyNumbers';
 import { useInsights } from './insights';
 import { useEffect } from 'react';
 import { scheduleLocalReminders } from '@/lib/notifications';
@@ -95,6 +96,7 @@ export function HomePage() {
       </header>
 
       <SpaceSwitcher />
+      {f.txCount > 0 && <KeyNumbers />}
       <QuickCaptureBar />
 
       {f.txCount === 0 ? (
@@ -160,25 +162,19 @@ export function HomePage() {
             </div>
           )}
           {f.monthSummary.incomeCents > 0 && (
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <div className="rounded-xl bg-surface-2 p-2.5">
-                <div className="text-xs text-muted">Te entró</div>
-                <Money cents={f.monthSummary.incomeCents} kind="income" className="font-bold" />
-              </div>
-              <div className="rounded-xl bg-surface-2 p-2.5">
-                <div className="text-xs text-muted">Balance del mes</div>
-                <Money
-                  cents={f.monthSummary.incomeCents - f.monthSummary.spentCents}
-                  signed
-                  className={cx(
-                    'font-bold',
-                    f.monthSummary.incomeCents >= f.monthSummary.spentCents
-                      ? 'text-income'
-                      : 'text-ink',
-                  )}
-                />
-              </div>
-            </div>
+            <p className="mt-3 text-sm text-muted">
+              Balance del mes:{' '}
+              <Money
+                cents={f.monthSummary.incomeCents - f.monthSummary.spentCents}
+                signed
+                className={cx(
+                  'font-semibold',
+                  f.monthSummary.incomeCents >= f.monthSummary.spentCents
+                    ? 'text-income'
+                    : 'text-ink',
+                )}
+              />
+            </p>
           )}
         </Card>
       )}

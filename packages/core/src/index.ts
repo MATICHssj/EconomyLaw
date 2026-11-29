@@ -24,3 +24,4 @@ export * from './demo';
 export * from './trips';
 export * from './backup';
 export * from './duplicates';
+export * from './tools';

@@ -1,11 +1,22 @@
 import { EmojiIcon, LEVEL_ICONS } from '@/components/icons';
 import { FeedbackCard } from '@/components/FeedbackCard';
+import { useState } from 'react';
 import { Link } from 'react-router';
-import { FEATURES, LEVEL_INFO, isFeatureVisible, type FeatureId, type Level } from '@fina/core';
+import { GraduationCap, Search } from 'lucide-react';
+import {
+  FEATURES,
+  LEVEL_INFO,
+  isFeatureVisible,
+  normalizeText,
+  type FeatureId,
+  type Level,
+} from '@fina/core';
 import { useData } from '@/stores/data';
 import { useSession } from '@/stores/session';
 import { Card, LinkButton, PageHeader } from '@/components/ui';
 import { useMissions } from '@/features/academy/missions';
+import { LESSONS, completedLessons } from '@/features/academy/lessons';
+import { PATHS, savedPath } from '@/features/academy/guides';
 
 interface Tile {
   to: string;
@@ -58,10 +69,19 @@ const SECTIONS: Array<{ title: string; tiles: Tile[] }> = [
     ],
   },
   {
+    title: 'Herramientas',
+    tiles: [
+      { to: '/herramientas/gasolina', emoji: 'i:gas', label: 'Gasolina: ¿cuánto me dura?' },
+      { to: '/herramientas/dividir', emoji: 'i:people', label: 'Dividir la cuenta' },
+      { to: '/herramientas/aguinaldo', emoji: 'i:gift', label: 'Mi aguinaldo' },
+      { to: '/herramientas/msi', emoji: 'i:card', label: '¿MSI o de contado?' },
+    ],
+  },
+  {
     title: 'Aprende y configura',
     tiles: [
       { to: '/aprende', emoji: '🎓', label: 'Aprende', feature: 'academy' },
-      { to: '/categorias', emoji: '🏷️', label: 'Categorías', feature: 'customCategories' },
+      { to: '/categorias', emoji: '🏷️', label: 'Categorías e íconos' },
       { to: '/ajustes', emoji: '⚙️', label: 'Ajustes' },
       { to: '/instalar', emoji: '📲', label: 'Instalar la app' },
     ],
@@ -77,6 +97,13 @@ export default function MorePage() {
   const hidden = (Object.keys(FEATURES) as FeatureId[]).filter(
     (f) => !isFeatureVisible(level, f),
   ).length;
+  const [q, setQ] = useState('');
+  const nq = normalizeText(q);
+  // Aprende: la siguiente guía de tu ruta.
+  const done = completedLessons();
+  const path = PATHS[savedPath(level)];
+  const pathDone = path.lessons.filter((id) => done.has(id)).length;
+  const next = LESSONS.find((l) => l.id === path.lessons.find((id) => !done.has(id)));
 
   return (
     <div className="space-y-5">
@@ -101,8 +128,37 @@ export default function MorePage() {
           Ajustes
         </LinkButton>
       </Card>
+      <Link
+        to={next ? `/aprende/${next.id}` : '/aprende'}
+        className="flex items-center gap-3 rounded-2xl border border-accent-200 bg-accent-50/70 p-3 transition hover:border-accent-400 dark:border-accent-900 dark:bg-accent-950/40"
+      >
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent-600 text-white">
+          <GraduationCap className="h-6 w-6" strokeWidth={1.75} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold text-ink">Aprende a usar Fina</span>
+          <span className="block truncate text-sm text-muted">
+            {next ? `Sigue: ${next.title}` : '¡Terminaste tu ruta! Mira más lecciones'} ·{' '}
+            {pathDone}/{path.lessons.length}
+          </span>
+        </span>
+      </Link>
+      <label className="flex items-center gap-2 rounded-2xl border border-line bg-surface px-3">
+        <Search className="h-5 w-5 text-muted" aria-hidden />
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Buscar: viajes, tarjetas, gasolina…"
+          aria-label="Buscar en Más"
+          className="min-w-0 flex-1 bg-transparent py-3 text-ink outline-none placeholder:text-muted/70"
+        />
+      </label>
       {SECTIONS.map((sec) => {
-        const tiles = sec.tiles.filter((t) => !t.feature || isFeatureVisible(level, t.feature));
+        const tiles = sec.tiles.filter(
+          (t) =>
+            (!t.feature || isFeatureVisible(level, t.feature) || nq) &&
+            (!nq || normalizeText(t.label).includes(nq)),
+        );
         if (!tiles.length) return null;
         return (
           <section key={sec.title}>

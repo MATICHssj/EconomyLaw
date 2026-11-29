@@ -67,6 +67,14 @@ describe('datos personales', () => {
 });
 
 describe('hogar / pareja', () => {
+  it('formas de organizarse: se pueden cambiar, pero solo a modos válidos', async () => {
+    const ana = env.authenticatedContext('ana').firestore();
+    await assertSucceeds(setDoc(doc(ana, 'households/h9'), { name: 'Casa', members: ['ana'], memberNames: { ana: 'Ana' }, createdBy: 'ana', splitMode: 'equal', weights: {} }));
+    await assertSucceeds(updateDoc(doc(ana, 'households/h9'), { splitMode: 'one_provider', providerUid: 'ana', allowanceCents: 200000 }));
+    await assertSucceeds(updateDoc(doc(ana, 'households/h9'), { splitMode: 'fund', fundTargets: { ana: 300000 } }));
+    await assertFails(updateDoc(doc(ana, 'households/h9'), { splitMode: 'cualquiera' }));
+    await assertFails(updateDoc(doc(ana, 'households/h9'), { createdBy: 'eve' }));
+  });
   it('crear, invitar y unirse con código; extraños fuera', async () => {
     const ana = env.authenticatedContext('ana').firestore();
     const beto = env.authenticatedContext('beto').firestore();

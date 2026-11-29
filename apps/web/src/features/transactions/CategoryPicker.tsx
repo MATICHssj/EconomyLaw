@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { Category } from '@fina/core';
 import { useData } from '@/stores/data';
 import { cx } from '@/components/ui';
@@ -15,10 +15,30 @@ export function CategoryPicker({
   type?: Category['type'];
 }) {
   const categories = useData((s) => s.data.categories);
+  const transactions = useData((s) => s.data.transactions);
   const [all, setAll] = useState(false);
+  // Las que más usas, primero (así tus subcategorías no se pierden al final).
+  const usage = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const t of transactions.slice(-600))
+      if (t.categoryId) m.set(t.categoryId, (m.get(t.categoryId) ?? 0) + 1);
+    return m;
+  }, [transactions]);
   const list = categories
     .filter((c) => c.type === type && !c.archived && c.id !== 'adjustment')
-    .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
+    .sort(
+      (a, b) =>
+        (usage.get(b.id) ?? 0) - (usage.get(a.id) ?? 0) ||
+        Number(!!a.parentId && !usage.has(a.id)) - Number(!!b.parentId && !usage.has(b.id)) ||
+        a.order - b.order ||
+        a.name.localeCompare(b.name),
+    );
+  // La elegida siempre a la vista.
+  const selectedHidden = value && !all && list.findIndex((c) => c.id === value) >= 15;
+  if (selectedHidden) {
+    const i = list.findIndex((c) => c.id === value);
+    list.unshift(...list.splice(i, 1));
+  }
   const shown = all ? list : list.slice(0, 15);
   return (
     <div>

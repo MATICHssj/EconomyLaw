@@ -10,6 +10,7 @@ import {
   compareStrategies,
   computeBalances,
   coupleBalance,
+  householdMonth,
   detectSubscriptions,
   dueDateForCutoff,
   fiftyThirtyTwenty,
@@ -229,13 +230,59 @@ describe('personas y pareja', () => {
     expect(r[0]).toMatchObject({ person: 'Juan', netCents: 60000 });
   });
   it('cuentas claras en pareja (proporcional al ingreso)', () => {
-    const hh = { id: 'h', name: 'Casa', members: ['a', 'b'], memberNames: { a: 'Ana', b: 'Beto' }, splitMode: 'income' as const, weights: { a: 60, b: 40 }, createdBy: 'a', createdAt: now };
+    const hh = { id: 'h', name: 'Casa', members: ['a', 'b'], memberNames: { a: 'Ana', b: 'Beto' }, splitMode: 'income' as const, weights: { a: 60, b: 40 }, fundTargets: {}, createdBy: 'a', createdAt: now };
     const r = coupleBalance(hh, [
       tx({ kind: 'expense', amountCents: 100000, date: '2025-11-01', createdBy: 'a' }),
       tx({ kind: 'expense', amountCents: 100000, date: '2025-11-02', createdBy: 'a' }),
     ]);
     expect(r.members.find((m) => m.uid === 'b')!.fairShareCents).toBe(80000);
     expect(r.settlement).toEqual({ fromUid: 'b', toUid: 'a', amountCents: 80000 });
+  });
+
+  describe('todas las formas de organizarse en pareja', () => {
+    const base = { id: 'h', name: 'Casa', members: ['a', 'b'], memberNames: { a: 'Ana', b: 'Beto' }, weights: {}, fundTargets: {}, createdBy: 'a', createdAt: now };
+    const spend = [
+      tx({ kind: 'expense', amountCents: 100000, date: '2025-11-01', createdBy: 'a' }),
+      tx({ kind: 'expense', amountCents: 40000, date: '2025-11-02', createdBy: 'b' }),
+    ];
+    it('mitad y mitad: Beto le pasa a Ana la diferencia', () => {
+      const r = householdMonth({ ...base, splitMode: 'equal' }, spend);
+      expect(r.settlement).toEqual({ fromUid: 'b', toUid: 'a', amountCents: 30000 });
+    });
+    it('una persona pone el dinero: si el otro pagó algo, se le regresa', () => {
+      const r = householdMonth({ ...base, splitMode: 'one_provider', providerUid: 'a' }, spend);
+      expect(r.members.find((m) => m.uid === 'a')!.fairShareCents).toBe(140000);
+      expect(r.settlement).toEqual({ fromUid: 'a', toUid: 'b', amountCents: 40000 });
+    });
+    it('todo es de los dos: no se calcula quién le debe a quién', () => {
+      expect(householdMonth({ ...base, splitMode: 'pooled' }, spend).settlement).toBeNull();
+    });
+    it('porcentajes propios 70/30', () => {
+      const r = householdMonth({ ...base, splitMode: 'custom', weights: { a: 70, b: 30 } }, spend);
+      expect(r.members.find((m) => m.uid === 'b')!.fairShareCents).toBe(42000);
+    });
+    it('fondo común: aportaciones vs. lo acordado y saldo', () => {
+      const aportes = [
+        tx({ kind: 'income', amountCents: 300000, date: '2025-11-01', createdBy: 'a', tags: ['aporte'] }),
+        tx({ kind: 'income', amountCents: 100000, date: '2025-11-03', createdBy: 'b', tags: ['aporte'] }),
+      ];
+      const r = householdMonth({ ...base, splitMode: 'fund', fundTargets: { a: 300000, b: 300000 } }, [...spend, ...aportes]);
+      expect(r.settlement).toBeNull();
+      expect(r.fund).toMatchObject({ contributedCents: 400000, spentCents: 140000, balanceCents: 260000 });
+      expect(r.fund!.byMember.find((m) => m.uid === 'b')!.missingCents).toBe(200000);
+    });
+    it('un gasto que es solo de una persona le toca completo a ella', () => {
+      const r = householdMonth({ ...base, splitMode: 'equal' }, [
+        tx({ kind: 'expense', amountCents: 60000, date: '2025-11-01', createdBy: 'a', sharedFor: 'b' }),
+      ]);
+      expect(r.settlement).toEqual({ fromUid: 'b', toUid: 'a', amountCents: 60000 });
+    });
+    it('"pagó mi pareja" cuenta para quien pagó', () => {
+      const r = householdMonth({ ...base, splitMode: 'equal' }, [
+        tx({ kind: 'expense', amountCents: 50000, date: '2025-11-01', createdBy: 'a', paidBy: 'b' }),
+      ]);
+      expect(r.settlement).toEqual({ fromUid: 'a', toUid: 'b', amountCents: 25000 });
+    });
   });
 });
 

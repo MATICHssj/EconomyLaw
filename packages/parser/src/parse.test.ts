@@ -30,6 +30,12 @@ describe('casos obligatorios §4.4', () => {
   it('ayer tacos 120', () => {
     expect(ok('ayer tacos 120')).toMatchObject({ kind: 'expense', amountCents: 12000, categoryId: 'food', date: '2025-11-19', description: 'Tacos' });
   });
+  it('lo que se me pasó: "ayer compré…", "antier", "el 15 de noviembre…"', () => {
+    expect(ok('ayer compré unos tacos de 120')).toMatchObject({ date: '2025-11-19', amountCents: 12000, description: 'Tacos', categoryId: 'food' });
+    expect(ok('antier pagué el súper 1200')).toMatchObject({ date: '2025-11-18', categoryId: 'groceries' });
+    expect(ok('el 15 de noviembre compré zapatos 900')).toMatchObject({ date: '2025-11-15', description: 'Zapatos', categoryId: 'clothing' });
+    expect(ok('hace 3 días gasolina 500')).toMatchObject({ date: '2025-11-17', categoryId: 'gas' });
+  });
   it('+15000 quincena', () => {
     expect(ok('+15000 quincena')).toMatchObject({ kind: 'income', amountCents: 1500000, categoryId: 'salary', description: 'Quincena' });
   });

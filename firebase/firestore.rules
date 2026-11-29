@@ -121,7 +121,8 @@ service cloud.firestore {
           request.resource.data.members == resource.data.members
           || request.resource.data.members == resource.data.members.removeAll([request.auth.uid])
         )
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'splitMode', 'weights', 'memberNames', 'members'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'splitMode', 'weights', 'memberNames', 'members', 'providerUid', 'allowanceCents', 'fundTargets'])
+        && (!('splitMode' in request.resource.data) || request.resource.data.splitMode in ['equal', 'income', 'custom', 'one_provider', 'pooled', 'fund'])
       // Unirse: con un código de invitación válido y vigente, agregándose solo a sí mismo.
       || signedIn()
         && !(request.auth.uid in resource.data.members)

@@ -626,6 +626,30 @@ export function Stat({
 
 // ——————————————————— Hoja inferior / diálogo ———————————————————
 
+/**
+ * Alto del teclado en pantalla (visualViewport). Con él la hoja se sube para
+ * que el campo y la vista previa no queden escondidos debajo del teclado.
+ */
+function useKeyboardInset(active: boolean): { inset: number; visibleHeight: number } {
+  const [state, setState] = useState({ inset: 0, visibleHeight: 0 });
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!active || !vv) return;
+    const update = () => {
+      const inset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+      setState({ inset: inset > 60 ? inset : 0, visibleHeight: vv.height });
+    };
+    update();
+    vv.addEventListener('resize', update);
+    vv.addEventListener('scroll', update);
+    return () => {
+      vv.removeEventListener('resize', update);
+      vv.removeEventListener('scroll', update);
+    };
+  }, [active]);
+  return state;
+}
+
 export function Sheet({
   open,
   onClose,
@@ -643,6 +667,7 @@ export function Sheet({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  const kb = useKeyboardInset(open);
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
@@ -664,7 +689,8 @@ export function Sheet({
   if (!open) return null;
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center"
+      className="fixed inset-x-0 top-0 z-50 flex items-end justify-center sm:items-center"
+      style={{ bottom: kb.inset }}
       role="presentation"
     >
       <div
@@ -680,6 +706,13 @@ export function Sheet({
           'animate-sheet relative flex max-h-[92dvh] w-full flex-col rounded-t-3xl bg-surface shadow-2xl sm:rounded-3xl',
           wide ? 'sm:max-w-2xl' : 'sm:max-w-lg',
         )}
+        style={kb.inset > 0 ? { maxHeight: `${Math.round(kb.visibleHeight - 8)}px` } : undefined}
+        onFocus={(e) => {
+          // Lo que estás escribiendo siempre a la vista, aunque abra el teclado.
+          const t = e.target as HTMLElement;
+          if (t.matches('input, textarea, select'))
+            setTimeout(() => t.scrollIntoView({ block: 'nearest' }), 250);
+        }}
       >
         <div className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-line sm:hidden" />
         <div className="flex items-center justify-between px-5 pt-3 pb-2">

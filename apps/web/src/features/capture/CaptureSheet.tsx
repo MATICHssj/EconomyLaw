@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Camera, Loader2, Mic, MicOff, Send } from 'lucide-react';
+import { addDays, todayISO } from '@fina/core';
 import { hasWorker } from '@/config';
 import { scanReceipt } from '@/lib/api';
 import { useSpeech } from '@/lib/speech';
@@ -8,7 +9,22 @@ import { toast, useUI } from '@/stores/ui';
 import { Button, Chip, IconButton, Segmented, Sheet, Tip, cx } from '@/components/ui';
 import { EntryPreview } from './EntryPreview';
 import { EXAMPLES, useCapture } from './useCapture';
-import type { Space } from '@/lib/backend/types';
+import { CaptureForm } from './CaptureForm';
+import { WhoFields } from '@/features/household/WhoFields';
+import { usePartner, type Whose } from '@/features/household/usePartner';
+
+type Mode = 'text' | 'form';
+const MODE_KEY = 'fina:capture-mode';
+/** Después de anotar esta cantidad de cosas, ya no mostramos los ejemplos. */
+const EXAMPLES_UNTIL = 15;
+
+function savedMode(): Mode {
+  try {
+    return localStorage.getItem(MODE_KEY) === 'form' ? 'form' : 'text';
+  } catch {
+    return 'text';
+  }
+}
 
 export function CaptureSheet() {
   const open = useUI((s) => s.captureOpen);
@@ -17,9 +33,20 @@ export function CaptureSheet() {
   const tripId = useUI((s) => s.captureTripId);
   const trip = useData((s) => s.data.trips.find((t) => t.id === tripId));
   const { text, setText, entries, problems, submit } = useCapture();
-  const household = useData((s) => s.household);
   const spaceFilter = useData((s) => s.spaceFilter);
-  const [space, setSpace] = useState<Space>('personal');
+  const { household, uid, partner } = usePartner();
+  const [mode, setModeState] = useState<Mode>(savedMode);
+  const setMode = (m: Mode) => {
+    setModeState(m);
+    try {
+      localStorage.setItem(MODE_KEY, m);
+    } catch {
+      /* sin almacenamiento */
+    }
+  };
+  const [whose, setWhose] = useState<Whose>('mine');
+  const [paidByPartner, setPaidByPartner] = useState(false);
+  const [dateOverride, setDateOverride] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -29,7 +56,17 @@ export function CaptureSheet() {
   useEffect(() => {
     if (open) {
       setText(initial);
-      setSpace(household && spaceFilter === 'household' ? 'household' : 'personal');
+      const sharedTrip = useData
+        .getState()
+        .data.trips.find(
+          (t) =>
+            t.space === 'household' &&
+            (t.id === tripId ||
+              (t.autoAssign && t.startDate <= todayISO() && t.endDate >= todayISO())),
+        );
+      setWhose(household && (spaceFilter === 'household' || sharedTrip) ? 'both' : 'mine');
+      setPaidByPartner(false);
+      setDateOverride(null);
       setTimeout(() => inputRef.current?.focus(), 60);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -46,8 +83,19 @@ export function CaptureSheet() {
     ),
   ).slice(0, 5);
 
+  const ownCount = txs.filter((t) => t.source !== 'demo').length;
+  const showExamples = ownCount < EXAMPLES_UNTIL;
+  const today = todayISO();
+
   async function onSave() {
-    const ok = await submit({ space, tripId: tripId ?? undefined });
+    const shared = !!household && whose !== 'mine';
+    const ok = await submit({
+      space: shared ? 'household' : 'personal',
+      tripId: tripId ?? undefined,
+      date: dateOverride ?? undefined,
+      sharedFor: shared && whose === 'partner' ? partner?.uid : undefined,
+      paidBy: shared && paidByPartner ? partner?.uid : (uid ?? undefined),
+    });
     if (ok) close();
   }
 
@@ -73,137 +121,178 @@ export function CaptureSheet() {
       onClose={close}
       title={trip ? `Anotar en ${trip.name}` : 'Anotar'}
       footer={
-        <Button block size="lg" disabled={!entries.length} onClick={onSave}>
-          <Send className="h-5 w-5" />
-          {entries.length > 1 ? `Guardar ${entries.length} movimientos` : 'Guardar'}
-        </Button>
+        mode === 'text' ? (
+          <Button block size="lg" disabled={!entries.length} onClick={onSave}>
+            <Send className="h-5 w-5" />
+            {entries.length > 1 ? `Guardar ${entries.length} movimientos` : 'Guardar'}
+          </Button>
+        ) : undefined
       }
     >
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void onSave();
-        }}
-        className="space-y-3"
-      >
-        <div
-          className={cx(
-            'flex items-center gap-1 rounded-2xl border-2 bg-surface px-2 transition',
-            text ? 'border-accent-500' : 'border-line',
-          )}
+      <Segmented
+        className="mb-3"
+        value={mode}
+        onChange={setMode}
+        options={[
+          { value: 'text', label: 'Escribir' },
+          { value: 'form', label: 'Formulario' },
+        ]}
+      />
+      {mode === 'form' ? (
+        <CaptureForm tripId={tripId} onSaved={close} />
+      ) : (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void onSave();
+          }}
+          className="space-y-3"
         >
-          <input
-            ref={inputRef}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="Ej. galleta 30"
-            aria-label="¿Qué gastaste o recibiste?"
-            enterKeyHint="done"
-            autoComplete="off"
-            autoCapitalize="none"
-            className="min-w-0 flex-1 bg-transparent px-2 py-3.5 text-lg text-ink outline-none placeholder:text-muted/60 focus-visible:outline-none"
-          />
-          {speech.supported && (
-            <IconButton
-              label={speech.listening ? 'Detener dictado' : 'Dictar por voz'}
-              onClick={speech.listening ? speech.stop : speech.start}
-              className={speech.listening ? 'animate-pulse bg-rose-50 text-rose-600' : ''}
-            >
-              {speech.listening ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
-            </IconButton>
-          )}
-          {hasWorker() && (
-            <>
-              <IconButton
-                label="Foto del ticket"
-                onClick={() => fileRef.current?.click()}
-                disabled={scanning}
-              >
-                {scanning ? (
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                ) : (
-                  <Camera className="h-5 w-5" />
-                )}
-              </IconButton>
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/*"
-                capture="environment"
-                hidden
-                onChange={(e) => e.target.files?.[0] && void onPhoto(e.target.files[0])}
-              />
-            </>
-          )}
-        </div>
-        {speech.error && <p className="text-sm text-rose-600">{speech.error}</p>}
-
-        {household && (
-          <Segmented
-            label="¿Dónde se guarda?"
-            value={space}
-            onChange={setSpace}
-            options={[
-              { value: 'personal', label: 'Personal' },
-              { value: 'household', label: household.name },
-            ]}
-          />
-        )}
-
-        {entries.length > 0 && (
-          <div className="space-y-2" aria-live="polite">
-            {entries.map((e, i) => (
-              <EntryPreview key={i} entry={e} />
-            ))}
-          </div>
-        )}
-        {problems.map(
-          (p, i) =>
-            !p.ok && (
-              <p
-                key={i}
-                className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-200"
-              >
-                {p.message}
-              </p>
-            ),
-        )}
-
-        {!text && (
-          <div className="space-y-3">
-            {recent.length > 0 && (
-              <div>
-                <p className="mb-1.5 text-xs font-semibold tracking-wide text-muted uppercase">
-                  Recientes
-                </p>
-                <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-                  {recent.map((r) => (
-                    <Chip key={r} onClick={() => setText(`${r} `)}>
-                      {r}
-                    </Chip>
-                  ))}
-                </div>
-              </div>
+          <div
+            className={cx(
+              'flex items-center gap-1 rounded-2xl border-2 bg-surface px-2 transition',
+              text ? 'border-accent-500' : 'border-line',
             )}
-            <div>
-              <p className="mb-1.5 text-xs font-semibold tracking-wide text-muted uppercase">
-                Prueba escribir
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {EXAMPLES.slice(0, 8).map((ex) => (
-                  <Chip key={ex} onClick={() => setText(ex)}>
-                    {ex}
-                  </Chip>
-                ))}
-              </div>
-            </div>
-            <Tip>
-              Escribe como hablas: <b>qué + cuánto</b>. Puedes agregar la cuenta (<i>con nu</i>), la
-              fecha (<i>ayer</i>), dividir (<i>entre 3</i>) o meses sin intereses (<i>a 12 msi</i>).
-            </Tip>
+          >
+            <input
+              ref={inputRef}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder={showExamples ? 'Ej. galleta 30' : 'Qué y cuánto…'}
+              aria-label="¿Qué gastaste o recibiste?"
+              enterKeyHint="done"
+              autoComplete="off"
+              autoCapitalize="none"
+              className="min-w-0 flex-1 bg-transparent px-2 py-3.5 text-lg text-ink outline-none placeholder:text-muted/60 focus-visible:outline-none"
+            />
+            {speech.supported && (
+              <IconButton
+                label={speech.listening ? 'Detener dictado' : 'Dictar por voz'}
+                onClick={speech.listening ? speech.stop : speech.start}
+                className={speech.listening ? 'animate-pulse bg-rose-50 text-rose-600' : ''}
+              >
+                {speech.listening ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
+              </IconButton>
+            )}
+            {hasWorker() && (
+              <>
+                <IconButton
+                  label="Foto del ticket"
+                  onClick={() => fileRef.current?.click()}
+                  disabled={scanning}
+                >
+                  {scanning ? (
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                  ) : (
+                    <Camera className="h-5 w-5" />
+                  )}
+                </IconButton>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  hidden
+                  onChange={(e) => e.target.files?.[0] && void onPhoto(e.target.files[0])}
+                />
+              </>
+            )}
           </div>
-        )}
-      </form>
+          {speech.error && <p className="text-sm text-rose-600">{speech.error}</p>}
+
+          {entries.length > 0 && (
+            <div className="space-y-2" aria-live="polite">
+              {entries.map((e, i) => (
+                <EntryPreview key={i} entry={dateOverride ? { ...e, date: dateOverride } : e} />
+              ))}
+            </div>
+          )}
+
+          {text && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm text-muted">¿Cuándo?</span>
+              {[
+                { label: 'Como lo escribí', value: null },
+                { label: 'Hoy', value: today },
+                { label: 'Ayer', value: addDays(today, -1) },
+                { label: 'Antier', value: addDays(today, -2) },
+              ].map((d) => (
+                <Chip
+                  key={d.label}
+                  active={dateOverride === d.value}
+                  onClick={() => setDateOverride(d.value)}
+                >
+                  {d.label}
+                </Chip>
+              ))}
+            </div>
+          )}
+
+          {household && text && (
+            <WhoFields
+              whose={whose}
+              onWhose={setWhose}
+              paidByPartner={paidByPartner}
+              onPaidByPartner={setPaidByPartner}
+            />
+          )}
+          {problems.map(
+            (p, i) =>
+              !p.ok && (
+                <p
+                  key={i}
+                  className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-200"
+                >
+                  {p.message}
+                </p>
+              ),
+          )}
+
+          {!text && (
+            <div className="space-y-3">
+              {recent.length > 0 && (
+                <div>
+                  <p className="mb-1.5 text-xs font-semibold tracking-wide text-muted uppercase">
+                    Recientes
+                  </p>
+                  <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+                    {recent.map((r) => (
+                      <Chip key={r} onClick={() => setText(`${r} `)}>
+                        {r}
+                      </Chip>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {showExamples && (
+                <div>
+                  <p className="mb-1.5 text-xs font-semibold tracking-wide text-muted uppercase">
+                    Prueba escribir
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {EXAMPLES.slice(0, 8).map((ex) => (
+                      <Chip key={ex} onClick={() => setText(ex)}>
+                        {ex}
+                      </Chip>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {showExamples ? (
+                <Tip>
+                  Escribe como hablas: <b>qué + cuánto</b>. Puedes agregar la cuenta (<i>con nu</i>
+                  ), la fecha (<i>ayer</i>, <i>el lunes</i>), dividir (<i>entre 3</i>) o meses sin
+                  intereses (<i>a 12 msi</i>). ¿Prefieres llenar campos? Usa <b>Formulario</b>.
+                </Tip>
+              ) : (
+                <p className="text-xs text-muted">
+                  ¿Se te pasó algo? Escribe “ayer…” o “el lunes…”, o elige la fecha arriba.
+                </p>
+              )}
+            </div>
+          )}
+        </form>
+      )}
     </Sheet>
   );
 }

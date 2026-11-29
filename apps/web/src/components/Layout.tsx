@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router';
-import { BookOpen, Home, LayoutGrid, ListOrdered, PiggyBank, Plus, RefreshCw } from 'lucide-react';
+import { CalendarClock, Home, LayoutGrid, ListOrdered, PiggyBank, Plus, RefreshCw } from 'lucide-react';
 import { isFeatureVisible } from '@fina/core';
 import { useData } from '@/stores/data';
 import { useUI } from '@/stores/ui';
@@ -17,9 +17,10 @@ interface NavItem {
 
 function useNavItems(): NavItem[] {
   const level = useData((s) => s.profile?.level ?? 'basic');
+  // Aprende vive en Más; en su lugar, lo que tienes que pagar (útil desde el primer día).
   const third: NavItem = isFeatureVisible(level, 'budgets')
     ? { to: '/presupuesto', label: 'Presupuesto', icon: PiggyBank }
-    : { to: '/aprende', label: 'Aprende', icon: BookOpen };
+    : { to: '/pagos', label: 'Pagos', icon: CalendarClock };
   return [
     { to: '/', label: 'Inicio', icon: Home },
     { to: '/movimientos', label: 'Movimientos', icon: ListOrdered },

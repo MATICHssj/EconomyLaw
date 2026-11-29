@@ -6,6 +6,7 @@ import {
   formatLongDate,
   formatMonthKey,
   formatShortDate,
+  householdMonth,
   newId,
   todayISO,
   tripCandidates,
@@ -27,6 +28,7 @@ import { iconFromValue, IconTile } from '@/components/icons';
 import { commitWithUndo, defaultAccountId, saveDoc, type Change } from '@/lib/actions';
 import { useFinance } from '@/lib/finance';
 import { useData, type WithSpace } from '@/stores/data';
+import { usePartner } from '@/features/household/usePartner';
 import { useUI } from '@/stores/ui';
 import {
   Badge,
@@ -183,6 +185,7 @@ export default function TripDetailPage() {
         ]}
       />
 
+      {tab === 'resumen' && trip.space === 'household' && <TripCoupleCard trip={trip} />}
       {tab === 'resumen' && <SummaryTab trip={trip} summary={s} onEdit={() => setEditing(trip)} />}
       {tab === 'itinerario' && <ItineraryTab trip={trip} today={today} />}
       {tab === 'gastos' && (
@@ -251,7 +254,9 @@ function SummaryTab({
                     <ProgressBar
                       className="mt-1"
                       value={pct}
-                      status={pct > 100.5 ? 'over' : pct >= 99.5 ? 'ok' : pct > 85 ? 'warn' : 'accent'}
+                      status={
+                        pct > 100.5 ? 'over' : pct >= 99.5 ? 'ok' : pct > 85 ? 'warn' : 'accent'
+                      }
                     />
                   </div>
                 </li>
@@ -1020,5 +1025,53 @@ function ContributionSheet({
         Tip: pásalo a una cuenta de ahorro o a un “apartado” de tu banco para no gastártelo.
       </p>
     </Sheet>
+  );
+}
+
+// ——————————————————— Viaje en pareja ———————————————————
+
+/** Viaje compartido: cuánto es de los dos y cómo quedar a mano al final. */
+function TripCoupleCard({ trip }: { trip: Trip }) {
+  const transactions = useData((s) => s.data.transactions);
+  const { household, uid, partner } = usePartner();
+  const tripTxs = transactions.filter((t) => t.tripId === trip.id && t.kind === 'expense');
+  if (!household) return null;
+  const shared = tripTxs.filter((t) => t.space === 'household');
+  const mineOnly = tripTxs.filter((t) => t.space !== 'household');
+  const sum = (l: Transaction[]) => l.reduce((acc, t) => acc + t.amountMxnCents, 0);
+  const partnerOnly = shared.filter((t) => t.sharedFor && t.sharedFor === partner?.uid);
+  const m = householdMonth(household, shared);
+  const names = (id: string) => (id === uid ? 'Tú' : (household.memberNames[id] ?? 'Tu pareja'));
+  return (
+    <Card>
+      <CardTitle>Viaje en pareja</CardTitle>
+      <div className="grid grid-cols-3 gap-2 text-center">
+        <div className="rounded-xl bg-surface-2 p-2">
+          <div className="text-xs text-muted">De los dos</div>
+          <Money cents={sum(shared) - sum(partnerOnly)} className="font-bold text-ink" />
+        </div>
+        <div className="rounded-xl bg-surface-2 p-2">
+          <div className="text-xs text-muted">Solo tuyos</div>
+          <Money cents={sum(mineOnly)} className="font-bold text-ink" />
+        </div>
+        <div className="rounded-xl bg-surface-2 p-2">
+          <div className="text-xs text-muted">De {partner?.name ?? 'tu pareja'}</div>
+          <Money cents={sum(partnerOnly)} className="font-bold text-ink" />
+        </div>
+      </div>
+      {shared.length > 0 &&
+        (household.splitMode === 'pooled' ? (
+          <p className="mt-3 text-sm text-muted">Todo es de los dos: no hay cuentas pendientes.</p>
+        ) : m.settlement ? (
+          <p className="mt-3 rounded-xl bg-accent-50 p-3 text-sm text-ink dark:bg-accent-950/50">
+            Para quedar a mano del viaje: <b>{names(m.settlement.fromUid)}</b> le pasa{' '}
+            <Money cents={m.settlement.amountCents} className="font-bold" /> a{' '}
+            <b>{names(m.settlement.toUid)}</b>.
+          </p>
+        ) : (
+          <p className="mt-3 text-sm text-income">Del viaje, están a mano.</p>
+        ))}
+      <p className="mt-2 text-xs text-muted">Tus gastos “solo míos” del viaje solo los ves tú.</p>
+    </Card>
   );
 }

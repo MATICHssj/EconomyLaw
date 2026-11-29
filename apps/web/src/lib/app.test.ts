@@ -157,3 +157,13 @@ describe('respaldo y registro de errores', () => {
     expect(list[0]).toMatchObject({ message: 'TypeError: x is undefined', count: 2 });
   });
 });
+
+describe('Aprende', () => {
+  it('todas las guías de las rutas existen y no hay ids repetidos', async () => {
+    const { LESSONS } = await import('@/features/academy/lessons');
+    const { PATHS } = await import('@/features/academy/guides');
+    const ids = LESSONS.map((l) => l.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const p of Object.values(PATHS)) for (const id of p.lessons) expect(ids).toContain(id);
+  });
+});

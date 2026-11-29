@@ -219,6 +219,11 @@ export interface CommitOptions {
   fallbackAccountId?: string;
   /** Asignar a este viaje (si no, se asigna solo al viaje en curso). */
   tripId?: string;
+  /** Fecha elegida a mano (Hoy / Ayer / otra): manda sobre la del texto. */
+  date?: string;
+  /** Modo pareja: quién pagó y si el gasto es solo de una persona. */
+  paidBy?: string;
+  sharedFor?: string;
 }
 
 /** Convierte una frase ya interpretada en documentos (movimiento + MSI, préstamo, recurrente…). */
@@ -259,7 +264,7 @@ export function entryToChanges(
     tags: entry.tags,
     description: entry.description,
     merchant: entry.merchant,
-    date: entry.date,
+    date: opts.date ?? entry.date,
     createdAt: stamp,
     updatedAt: stamp,
     source: opts.source ?? 'app',
@@ -269,6 +274,8 @@ export function entryToChanges(
     person: entry.person,
     attachments: [],
     createdBy: space === 'household' ? uid : undefined,
+    paidBy: space === 'household' && opts.paidBy && opts.paidBy !== uid ? opts.paidBy : undefined,
+    sharedFor: space === 'household' ? opts.sharedFor : undefined,
   };
 
   switch (entry.kind) {
@@ -544,8 +551,11 @@ export async function saveTransaction(
   opts: { learn?: boolean } = {},
 ): Promise<void> {
   const prev = find('transactions', tx.id);
-  const space = prev?.space ?? tx.space ?? currentSpace();
+  // Se puede mover entre "solo mío" (personal) y "de los dos" (hogar).
+  const space = tx.space ?? prev?.space ?? currentSpace();
   const updated: Transaction = { ...clean(tx as Transaction & { space: Space }), updatedAt: now() };
+  if (space === 'household' && !updated.createdBy)
+    updated.createdBy = useSession.getState().user?.uid;
   if (updated.currency === 'MXN') updated.amountMxnCents = updated.amountCents;
   else if (
     !prev ||
@@ -562,9 +572,13 @@ export async function saveTransaction(
   }
   if (updated.status === 'review' && updated.categoryId && updated.categoryId !== 'review')
     updated.status = 'cleared';
-  const changes: Change[] = [
-    { space, col: 'transactions', before: prev ? clean(prev) : null, after: updated },
-  ];
+  const changes: Change[] =
+    prev && prev.space !== space
+      ? [
+          { space: prev.space, col: 'transactions', before: clean(prev), after: null },
+          { space, col: 'transactions', before: null, after: updated },
+        ]
+      : [{ space, col: 'transactions', before: prev ? clean(prev) : null, after: updated }];
   // Aprende de la corrección: la próxima vez "galleta" ya irá a la categoría elegida.
   if (
     opts.learn !== false &&

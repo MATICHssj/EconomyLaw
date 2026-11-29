@@ -28,6 +28,28 @@ test('bienvenida → datos de ejemplo → anotar "galleta 30" → aparece en Mov
   expect(errors).toEqual([]);
 });
 
+test('anotar con formulario: monto, en qué fue y "ayer"', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Comenzar' }).click();
+  await page.getByLabel('Tu nombre').fill('Prueba');
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByRole('radio', { name: /Básico/ }).click();
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByRole('button', { name: /datos de ejemplo/ }).click();
+  await expect(page.getByText('Últimos movimientos')).toBeVisible();
+  await page.getByRole('button', { name: 'Anotar un gasto o ingreso' }).click();
+  await page.getByRole('radio', { name: 'Formulario' }).click();
+  await page.getByLabel('¿Cuánto?').fill('350');
+  await page.getByLabel('¿En qué fue?').fill('Clase de natación de Mateo');
+  await page.getByRole('button', { name: 'Ayer', exact: true }).click();
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await page.goto('./#/movimientos');
+  await expect(page.getByText('Clase de natación de Mateo', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ayer' })).toBeVisible();
+  // En la barra, para el nivel Básico: Pagos (Aprende vive en Más).
+  await expect(page.getByRole('link', { name: 'Pagos' })).toBeVisible();
+});
+
 test('la página de descarga muestra el botón de Android', async ({ page }) => {
   await page.goto('./descargar/index.html');
   await expect(page.getByRole('link', { name: 'Descargar para Android' })).toBeVisible();

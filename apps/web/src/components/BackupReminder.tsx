@@ -8,7 +8,8 @@ import { Button, Card } from './ui';
 /** Sin cuenta, los datos solo viven en este teléfono: cada 30 días pide un respaldo. */
 export function BackupReminder() {
   const mode = useSession((s) => s.mode);
-  const txCount = useData((s) => s.data.transactions.length);
+  // Solo cuenta lo que anotaste tú (no los datos de ejemplo).
+  const txCount = useData((s) => s.data.transactions.filter((t) => t.source !== 'demo').length);
   const [hidden, setHidden] = useState(false);
   if (hidden || !backupDue(txCount, mode === 'local')) return null;
   return (

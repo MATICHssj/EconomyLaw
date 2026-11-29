@@ -103,7 +103,10 @@ export function findDate(tokens: string[], today: ISODate): DateMatch | null {
     if (t === 'el' && next && /^\d{1,2}$/.test(next)) {
       const day = Number(next);
       const after = tokens[i + 2];
-      if (day >= 1 && day <= 31 && !(after && /^(msi|meses|mensualidades)$/.test(after))) {
+      // "el 20 de noviembre" / "el 20 nov" lo resuelve la regla de día + mes.
+      const monthNext = after === 'de' ? tokens[i + 3] : after;
+      const hasMonth = !!(monthNext && MONTHS[monthNext]);
+      if (day >= 1 && day <= 31 && !hasMonth && !(after && /^(msi|meses|mensualidades)$/.test(after))) {
         const { year, month } = splitISO(today);
         let date = makeISODate(year, month, day);
         if (date > today) {

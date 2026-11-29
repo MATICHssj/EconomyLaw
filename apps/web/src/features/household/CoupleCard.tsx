@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { useMemo } from 'react';
-import { coupleBalance, monthKey, monthStart, todayISO } from '@fina/core';
+import { householdMonth, monthKey, monthStart, todayISO } from '@fina/core';
 import { useData } from '@/stores/data';
 import { useSession } from '@/stores/session';
 import { Card, CardTitle, Money } from '@/components/ui';
@@ -13,7 +13,7 @@ export function CoupleCard() {
   const balance = useMemo(() => {
     if (!household) return null;
     const from = monthStart(monthKey(todayISO()));
-    return coupleBalance(
+    return householdMonth(
       household,
       txs.filter((t) => t.space === 'household' && t.date >= from),
     );
@@ -41,7 +41,14 @@ export function CoupleCard() {
           </div>
         ))}
       </div>
-      {balance.settlement ? (
+      {balance.fund ? (
+        <p className="mt-3 text-sm text-ink">
+          Fondo común: quedan <Money cents={balance.fund.balanceCents} className="font-bold" /> de{' '}
+          <Money cents={balance.fund.contributedCents} /> aportados.
+        </p>
+      ) : household.splitMode === 'pooled' ? (
+        <p className="mt-3 text-sm text-muted">Todo es de los dos.</p>
+      ) : balance.settlement ? (
         <p className="mt-3 text-sm text-ink">
           Para quedar a mano: <b>{names[balance.settlement.fromUid]}</b> →{' '}
           <b>{names[balance.settlement.toUid]}</b>{' '}

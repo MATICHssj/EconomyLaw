@@ -13,7 +13,7 @@ import {
   type TripBucket,
 } from '@fina/core';
 import { IconPicker, TRIP_ICONS } from '@/components/icons';
-import { deleteDoc, saveDoc } from '@/lib/actions';
+import { commitWithUndo, deleteDoc, saveDoc } from '@/lib/actions';
 import { useData } from '@/stores/data';
 import {
   confirmDialog,
@@ -65,10 +65,15 @@ const CURRENCIES = Object.keys(FALLBACK_FX_RATES);
 
 export function TripSheet({ value, onClose }: { value: Trip | null; onClose: () => void }) {
   const [d, setD] = useState<Trip | null>(value);
-  const exists = useData((s) => s.data.trips.some((t) => t.id === value?.id));
+  const prev = useData((s) => s.data.trips.find((t) => t.id === value?.id));
+  const exists = !!prev;
+  const household = useData((s) => s.household);
   const nav = useNavigate();
+  const [shared, setShared] = useState(false);
   useEffect(() => {
     setD(value);
+    setShared(prev ? prev.space === 'household' : useData.getState().spaceFilter === 'household');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
   if (!d) return null;
 
@@ -106,7 +111,19 @@ export function TripSheet({ value, onClose }: { value: Trip | null; onClose: () 
             block
             disabled={!d.name.trim() || !validDates}
             onClick={() => {
-              void saveDoc('trips', { ...d, name: d.name.trim() }, 'Viaje guardado');
+              const space = household && shared ? 'household' : 'personal';
+              const doc = { ...d, name: d.name.trim() };
+              if (prev && prev.space !== space) {
+                // Compartir (o dejar de compartir) un viaje ya creado: se mueve de espacio.
+                const { space: oldSpace, ...before } = prev;
+                void commitWithUndo(
+                  [
+                    { space: oldSpace, col: 'trips', before, after: null },
+                    { space, col: 'trips', before: null, after: doc },
+                  ],
+                  space === 'household' ? 'Viaje compartido' : 'El viaje ya es solo tuyo',
+                );
+              } else void saveDoc('trips', { ...doc, space }, 'Viaje guardado');
               onClose();
               if (!exists) nav(`/viajes/${d.id}`);
             }}
@@ -203,6 +220,14 @@ export function TripSheet({ value, onClose }: { value: Trip | null; onClose: () 
           </p>
         </div>
 
+        {household && (
+          <Toggle
+            label={`Viaje en pareja: compartirlo con ${household.name}`}
+            description="Los dos lo ven y lo editan. Al anotar eliges si cada gasto es de los dos, solo tuyo o de tu pareja, y al final ven las cuentas claras del viaje."
+            checked={shared}
+            onChange={setShared}
+          />
+        )}
         <Toggle
           label="Juntar los gastos del viaje solitos"
           description="Lo que anotes o llegue de tu banco entre la salida y el regreso se guarda en este viaje (menos renta, servicios y suscripciones)."

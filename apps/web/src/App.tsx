@@ -48,6 +48,10 @@ const HealthPage = lazy(() => import('@/features/health/HealthPage'));
 const TripsPage = lazy(() => import('@/features/trips/TripsPage'));
 const TripDetailPage = lazy(() => import('@/features/trips/TripDetailPage'));
 const PaymentsPage = lazy(() => import('@/features/payments/PaymentsPage'));
+const GasPage = lazy(() => import('@/features/tools/GasPage'));
+const SplitBillPage = lazy(() => import('@/features/tools/SplitBillPage'));
+const AguinaldoPage = lazy(() => import('@/features/tools/AguinaldoPage'));
+const MsiPage = lazy(() => import('@/features/tools/MsiPage'));
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'));
 const InstallPage = lazy(() => import('@/pages/InstallPage'));
 const LegalPage = lazy(() => import('@/pages/LegalPage'));
@@ -98,6 +102,10 @@ const router = createHashRouter([
       { path: '/viajes', element: <TripsPage /> },
       { path: '/viajes/:id', element: <TripDetailPage /> },
       { path: '/pagos', element: <PaymentsPage /> },
+      { path: '/herramientas/gasolina', element: <GasPage /> },
+      { path: '/herramientas/dividir', element: <SplitBillPage /> },
+      { path: '/herramientas/aguinaldo', element: <AguinaldoPage /> },
+      { path: '/herramientas/msi', element: <MsiPage /> },
       { path: '/ajustes', element: <SettingsPage /> },
       { path: '/instalar', element: <InstallPage /> },
       { path: '/privacidad', element: <LegalPage doc="privacy" /> },

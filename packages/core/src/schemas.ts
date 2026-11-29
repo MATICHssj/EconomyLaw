@@ -182,6 +182,10 @@ export const TransactionSchema = z.object({
   tripId: z.string().optional(),
   /** Llegó del banco y parece el mismo gasto que anotaste a mano (id del tuyo). Pendiente de confirmar. */
   duplicateOf: z.string().optional(),
+  /** Modo pareja: quién pagó (uid). Si falta, quien lo anotó. */
+  paidBy: z.string().optional(),
+  /** Modo pareja: el gasto es solo de esta persona (uid); si falta, es de los dos. */
+  sharedFor: z.string().optional(),
   attachments: z.array(z.string()).default([]),
   dedupeHash: z.string().optional(),
   /** uid de quien lo registró (modo pareja). */
@@ -492,10 +496,22 @@ export const HouseholdSchema = z.object({
   name: z.string().max(60),
   members: z.array(z.string()),
   memberNames: z.record(z.string(), z.string()).default({}),
-  /** Cómo se reparten los gastos comunes: 50/50 o proporcional al ingreso. */
-  splitMode: z.enum(['equal', 'income', 'custom']).default('equal'),
-  /** Pesos por uid para 'custom' o ingresos para 'income'. */
+  /**
+   * Cómo se organizan con el dinero:
+   * equal = mitad y mitad · income = según lo que gana cada quien · custom = sus porcentajes ·
+   * one_provider = una persona pone el dinero · pooled = todo es de los dos ·
+   * fund = fondo común con aportaciones al mes.
+   * En todos, lo personal sigue siendo de cada quien; solo se reparte lo marcado "de los dos".
+   */
+  splitMode: z.enum(['equal', 'income', 'custom', 'one_provider', 'pooled', 'fund']).default('equal'),
+  /** Pesos por uid: porcentajes ('custom') o ingresos ('income'). */
   weights: z.record(z.string(), z.number()).default({}),
+  /** 'one_provider': quién pone el dinero. */
+  providerUid: z.string().optional(),
+  /** 'one_provider': apoyo mensual que le da a la otra persona (informativo). */
+  allowanceCents: positiveCents.optional(),
+  /** 'fund': cuánto acordó aportar cada quien al mes. */
+  fundTargets: z.record(z.string(), positiveCents).default({}),
   createdBy: z.string(),
   createdAt: z.string(),
   joinCode: z.string().optional(),
