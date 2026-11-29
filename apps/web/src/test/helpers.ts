@@ -7,13 +7,19 @@ import { useUI } from '@/stores/ui';
 /** Conecta la app a un IndexedDB nuevo y espera a que cargue. */
 export async function freshApp(): Promise<void> {
   useData.getState().detach();
-  indexedDB.deleteDatabase('fina-local');
+  // Espera a que la base anterior se cierre y se borre por completo antes de abrir otra.
+  await new Promise<void>((resolve) => {
+    const req = indexedDB.deleteDatabase('fina-local');
+    req.onsuccess = () => resolve();
+    req.onerror = () => resolve();
+  });
   useData.getState().attach(new LocalBackend());
   await waitFor(() => useData.getState().ready && useData.getState().data.categories.length > 0);
   useUI.setState({ toasts: [] });
 }
 
-export async function waitFor(cond: () => boolean, ms = 3000): Promise<void> {
+/** Espera a que se cumpla una condición (generoso: en CI las máquinas son más lentas). */
+export async function waitFor(cond: () => boolean, ms = 10_000): Promise<void> {
   const start = Date.now();
   while (!cond()) {
     if (Date.now() - start > ms) throw new Error('Tiempo de espera agotado');

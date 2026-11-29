@@ -174,10 +174,12 @@ useData.subscribe((s, prev) => {
     useData.setState({ ready: true });
 });
 
-let seeding = false;
+// Por backend: si al cambiar de modo (sin cuenta → con cuenta) el anterior seguía
+// guardando sus categorías, el nuevo no se queda sin ellas.
+const seeding = new WeakSet<DataBackend>();
 function seedCategories(backend: DataBackend) {
-  if (seeding) return;
-  seeding = true;
+  if (seeding.has(backend)) return;
+  seeding.add(backend);
   void backend
     .write(
       buildDefaultCategories().map((doc) => ({
@@ -188,7 +190,7 @@ function seedCategories(backend: DataBackend) {
       })),
     )
     .finally(() => {
-      seeding = false;
+      seeding.delete(backend);
     });
 }
 
