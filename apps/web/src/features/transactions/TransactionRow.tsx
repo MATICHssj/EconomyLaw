@@ -53,7 +53,10 @@ export function TransactionRow({
   };
 
   return (
-    <div className="relative overflow-hidden rounded-xl">
+    <div
+      className="relative overflow-hidden rounded-xl"
+      data-swipe-row={dx !== 0 ? 'open' : 'closed'}
+    >
       <div
         className="absolute inset-y-0 right-0 flex w-[140px] transition-opacity"
         style={{ opacity: dx < 0 ? 1 : 0 }}

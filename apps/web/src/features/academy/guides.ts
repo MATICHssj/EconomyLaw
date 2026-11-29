@@ -15,7 +15,8 @@ export const GUIDES: Lesson[] = [
     level: 'basic',
     body: [
       'En **Inicio** ves lo más importante: cuánto llevas gastado este mes, **cuánto puedes gastar al día** hasta tu próximo pago y lo que tienes que pagar pronto.',
-      'Abajo está la barra: **Inicio**, **Movimientos** (todo lo que has anotado), el botón **+** para anotar, **Presupuesto** y **Más** (ahí está todo lo demás).',
+      'Abajo está la barra: **Inicio**, **Movimientos** (todo lo que has anotado), el botón **+** para anotar, **Pagos** (o Presupuesto) y **Más** (ahí está todo lo demás, incluido Aprende).',
+      'Para cambiar de sección también puedes **deslizar el dedo a los lados**.',
       'No necesitas configurar nada para empezar: anota tus gastos y Fina hace las cuentas por ti.',
     ],
     steps: [

@@ -1,6 +1,14 @@
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router';
-import { CalendarClock, Home, LayoutGrid, ListOrdered, PiggyBank, Plus, RefreshCw } from 'lucide-react';
+import {
+  CalendarClock,
+  Home,
+  LayoutGrid,
+  ListOrdered,
+  PiggyBank,
+  Plus,
+  RefreshCw,
+} from 'lucide-react';
 import { isFeatureVisible } from '@fina/core';
 import { useData } from '@/stores/data';
 import { useUI } from '@/stores/ui';
@@ -8,6 +16,7 @@ import { cx } from './ui';
 import { Logo } from './Logo';
 import { QuickCaptureBar } from '@/features/capture/QuickCaptureBar';
 import { VerifyEmailBanner } from './VerifyEmailBanner';
+import { SwipeTabs } from './SwipeTabs';
 
 interface NavItem {
   to: string;
@@ -31,6 +40,8 @@ function useNavItems(): NavItem[] {
 
 export function Layout({ children }: { children: ReactNode }) {
   const items = useNavItems();
+  const tabKey = items.map((i) => i.to).join('|');
+  const tabPaths = useMemo(() => tabKey.split('|'), [tabKey]);
   const openCapture = useUI((s) => s.openCapture);
   const swUpdate = useUI((s) => s.swUpdate);
   const loc = useLocation();
@@ -103,7 +114,7 @@ export function Layout({ children }: { children: ReactNode }) {
               <QuickCaptureBar />
             </div>
           )}
-          {children}
+          <SwipeTabs paths={tabPaths}>{children}</SwipeTabs>
         </main>
       </div>
 
