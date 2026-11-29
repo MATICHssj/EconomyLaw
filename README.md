@@ -9,6 +9,7 @@
 | | |
 |---|---|
 | ✍️ **Captura en 3 segundos** | Una línea de texto: monto, categoría, cuenta y fecha se adivinan solos. Entiende `tv 12000 a 12 msi con nu`, `cena 900 entre 3`, `+15000 quincena`, `le presté 200 a Juan`, `hotel 200 dls #viaje`, faltas de ortografía y varios gastos en un mensaje. Aprende de tus correcciones. |
+| 📊 **Todo de un vistazo** | En Inicio: cuánto **tienes hoy**, cuánto **te entró**, cuánto **gastaste** este mes y cuánto **debes**. Con “Ponte al corriente” le dices a la app cuánto tienes de verdad en cada cuenta (te lo pregunta al abrirla cada semana) y ajusta sin inflar tus gastos. |
 | 🌱 **3 niveles** | Básico, Organizado y Experto: la interfaz muestra solo lo que necesitas. Subir de nivel no pierde nada. |
 | 💬 **WhatsApp** | Texto, notas de voz y fotos de tickets. Comandos (`saldo`, `hoy`, `mes`, `deshacer`…), botones para corregir y preguntas (“¿cuánto llevo en Uber?”). |
 | 🇲🇽 **Hecha para México** | Quincenas, MSI, fecha de corte/pago, “pago para no generar intereses”, tandas, CETES, Afore, vales, OXXO, CFDI y deducciones personales. |

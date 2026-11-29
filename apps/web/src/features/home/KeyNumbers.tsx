@@ -1,93 +1,278 @@
 import { Link } from 'react-router';
-import { ArrowDownLeft, ArrowUpRight, CreditCard, Wallet } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, ChevronRight, CreditCard, RefreshCw } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { monthEnd, monthStart } from '@fina/core';
+import {
+  daysBetween,
+  daysLeftInMonth,
+  formatMonthKey,
+  isFeatureVisible,
+  monthEnd,
+  monthStart,
+  percent,
+} from '@fina/core';
 import { useFinance } from '@/lib/finance';
-import { Money, cx } from '@/components/ui';
+import { useData, useDocs } from '@/stores/data';
+import { useUI } from '@/stores/ui';
+import { Money, ProgressBar, cx } from '@/components/ui';
 
-/** Los números clave de un vistazo: cuánto tienes, gastaste, te entró y debes. */
+function checkedLabel(ago: number | null): string {
+  if (ago === null) return 'Aún no revisas tus saldos';
+  if (ago <= 0) return 'Al corriente hoy';
+  if (ago === 1) return 'Al corriente desde ayer';
+  return `Revisado hace ${ago} días`;
+}
+
+/**
+ * El resumen de Inicio: cuánto tienes hoy, cuánto te entró, cuánto gastaste
+ * este mes y cuánto debes. Todo en un solo lugar (sin repetirse más abajo).
+ */
 export function KeyNumbers() {
   const f = useFinance();
+  const settings = useData((s) => s.settings);
+  const level = useData((s) => s.profile?.level ?? 'basic');
+  const loans = useData((s) => s.data.loans);
+  const accounts = useDocs('accounts');
+  const openCheck = useUI((s) => s.setBalanceCheck);
+
   const from = monthStart(f.month);
   const to = monthEnd(f.month);
+  const monthName = formatMonthKey(f.month, false).toLowerCase();
+  const { incomeCents: income, spentCents: spent } = f.monthSummary;
+  const savings = accounts
+    .filter((a) => !a.archived && (a.type === 'savings' || a.type === 'investment'))
+    .reduce((s, a) => s + (f.balances[a.id] ?? 0), 0);
+  const owedPeople = loans
+    .filter((l) => l.direction === 'borrowed' && !l.closed)
+    .reduce((s, l) => s + Math.max(0, l.amountCents - l.paidCents), 0);
+  const owed = f.owed + owedPeople;
+  const checkedAt = settings.balanceCheckedAt;
+  const ago = checkedAt ? daysBetween(checkedAt, f.today) : null;
+  const negative = f.hasAccounts && f.available < 0;
+  const stale = negative || ago === null || ago >= 7;
+  const diff = f.prevSamePoint.spentCents
+    ? percent(f.spentToDate - f.prevSamePoint.spentCents, f.prevSamePoint.spentCents)
+    : null;
+  const organized = isFeatureVisible(level, 'budgets');
+  const left = income - spent;
+
   const tiles: Array<{
     label: string;
-    cents: number | null;
+    cents: number;
     hint: string;
     icon: LucideIcon;
     to: string;
-    tone?: 'income' | 'warn';
+    tone: 'income' | 'spent' | 'owed';
   }> = [
     {
-      label: 'Tienes',
-      cents: f.hasAccounts ? f.available : null,
-      hint: f.hasAccounts ? 'en efectivo y cuentas' : 'Agrega tus cuentas',
-      icon: Wallet,
-      to: '/cuentas',
-    },
-    {
-      label: 'Gastaste',
-      cents: f.monthSummary.spentCents,
-      hint: 'este mes',
-      icon: ArrowUpRight,
-      to: `/movimientos?from=${from}&to=${to}`,
-    },
-    {
       label: 'Te entró',
-      cents: f.monthSummary.incomeCents,
-      hint: 'este mes',
+      cents: income,
+      hint: `en ${monthName}`,
       icon: ArrowDownLeft,
-      to: `/movimientos?from=${from}&to=${to}`,
+      to: `/movimientos?tipo=income&from=${from}&to=${to}`,
       tone: 'income',
     },
     {
+      label: 'Gastaste',
+      cents: spent,
+      hint:
+        diff !== null && Math.abs(diff) >= 3
+          ? `${diff < 0 ? '▼' : '▲'} ${Math.abs(diff)} % ${diff < 0 ? 'menos' : 'más'}`
+          : `en ${monthName}`,
+      icon: ArrowUpRight,
+      to: `/movimientos?tipo=expense&from=${from}&to=${to}`,
+      tone: 'spent',
+    },
+    {
       label: 'Debes',
-      cents: f.owed,
-      hint: f.owed > 0 ? 'en tarjetas y créditos' : 'nada en tarjetas',
+      cents: owed,
+      hint:
+        owed <= 0
+          ? 'nada, ¡bien!'
+          : owedPeople && f.owed
+            ? 'tarjetas y personas'
+            : owedPeople
+              ? 'a personas'
+              : 'en tarjetas',
       icon: CreditCard,
-      to: '/tarjetas',
-      tone: f.owed > 0 ? 'warn' : undefined,
+      to: owedPeople && !f.owed ? '/personas' : '/tarjetas',
+      tone: 'owed',
     },
   ];
+
   return (
-    <section aria-label="Tus números" className="grid grid-cols-2 gap-2">
-      {tiles.map((t) => (
-        <Link
-          key={t.label}
-          to={t.to}
-          className="flex min-w-0 items-start gap-2.5 rounded-2xl border border-line bg-surface p-3 transition hover:border-accent-300"
+    <section
+      aria-label="Tu dinero hoy"
+      className="overflow-hidden rounded-3xl border border-line bg-surface shadow-sm"
+    >
+      <div className="flex items-start gap-3 p-4 pb-3">
+        {f.hasAccounts ? (
+          <Link to="/cuentas" className="min-w-0 flex-1">
+            <p className="text-sm font-medium text-muted">Tienes hoy</p>
+            <Money
+              cents={f.available}
+              className={cx(
+                'block truncate text-4xl font-extrabold tracking-tight',
+                negative ? 'text-amber-600 dark:text-amber-400' : 'text-ink',
+              )}
+            />
+            <p className="text-xs text-muted">
+              para gastar
+              {savings > 0 && (
+                <>
+                  {' '}
+                  · y <Money cents={savings} /> en ahorro
+                </>
+              )}
+            </p>
+          </Link>
+        ) : (
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium text-muted">Tienes hoy</p>
+            <p className="text-lg font-bold text-ink">¿Cuánto dinero tienes?</p>
+            <p className="text-xs text-muted">Dímelo y te lo llevo al día.</p>
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={() => openCheck(true)}
+          className={cx(
+            'inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition',
+            stale
+              ? 'bg-accent-600 text-white shadow-sm hover:bg-accent-700'
+              : 'bg-accent-50 text-accent-700 hover:bg-accent-100 dark:bg-accent-950/60 dark:text-accent-200',
+          )}
+        >
+          <RefreshCw className="h-3.5 w-3.5" aria-hidden />
+          {f.hasAccounts ? 'Actualizar' : 'Empezar'}
+        </button>
+      </div>
+      {f.hasAccounts && (
+        <button
+          type="button"
+          onClick={() => openCheck(true)}
+          className={cx(
+            'mx-4 mb-3 flex items-center gap-1.5 text-xs',
+            negative || ago === null
+              ? 'font-medium text-amber-700 dark:text-amber-400'
+              : stale
+                ? 'text-muted'
+                : 'text-income',
+          )}
         >
           <span
+            aria-hidden
             className={cx(
-              'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
-              t.tone === 'income'
-                ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
-                : t.tone === 'warn'
-                  ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
-                  : 'bg-surface-2 text-ink/70',
+              'h-1.5 w-1.5 rounded-full',
+              negative || ago === null ? 'bg-amber-500' : stale ? 'bg-muted/60' : 'bg-emerald-500',
             )}
+          />
+          {negative
+            ? 'Faltan cosas por anotar: dime cuánto tienes de verdad'
+            : `${checkedLabel(ago)}${stale ? ' · ¿cuadra con lo que tienes?' : ''}`}
+        </button>
+      )}
+
+      <div className="grid grid-cols-3 divide-x divide-line border-t border-line">
+        {tiles.map((t) => (
+          <Link
+            key={t.label}
+            to={t.to}
+            className="group min-w-0 px-3 py-3 transition hover:bg-surface-2"
           >
-            <t.icon className="h-4 w-4" strokeWidth={2} aria-hidden />
-          </span>
-          <span className="min-w-0">
-            <span className="block text-xs text-muted">{t.label}</span>
-            {t.cents === null ? (
-              <span className="block text-sm font-semibold text-accent-700">{t.hint}</span>
-            ) : (
-              <>
+            <span className="flex items-center gap-1 text-xs text-muted">
+              <t.icon
+                className={cx(
+                  'h-3.5 w-3.5 shrink-0',
+                  t.tone === 'income'
+                    ? 'text-income'
+                    : t.tone === 'owed' && t.cents > 0
+                      ? 'text-amber-600 dark:text-amber-400'
+                      : 'text-ink/60',
+                )}
+                strokeWidth={2.25}
+                aria-hidden
+              />
+              {t.label}
+              <ChevronRight
+                className="ml-auto h-3 w-3 opacity-0 transition group-hover:opacity-60"
+                aria-hidden
+              />
+            </span>
+            <Money
+              cents={t.cents}
+              compact={Math.abs(t.cents) >= 10_000_000}
+              className={cx(
+                'mt-0.5 block truncate text-[1.05rem] font-bold',
+                t.tone === 'income' && t.cents > 0 ? 'text-income' : 'text-ink',
+              )}
+            />
+            <span
+              title={
+                t.tone === 'spent' ? 'Comparado con el mes pasado a esta misma fecha' : undefined
+              }
+              className={cx(
+                'block truncate text-[0.7rem]',
+                t.tone === 'spent' && diff !== null && Math.abs(diff) >= 3
+                  ? diff < 0
+                    ? 'text-income'
+                    : 'text-amber-600 dark:text-amber-400'
+                  : 'text-muted',
+              )}
+            >
+              {t.hint}
+            </span>
+          </Link>
+        ))}
+      </div>
+
+      {(income > 0 || (organized && f.budgetTotal > 0)) && (
+        <div className="space-y-3 border-t border-line px-4 py-3">
+          {income > 0 && (
+            <div>
+              <div className="mb-1 flex items-baseline justify-between gap-2 text-sm">
+                <span className="text-muted">
+                  {left >= 0 ? 'Te queda de lo que te entró' : 'Gastaste más de lo que te entró'}
+                </span>
                 <Money
-                  cents={t.cents}
+                  cents={Math.abs(left)}
                   className={cx(
-                    'block truncate text-lg font-bold',
-                    t.tone === 'income' && t.cents > 0 ? 'text-income' : 'text-ink',
+                    'font-semibold',
+                    left >= 0 ? 'text-income' : 'text-amber-600 dark:text-amber-400',
                   )}
                 />
-                <span className="block truncate text-[0.7rem] text-muted">{t.hint}</span>
-              </>
-            )}
-          </span>
-        </Link>
-      ))}
+              </div>
+              <ProgressBar
+                value={percent(spent, income)}
+                status={spent > income ? 'over' : spent > income * 0.85 ? 'warn' : 'accent'}
+                label={`Gastaste el ${percent(spent, income)} % de lo que te entró`}
+              />
+            </div>
+          )}
+          {organized && f.budgetTotal > 0 && (
+            <div>
+              <div className="mb-1 flex items-baseline justify-between gap-2 text-sm">
+                <span className="text-muted">Presupuesto del mes</span>
+                <span className="text-xs text-muted">quedan {daysLeftInMonth(f.today)} días</span>
+              </div>
+              <ProgressBar
+                value={percent(f.budgetSpent, f.budgetTotal)}
+                status={
+                  f.budgetSpent > f.budgetTotal
+                    ? 'over'
+                    : f.budgetSpent > f.budgetTotal * 0.8
+                      ? 'warn'
+                      : 'accent'
+                }
+                label="Presupuesto del mes"
+              />
+              <p className="mt-1 text-xs text-muted">
+                Llevas <Money cents={f.budgetSpent} className="font-semibold text-ink" /> de{' '}
+                <Money cents={f.budgetTotal} />
+              </p>
+            </div>
+          )}
+        </div>
+      )}
     </section>
   );
 }

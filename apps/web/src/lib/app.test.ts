@@ -1,7 +1,25 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { addDays, newId, todayISO, TripSchema, type Transaction } from '@fina/core';
+import {
+  addDays,
+  availableMoney,
+  computeBalances,
+  creditOwed,
+  newId,
+  summarizePeriod,
+  todayISO,
+  TripSchema,
+  type Transaction,
+} from '@fina/core';
 import { LocalBackend } from '@/lib/backend/local';
-import { applyChanges, commitEntries, resolveDuplicate, saveDoc } from '@/lib/actions';
+import {
+  applyChanges,
+  commitEntries,
+  newAccount,
+  resolveDuplicate,
+  saveBalanceCheck,
+  saveDoc,
+} from '@/lib/actions';
+import { autoPromptDue } from '@/features/home/BalanceCheckSheet';
 import { backupDue, markBackupDone, snoozeBackup } from '@/lib/exporter';
 import { getErrors, recordError, sanitize, clearErrors } from '@/lib/errorLog';
 import { useData } from '@/stores/data';
@@ -65,7 +83,10 @@ describe('anotar (commitEntries) con deshacer', () => {
     expect(s.installmentPlans[0]).toMatchObject({ months: 12, totalCents: 1200000 });
     expect(s.splits).toHaveLength(1);
     expect(txs().find((t) => t.splitId)?.myShareCents).toBe(30000);
-    expect(s.loans[0]).toMatchObject({ person: expect.stringMatching(/juan/i), amountCents: 20000 });
+    expect(s.loans[0]).toMatchObject({
+      person: expect.stringMatching(/juan/i),
+      amountCents: 20000,
+    });
   });
 
   it('durante un viaje, el gasto se guarda en ese viaje', async () => {
@@ -128,6 +149,46 @@ describe('¿es el mismo gasto?', () => {
     await resolveDuplicate(bank.id, false);
     await waitFor(() => !txs().find((t) => t.id === bank.id)?.duplicateOf);
     expect(txs()).toHaveLength(2);
+  });
+});
+
+describe('ponte al corriente', () => {
+  beforeEach(async () => {
+    await freshApp();
+    localStorage.clear();
+  });
+
+  it('ajusta lo que no cuadra, crea cuentas nuevas y no cuenta como gasto', async () => {
+    const cash = newAccount({ name: 'Mi dinero', type: 'cash', openingBalanceCents: 100000 });
+    await saveDoc('accounts', cash);
+    await waitFor(() => useData.getState().data.accounts.length === 1);
+    await commitEntries(entries('tacos 120'));
+    await waitFor(() => txs().length === 1);
+
+    const d = () => useData.getState().data;
+    const balances = () => computeBalances(d().accounts, d().transactions);
+    expect(balances()[cash.id]).toBe(88000);
+    // De verdad traes $900 y además tienes una tarjeta donde debes $1,500.
+    await saveBalanceCheck({
+      updates: [{ account: d().accounts[0]!, balance: balances()[cash.id]!, target: 90000 }],
+      created: [{ name: 'Mi tarjeta de crédito', type: 'credit', amountCents: 150000 }],
+    });
+    await waitFor(() => d().accounts.length === 2 && txs().length === 2);
+    expect(availableMoney(d().accounts, balances())).toBe(90000);
+    expect(creditOwed(d().accounts, balances())).toBe(150000);
+    const today = todayISO();
+    expect(summarizePeriod(d().transactions, [], today, today).spentCents).toBe(12000);
+    expect(useData.getState().settings.balanceCheckedAt).toBe(today);
+  });
+
+  it('pregunta al abrir solo cuando toca y una vez al día', () => {
+    const today = todayISO();
+    const base = useData.getState().settings;
+    expect(autoPromptDue({ ...base, balanceCheckedAt: undefined }, today)).toBe(true);
+    expect(autoPromptDue({ ...base, balanceCheckedAt: today }, today)).toBe(false);
+    expect(autoPromptDue({ ...base, balanceCheckEvery: 'never' }, today)).toBe(false);
+    localStorage.setItem('fina:balance-check-asked', today);
+    expect(autoPromptDue({ ...base, balanceCheckedAt: undefined }, today)).toBe(false);
   });
 });
 

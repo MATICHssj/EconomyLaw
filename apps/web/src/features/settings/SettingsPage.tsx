@@ -1,7 +1,17 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { Bell, Download, Eraser, FlaskConical, LogOut, Trash2 } from 'lucide-react';
-import { ACCENT_PALETTES, LEVEL_INFO, type AccentName, type Level, type Profile } from '@fina/core';
+import { Bell, Download, Eraser, FlaskConical, LogOut, RefreshCw, Trash2 } from 'lucide-react';
+import {
+  ACCENT_PALETTES,
+  BALANCE_CHECK_LABELS,
+  BALANCE_CHECK_OPTIONS,
+  LEVEL_INFO,
+  formatLongDate,
+  type AccentName,
+  type BalanceCheckEvery,
+  type Level,
+  type Profile,
+} from '@fina/core';
 import { config, hasCloud, hasWorker } from '@/config';
 import { clearDemoData, hasDemoData, loadDemoData, uploadLocalData } from '@/lib/actions';
 import { workerFetch } from '@/lib/api';
@@ -18,7 +28,7 @@ import {
 } from '@/lib/security';
 import { useData } from '@/stores/data';
 import { useSession } from '@/stores/session';
-import { toast } from '@/stores/ui';
+import { toast, useUI } from '@/stores/ui';
 import {
   Button,
   Card,
@@ -28,6 +38,7 @@ import {
   MoneyInput,
   PageHeader,
   Segmented,
+  Select,
   Sheet,
   Toggle,
   confirmDialog,
@@ -42,6 +53,7 @@ export default function SettingsPage() {
   const settings = useData((s) => s.settings);
   const updateProfile = useData((s) => s.updateProfile);
   const updateSettings = useData((s) => s.updateSettings);
+  const setBalanceCheck = useUI((s) => s.setBalanceCheck);
   const txs = useData((s) => s.data.transactions);
   const backend = useData((s) => s.backend);
   const session = useSession();
@@ -241,6 +253,28 @@ export default function SettingsPage() {
             ]}
           />
         </div>
+      </Card>
+
+      <Card id="saldos" className="space-y-3">
+        <CardTitle>Ponte al corriente</CardTitle>
+        <p className="text-sm text-muted">
+          Al abrir la app te pregunto cuánto tienes hoy en tus cuentas, para que lo que ves siempre
+          cuadre con la realidad.
+          {settings.balanceCheckedAt && (
+            <> Última revisión: {formatLongDate(settings.balanceCheckedAt)}.</>
+          )}
+        </p>
+        <Select
+          label="¿Cada cuánto?"
+          value={settings.balanceCheckEvery}
+          onChange={(e) =>
+            void updateSettings({ balanceCheckEvery: e.target.value as BalanceCheckEvery })
+          }
+          options={BALANCE_CHECK_OPTIONS.map((v) => ({ value: v, label: BALANCE_CHECK_LABELS[v] }))}
+        />
+        <Button variant="soft" onClick={() => setBalanceCheck(true)}>
+          <RefreshCw className="h-4 w-4" /> Ponerme al corriente ahora
+        </Button>
       </Card>
 
       <Card className="space-y-2">

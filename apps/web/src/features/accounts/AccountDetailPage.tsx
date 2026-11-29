@@ -3,14 +3,12 @@ import { useParams } from 'react-router';
 import { CheckCheck, Pencil, Scale } from 'lucide-react';
 import {
   ACCOUNT_TYPE_LABELS,
+  LIABILITY_TYPES,
   formatLongDate,
   interestIfMinimum,
   isFeatureVisible,
-  newId,
-  todayISO,
-  type Transaction,
 } from '@fina/core';
-import { applyChanges, commitWithUndo } from '@/lib/actions';
+import { applyChanges, balanceAdjustmentTx, commitWithUndo } from '@/lib/actions';
 import { useFinance } from '@/lib/finance';
 import { useData } from '@/stores/data';
 import {
@@ -48,7 +46,7 @@ export default function AccountDetailPage() {
   );
   if (!account) return <EmptyState emoji="🤷" title="Cuenta no encontrada" />;
   const balance = f.balances[account.id] ?? 0;
-  const isCredit = account.type === 'credit';
+  const isCredit = LIABILITY_TYPES.has(account.type);
   const st = f.statements.find((s) => s.accountId === account.id);
   const expert = isFeatureVisible(level, 'reconciliation');
   const unreconciled = txs.filter((t) => !t.reconciled);
@@ -68,34 +66,12 @@ export default function AccountDetailPage() {
       );
 
   async function adjust() {
-    const current = isCredit ? -balance : balance;
-    const delta = target - current;
-    if (!delta) return setAdjustOpen(false);
-    const realDelta = isCredit ? -delta : delta;
-    const stamp = new Date().toISOString();
-    const tx: Transaction = {
-      id: newId(),
-      kind: realDelta > 0 ? 'income' : 'expense',
-      amountCents: Math.abs(realDelta),
-      currency: 'MXN',
-      amountMxnCents: Math.abs(realDelta),
-      accountId: account!.id,
-      toAccountId: null,
-      categoryId: 'adjustment',
-      tags: [],
-      description: 'Ajuste de saldo',
-      date: todayISO(),
-      createdAt: stamp,
-      updatedAt: stamp,
-      source: 'app',
-      status: 'cleared',
-      reconciled: true,
-      attachments: [],
-    };
-    await commitWithUndo(
-      [{ space: account!.space, col: 'transactions', before: null, after: tx }],
-      'Saldo ajustado',
-    );
+    const tx = balanceAdjustmentTx(account!, balance, target);
+    if (tx)
+      await commitWithUndo(
+        [{ space: account!.space, col: 'transactions', before: null, after: tx }],
+        'Saldo ajustado',
+      );
     setAdjustOpen(false);
   }
 

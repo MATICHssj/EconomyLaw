@@ -52,6 +52,10 @@ export const ACCOUNT_TYPES = [
 ] as const;
 export type AccountType = (typeof ACCOUNT_TYPES)[number];
 
+/** Cada cuánto te pregunta la app, al abrirla, cuánto tienes en tus cuentas. */
+export const BALANCE_CHECK_OPTIONS = ['daily', 'weekly', 'biweekly', 'monthly', 'never'] as const;
+export type BalanceCheckEvery = (typeof BALANCE_CHECK_OPTIONS)[number];
+
 export const ProfileSchema = z.object({
   name: z.string().max(80).default(''),
   email: z.string().optional(),
@@ -101,6 +105,10 @@ export const SettingsSchema = z.object({
   defaultAccountId: z.string().nullable().default(null),
   budgetMethod: z.enum(['category', '503020', 'zero']).default('category'),
   assistantEnabled: z.boolean().default(true),
+  /** "Ponte al corriente": cada cuánto revisar saldos al abrir la app. */
+  balanceCheckEvery: z.enum(BALANCE_CHECK_OPTIONS).default('weekly'),
+  /** Último día en que revisaste tus saldos ('YYYY-MM-DD'). */
+  balanceCheckedAt: isoDate.optional(),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 

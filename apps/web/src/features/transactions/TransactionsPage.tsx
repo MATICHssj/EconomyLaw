@@ -35,6 +35,10 @@ import { SpaceSwitcher } from '@/features/household/SpaceSwitcher';
 
 type KindFilter = 'all' | 'expense' | 'income' | 'other' | 'review';
 
+const KINDS: KindFilter[] = ['all', 'expense', 'income', 'other', 'review'];
+const kindParam = (v: string | null): KindFilter =>
+  KINDS.includes(v as KindFilter) ? (v as KindFilter) : 'all';
+
 export function TransactionsPage() {
   const txs = useDocs('transactions');
   const accounts = useData((s) => s.data.accounts);
@@ -43,7 +47,7 @@ export function TransactionsPage() {
   const openCapture = useUI((s) => s.openCapture);
   const [params] = useSearchParams();
   const [q, setQ] = useState('');
-  const [kind, setKind] = useState<KindFilter>('all');
+  const [kind, setKind] = useState<KindFilter>(() => kindParam(params.get('tipo')));
   const [accountId, setAccountId] = useState('');
   const [categoryId, setCategoryId] = useState(params.get('cat') ?? '');
   const [from, setFrom] = useState(params.get('from') ?? '');
@@ -52,6 +56,7 @@ export function TransactionsPage() {
   // Al llegar desde Inicio o Reportes ("ver los gastos de esta categoría").
   useEffect(() => {
     const cat = params.get('cat');
+    if (params.get('tipo')) setKind(kindParam(params.get('tipo')));
     if (cat === null && !params.get('from')) return;
     setCategoryId(cat ?? '');
     setFrom(params.get('from') ?? '');

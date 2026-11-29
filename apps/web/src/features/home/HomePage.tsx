@@ -4,10 +4,8 @@ import { Link } from 'react-router';
 import { ArrowRight, Eye, EyeOff, Sparkles } from 'lucide-react';
 import {
   BRAND,
-  daysLeftInMonth,
   formatLongDate,
   formatMoney,
-  formatMonthKey,
   isFeatureVisible,
   percent,
   topEntries,
@@ -73,9 +71,6 @@ export function HomePage() {
     .slice(0, 5);
   const top = topEntries(f.monthSummary.byCategory, 5);
   const topMax = top[0]?.[1] ?? 1;
-  const diff = f.prevSamePoint.spentCents
-    ? percent(f.spentToDate - f.prevSamePoint.spentCents, f.prevSamePoint.spentCents)
-    : null;
 
   return (
     <div className="space-y-4">
@@ -96,10 +91,10 @@ export function HomePage() {
       </header>
 
       <SpaceSwitcher />
-      {f.txCount > 0 && <KeyNumbers />}
+      {(f.txCount > 0 || f.hasAccounts) && <KeyNumbers />}
       <QuickCaptureBar />
 
-      {f.txCount === 0 ? (
+      {f.txCount === 0 && (
         <Card className="bg-gradient-to-br from-accent-600 to-accent-800 text-white">
           <h2 className="text-xl font-bold">¡Bienvenido a {BRAND.appName}!</h2>
           <p className="mt-1 text-white/85">
@@ -118,64 +113,6 @@ export function HomePage() {
               Ver con datos de ejemplo
             </Button>
           </div>
-        </Card>
-      ) : (
-        <Card className="relative overflow-hidden">
-          <p className="text-sm font-medium text-muted">
-            {formatMonthKey(f.month)} · este mes llevas
-          </p>
-          <div className="mt-1 flex items-end gap-3">
-            <Money
-              cents={f.monthSummary.spentCents}
-              className="text-4xl font-extrabold tracking-tight text-ink"
-            />
-            <span className="mb-1.5 text-sm text-muted">gastados</span>
-          </div>
-          {diff !== null && Math.abs(diff) >= 3 && (
-            <p
-              className={cx(
-                'mt-1 text-sm font-medium',
-                diff < 0 ? 'text-income' : 'text-amber-600 dark:text-amber-400',
-              )}
-            >
-              {diff < 0 ? '▼' : '▲'} {Math.abs(diff)} % {diff < 0 ? 'menos' : 'más'} que el mes
-              pasado a esta fecha
-            </p>
-          )}
-          {organized && f.budgetTotal > 0 && (
-            <div className="mt-3">
-              <ProgressBar
-                value={percent(f.budgetSpent, f.budgetTotal)}
-                status={
-                  f.budgetSpent > f.budgetTotal
-                    ? 'over'
-                    : f.budgetSpent > f.budgetTotal * 0.8
-                      ? 'warn'
-                      : 'accent'
-                }
-                label="Presupuesto del mes"
-              />
-              <p className="mt-1.5 text-sm text-muted">
-                <Money cents={f.budgetSpent} /> de <Money cents={f.budgetTotal} /> presupuestados ·
-                quedan {daysLeftInMonth(f.today)} días
-              </p>
-            </div>
-          )}
-          {f.monthSummary.incomeCents > 0 && (
-            <p className="mt-3 text-sm text-muted">
-              Balance del mes:{' '}
-              <Money
-                cents={f.monthSummary.incomeCents - f.monthSummary.spentCents}
-                signed
-                className={cx(
-                  'font-semibold',
-                  f.monthSummary.incomeCents >= f.monthSummary.spentCents
-                    ? 'text-income'
-                    : 'text-ink',
-                )}
-              />
-            </p>
-          )}
         </Card>
       )}
 

@@ -657,6 +657,7 @@ export function Sheet({
   children,
   footer,
   wide,
+  focusFirstField = true,
 }: {
   open: boolean;
   onClose: () => void;
@@ -664,28 +665,37 @@ export function Sheet({
   children: ReactNode;
   footer?: ReactNode;
   wide?: boolean;
+  /** false: no enfoca el primer campo al abrir (no aparece el teclado solo). */
+  focusFirstField?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const kb = useKeyboardInset(open);
+  // Guardamos onClose en una ref: si cambia en cada render, no debe volver a
+  // ejecutar el efecto (eso regresaba el cursor al primer campo mientras escribías).
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeRef.current();
     document.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
-    setTimeout(() => {
-      const el = ref.current?.querySelector<HTMLElement>(
-        '[autofocus], input, select, textarea, button:not([data-close])',
-      );
-      el?.focus();
+    const timer = setTimeout(() => {
+      const el = focusFirstField
+        ? ref.current?.querySelector<HTMLElement>(
+            '[autofocus], input, select, textarea, button:not([data-close])',
+          )
+        : ref.current;
+      el?.focus({ preventScroll: !focusFirstField });
     }, 50);
     return () => {
+      clearTimeout(timer);
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = '';
       prev?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open, focusFirstField]);
   if (!open) return null;
   return createPortal(
     <div
@@ -702,8 +712,9 @@ export function Sheet({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        tabIndex={-1}
         className={cx(
-          'animate-sheet relative flex max-h-[92dvh] w-full flex-col rounded-t-3xl bg-surface shadow-2xl sm:rounded-3xl',
+          'animate-sheet relative flex max-h-[92dvh] w-full flex-col rounded-t-3xl bg-surface shadow-2xl outline-none sm:rounded-3xl',
           wide ? 'sm:max-w-2xl' : 'sm:max-w-lg',
         )}
         style={kb.inset > 0 ? { maxHeight: `${Math.round(kb.visibleHeight - 8)}px` } : undefined}

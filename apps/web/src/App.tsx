@@ -14,6 +14,7 @@ import { IosInstallHint } from '@/components/IosInstallHint';
 import { notifyIfUpdate } from '@/lib/updates';
 import { CaptureSheet } from '@/features/capture/CaptureSheet';
 import { EditTransactionSheet } from '@/features/transactions/EditTransactionSheet';
+import { BalanceCheckSheet, useBalanceCheckAutoOpen } from '@/features/home/BalanceCheckSheet';
 import { LockScreen, useAutoLock } from '@/features/security/LockScreen';
 import { AuthScreen } from '@/features/auth/AuthScreen';
 import { Onboarding } from '@/features/onboarding/Onboarding';
@@ -57,6 +58,7 @@ const InstallPage = lazy(() => import('@/pages/InstallPage'));
 const LegalPage = lazy(() => import('@/pages/LegalPage'));
 
 function Shell() {
+  useBalanceCheckAutoOpen();
   return (
     <Layout>
       <Suspense fallback={<div className="py-20 text-center text-muted">Cargando…</div>}>
@@ -64,6 +66,7 @@ function Shell() {
       </Suspense>
       <CaptureSheet />
       <EditTransactionSheet />
+      <BalanceCheckSheet />
     </Layout>
   );
 }
@@ -115,17 +118,17 @@ const router = createHashRouter([
   },
 ]);
 
-/** Texto compartido desde otra app (Web Share Target) o atajos: ?text=… / ?capture=1 */
+/** Texto compartido desde otra app (Web Share Target) o atajos: ?text=… / ?capture=1 / ?corriente=1 */
 function useLaunchParams() {
   const ready = useData((s) => s.ready);
   useEffect(() => {
     if (!ready) return;
     const params = new URLSearchParams(location.search || location.hash.split('?')[1] || '');
     const text = [params.get('title'), params.get('text')].filter(Boolean).join(' ').trim();
-    if (text || params.get('capture')) {
-      useUI.getState().openCapture(text);
-      history.replaceState(null, '', location.pathname + location.hash.split('?')[0]);
-    }
+    if (text || params.get('capture')) useUI.getState().openCapture(text);
+    else if (params.get('corriente')) useUI.getState().setBalanceCheck(true);
+    else return;
+    history.replaceState(null, '', location.pathname + location.hash.split('?')[0]);
   }, [ready]);
 }
 

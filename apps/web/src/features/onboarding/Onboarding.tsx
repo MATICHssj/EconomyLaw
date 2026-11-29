@@ -6,6 +6,7 @@ import {
   BRAND,
   INSTITUTIONS,
   LEVEL_INFO,
+  todayISO,
   type AccountType,
   type Level,
   type Profile,
@@ -101,6 +102,8 @@ export function Onboarding() {
       onboarded: true,
       createdAt: new Date().toISOString(),
     });
+    // Ya nos dijo cuánto tiene hoy: no se lo volvemos a preguntar al entrar.
+    await useData.getState().updateSettings({ balanceCheckedAt: todayISO() });
     if (withDemo) await loadDemoData();
   }
 

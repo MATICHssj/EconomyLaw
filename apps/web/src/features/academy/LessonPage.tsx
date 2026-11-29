@@ -6,6 +6,14 @@ import { LESSONS, completeLesson } from './lessons';
 import { PATHS, savedPath } from './guides';
 import { useData } from '@/stores/data';
 
+/** Pasos que abren una hoja en vez de ir a otra pantalla. */
+const isSheet = (to: string) => to.includes('capture') || to.includes('corriente');
+function openSheet(to: string) {
+  const ui = useUI.getState();
+  if (to.includes('corriente')) ui.setBalanceCheck(true);
+  else ui.openCapture();
+}
+
 /** Convierte **negritas** en <strong>. */
 function rich(text: string): ReactNode[] {
   return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
@@ -22,7 +30,6 @@ function rich(text: string): ReactNode[] {
 export default function LessonPage() {
   const { id } = useParams();
   const nav = useNavigate();
-  const openCapture = useUI((s) => s.openCapture);
   const level = useData((s) => s.profile?.level ?? 'basic');
   const lesson = LESSONS.find((l) => l.id === id);
   const [choice, setChoice] = useState<number | null>(null);
@@ -58,11 +65,11 @@ export default function LessonPage() {
                 </span>
                 <span className="flex-1 text-sm text-ink">{st.text}</span>
                 {st.to &&
-                  (st.to.includes('capture') ? (
+                  (isSheet(st.to) ? (
                     <button
                       type="button"
                       className="text-sm font-semibold text-accent-700"
-                      onClick={() => openCapture()}
+                      onClick={() => openSheet(st.to!)}
                     >
                       Ir
                     </button>
@@ -122,13 +129,13 @@ export default function LessonPage() {
       )}
       <div className="flex flex-col gap-2 sm:flex-row">
         {lesson.tryIt &&
-          (lesson.tryIt.to.includes('capture') ? (
+          (isSheet(lesson.tryIt.to) ? (
             <Button
               variant="soft"
               block
               onClick={() => {
                 completeLesson(lesson.id);
-                openCapture();
+                openSheet(lesson.tryIt!.to);
               }}
             >
               {lesson.tryIt.label}

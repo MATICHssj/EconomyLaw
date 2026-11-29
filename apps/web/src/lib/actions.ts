@@ -1,5 +1,8 @@
 import {
+  ACCOUNT_TYPE_ICONS,
+  INSTITUTION_MAP,
   addMonths,
+  adjustmentDelta,
   advanceRecurring,
   convertToMxn,
   findOpenLoan,
@@ -148,6 +151,86 @@ export function ensureAccountChanges(): { accountId: string; changes: Change[] }
     accountId: acc.id,
     changes: [{ space: 'personal', col: 'accounts', before: null, after: acc }],
   };
+}
+
+// ——————————————————— Ponte al corriente ———————————————————
+
+/**
+ * Movimiento "Ajuste de saldo" para que la cuenta muestre `target` (lo que tienes;
+ * en tarjetas y créditos, lo que debes). No cuenta como gasto ni ingreso. null si ya cuadra.
+ */
+export function balanceAdjustmentTx(
+  account: Account,
+  balance: number,
+  target: number,
+): Transaction | null {
+  const delta = adjustmentDelta(account, balance, target);
+  if (!delta) return null;
+  const stamp = now();
+  return {
+    id: newId(),
+    kind: delta > 0 ? 'income' : 'expense',
+    amountCents: Math.abs(delta),
+    currency: 'MXN',
+    amountMxnCents: Math.abs(delta),
+    accountId: account.id,
+    toAccountId: null,
+    categoryId: 'adjustment',
+    tags: [],
+    description: 'Ajuste de saldo',
+    date: todayISO(),
+    createdAt: stamp,
+    updatedAt: stamp,
+    source: 'app',
+    status: 'cleared',
+    reconciled: true,
+    attachments: [],
+  };
+}
+
+export interface BalanceCheckInput {
+  /** Cuentas que ya tenías y lo que de verdad tienen (o debes) hoy. */
+  updates: Array<{ account: Account & { space?: Space }; balance: number; target: number }>;
+  /** Cuentas nuevas con lo que tienen (o debes) hoy. */
+  created: Array<{
+    name: string;
+    type: Account['type'];
+    institution?: string;
+    amountCents: number;
+  }>;
+}
+
+/** Guarda "Ponte al corriente": ajusta saldos, crea cuentas y marca la fecha de revisión. */
+export async function saveBalanceCheck({ updates, created }: BalanceCheckInput): Promise<number> {
+  const changes: Change[] = [];
+  for (const u of updates) {
+    const tx = balanceAdjustmentTx(u.account, u.balance, u.target);
+    if (tx)
+      changes.push({
+        space: u.account.space ?? 'personal',
+        col: 'transactions',
+        before: null,
+        after: tx,
+      });
+  }
+  const space = currentSpace();
+  for (const c of created) {
+    const liability = c.type === 'credit' || c.type === 'loan';
+    const inst = c.institution ? INSTITUTION_MAP[c.institution] : undefined;
+    const acc = newAccount({
+      name: c.name.trim().slice(0, 60) || 'Mi dinero',
+      type: c.type,
+      institution: c.institution,
+      icon: ACCOUNT_TYPE_ICONS[c.type],
+      color: inst?.color ?? '#64748b',
+      openingBalanceCents: liability ? -c.amountCents : c.amountCents,
+    });
+    changes.push({ space, col: 'accounts', before: null, after: acc });
+  }
+  await useData.getState().updateSettings({ balanceCheckedAt: todayISO() });
+  if (changes.length) await commitWithUndo(changes, '¡Listo! Tu app está al corriente.');
+  else toast('¡Listo! Todo cuadra.', 'success');
+  return changes.length;
 }
 
 // ——————————————————— Contexto del parser ———————————————————

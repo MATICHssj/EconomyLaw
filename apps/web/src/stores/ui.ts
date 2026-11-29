@@ -20,6 +20,8 @@ interface UIState {
   /** Viaje al que se guardará lo que se anote (al abrir la captura desde un viaje). */
   captureTripId: string | null;
   editingTxId: string | null;
+  /** Hoja "Ponte al corriente" (cuánto tienes hoy en cada cuenta). */
+  balanceCheckOpen: boolean;
   privacyPeek: boolean;
   locked: boolean;
   installEvent: BeforeInstallPromptEvent | null;
@@ -27,6 +29,7 @@ interface UIState {
   openCapture(text?: string, tripId?: string | null): void;
   closeCapture(): void;
   editTx(id: string | null): void;
+  setBalanceCheck(open: boolean): void;
   pushToast(t: Omit<Toast, 'id' | 'timeout'> & { timeout?: number }): number;
   dismissToast(id: number): void;
   setLocked(v: boolean): void;
@@ -47,6 +50,7 @@ export const useUI = create<UIState>((set, get) => ({
   captureText: '',
   captureTripId: null,
   editingTxId: null,
+  balanceCheckOpen: false,
   privacyPeek: false,
   locked: false,
   installEvent: null,
@@ -59,6 +63,9 @@ export const useUI = create<UIState>((set, get) => ({
   },
   editTx(id) {
     set({ editingTxId: id });
+  },
+  setBalanceCheck(open) {
+    set({ balanceCheckOpen: open });
   },
   pushToast(t) {
     const id = nextId++;

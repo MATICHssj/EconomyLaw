@@ -1,8 +1,8 @@
 import { NON_SPENDING_CATEGORIES } from './categories';
-import { addMonths, monthKey, type ISODate, type MonthKey } from './dates';
+import { addMonths, daysBetween, monthKey, type ISODate, type MonthKey } from './dates';
 import { LIABILITY_TYPES, LIQUID_TYPES } from './institutions';
 import { splitCents } from './money';
-import type { Account, InstallmentPlan, Transaction } from './schemas';
+import type { Account, BalanceCheckEvery, InstallmentPlan, Transaction } from './schemas';
 
 /** Cómo afecta un movimiento a los saldos de las cuentas: [cuenta, delta]. */
 export function txEffects(tx: Transaction): Array<[string, number]> {
@@ -176,4 +176,49 @@ export function topEntries(map: Record<string, number>, n = 5): Array<[string, n
     .filter(([, v]) => v > 0)
     .sort((a, b) => b[1] - a[1])
     .slice(0, n);
+}
+
+/* ------------------------------------------------------------------ */
+/* Ponte al corriente: revisar cuánto tienes de verdad en cada cuenta. */
+/* ------------------------------------------------------------------ */
+
+export const BALANCE_CHECK_LABELS: Record<BalanceCheckEvery, string> = {
+  daily: 'Una vez al día',
+  weekly: 'Cada semana',
+  biweekly: 'Cada quincena',
+  monthly: 'Cada mes',
+  never: 'Solo cuando yo quiera',
+};
+
+const CHECK_DAYS: Record<BalanceCheckEvery, number> = {
+  daily: 1,
+  weekly: 7,
+  biweekly: 15,
+  monthly: 30,
+  never: Number.POSITIVE_INFINITY,
+};
+
+/** ¿Toca preguntarte al abrir la app cuánto tienes? */
+export function balanceCheckDue(
+  every: BalanceCheckEvery,
+  checkedAt: ISODate | undefined,
+  today: ISODate,
+): boolean {
+  if (every === 'never') return false;
+  if (!checkedAt) return true;
+  return daysBetween(checkedAt, today) >= CHECK_DAYS[every];
+}
+
+/** Lo que ves en pantalla: lo que tienes, o lo que debes en tarjetas y créditos. */
+export function shownBalance(account: Pick<Account, 'type'>, balance: number): number {
+  return LIABILITY_TYPES.has(account.type) ? -balance : balance;
+}
+
+/**
+ * Cuánto hay que mover el saldo calculado para que la cuenta muestre `target`
+ * (lo que tienes o, en tarjetas, lo que debes). 0 si ya cuadra.
+ */
+export function adjustmentDelta(account: Pick<Account, 'type'>, balance: number, target: number): number {
+  const delta = target - shownBalance(account, balance);
+  return LIABILITY_TYPES.has(account.type) ? -delta : delta;
 }

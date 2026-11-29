@@ -14,7 +14,8 @@ export const GUIDES: Lesson[] = [
     track: 'app',
     level: 'basic',
     body: [
-      'En **Inicio** ves lo más importante: cuánto llevas gastado este mes, **cuánto puedes gastar al día** hasta tu próximo pago y lo que tienes que pagar pronto.',
+      'En **Inicio**, arriba, ves tu resumen: **cuánto tienes hoy**, **cuánto te entró**, **cuánto gastaste** este mes y **cuánto debes**. Toca cualquiera para ver el detalle.',
+      'Más abajo: **cuánto puedes gastar al día** hasta tu próximo pago y lo que tienes que pagar pronto.',
       'Abajo está la barra: **Inicio**, **Movimientos** (todo lo que has anotado), el botón **+** para anotar, **Pagos** (o Presupuesto) y **Más** (ahí está todo lo demás, incluido Aprende).',
       'Para cambiar de sección también puedes **deslizar el dedo a los lados**.',
       'No necesitas configurar nada para empezar: anota tus gastos y Fina hace las cuentas por ti.',
@@ -25,6 +26,26 @@ export const GUIDES: Lesson[] = [
       { text: 'Revisa tus movimientos', to: '/movimientos' },
     ],
     tryIt: { label: 'Ir a Inicio', to: '/' },
+  },
+  {
+    id: 'al-corriente',
+    emoji: 'i:wallet',
+    title: 'Ponte al corriente en 1 minuto',
+    minutes: 1,
+    track: 'app',
+    level: 'basic',
+    body: [
+      'Si dejaste de anotar unos días, no pasa nada. Toca **Actualizar** en Inicio (junto a “Tienes hoy”) y dime **cuánto tienes de verdad** en cada lugar: efectivo, banco, Mercado Pago… y **cuánto debes** en tus tarjetas.',
+      'Cambia solo lo que no cuadre. Yo hago un **ajuste de saldo** que **no cuenta como gasto ni ingreso**, así tus números del mes no se inflan.',
+      '¿Te falta una cuenta? Tócala abajo (**+ Efectivo**, **+ Tarjeta de crédito**…) y se agrega con su saldo.',
+      'Cada semana, al abrir la app, te lo pregunto solito. Puedes cambiarlo a diario, cada quincena, cada mes o nunca (en la misma hoja o en **Ajustes**).',
+      'Tip: si sí te acuerdas en qué se fue el dinero, **anótalo primero** (“ayer gasolina 500”); así sabrás en qué se te va.',
+    ],
+    steps: [
+      { text: 'Abrir “Ponte al corriente”', to: '/?corriente=1' },
+      { text: 'Elegir cada cuánto te pregunto', to: '/ajustes' },
+    ],
+    tryIt: { label: 'Ponerme al corriente', to: '/?corriente=1' },
   },
   {
     id: 'ver-gastos',
@@ -279,6 +300,7 @@ export const PATHS: Record<LearnPath, { label: string; tagline: string; lessons:
     tagline: 'Nunca he llevado mis finanzas. Quiero empezar fácil.',
     lessons: [
       'primeros-pasos',
+      'al-corriente',
       'captura',
       'formulario-guia',
       'ver-gastos',
@@ -296,6 +318,7 @@ export const PATHS: Record<LearnPath, { label: string; tagline: string; lessons:
     tagline: 'Quiero cuentas, tarjetas, presupuesto y que no se me pase nada.',
     lessons: [
       'cuentas-guia',
+      'al-corriente',
       'presupuesto-guia',
       'pagos-guia',
       'automatico',
