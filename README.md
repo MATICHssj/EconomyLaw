@@ -20,7 +20,8 @@
 | 🎓 **Enseña a usarla** | Rutas “Desde cero”, “Ya me organizo” y “Experto” con guías paso a paso que te llevan a cada pantalla, misiones por nivel y lecciones de 2 minutos (gastos hormiga, 50/30/20, tarjetas, MSI, deudas, CETES, SAT…). |
 | 🛟 **Tus datos a salvo** | Respaldo y restauración con un toque (en el APK se guarda en Drive, WhatsApp o Archivos), aviso de respaldo si usas la app sin cuenta, y “¿Es el mismo gasto?” cuando el banco avisa de algo que ya anotaste. |
 | 🏦 **Bancos sin contraseñas** | Importa CSV/Excel/OFX de 13+ bancos sin duplicar, reenvía correos de “compra aprobada” o (Android) deja que lea solo las notificaciones de tu banco. |
-| 🔒 **Segura** | Reglas de Firestore estrictas y probadas, login con verificación de correo, PIN/huella, modo discreto, CSP, exportar y borrar todo. |
+| 🎒 **Para cada quien** | Estudiante (“me dieron 500 de domingo”, beca, copias, lonche), trabajo con sueldo, por tu cuenta, negocio, hogar o jubilado: cambian ejemplos, preguntas, categorías y lecciones. |
+| 🔒 **Segura** | Reglas de Firestore estrictas y probadas, correo confirmado obligatorio, avisos y códigos de seguridad por correo, PIN/huella, modo discreto, CSP. “Reiniciar desde cero” y “Borrar mi cuenta” con varios candados y copia de rescate por 7 días. |
 
 ## Estructura
 

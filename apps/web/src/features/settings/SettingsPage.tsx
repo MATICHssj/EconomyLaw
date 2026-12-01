@@ -1,6 +1,15 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { Bell, Download, Eraser, FlaskConical, LogOut, RefreshCw, Trash2 } from 'lucide-react';
+import {
+  Bell,
+  Download,
+  Eraser,
+  FlaskConical,
+  LogOut,
+  RefreshCw,
+  RotateCcw,
+  Trash2,
+} from 'lucide-react';
 import {
   ACCENT_PALETTES,
   BALANCE_CHECK_LABELS,
@@ -14,7 +23,7 @@ import {
   type Level,
   type Profile,
 } from '@fina/core';
-import { config, hasCloud, hasWorker } from '@/config';
+import { config, hasCloud } from '@/config';
 import {
   clearDemoData,
   hasDemoData,
@@ -22,7 +31,6 @@ import {
   setPersona,
   uploadLocalData,
 } from '@/lib/actions';
-import { workerFetch } from '@/lib/api';
 import { exportAllJson, exportTransactionsCsv, exportTransactionsXlsx } from '@/lib/exporter';
 import { enablePush, pushStatus } from '@/lib/notifications';
 import { isCapacitor } from '@/lib/pwa';
@@ -49,12 +57,13 @@ import {
   Select,
   Sheet,
   Toggle,
-  confirmDialog,
   cx,
 } from '@/components/ui';
 import { BankNotificationsCard } from './BankNotificationsCard';
 import { RestoreBackup } from './RestoreBackup';
 import { DiagnosticsRow } from './DiagnosticsRow';
+import { AccountSecurity, RescueButton } from './AccountSecurity';
+import { DangerSheet, type DangerMode } from './DangerSheet';
 
 export default function SettingsPage() {
   const profile = useData((s) => s.profile);
@@ -63,7 +72,6 @@ export default function SettingsPage() {
   const updateSettings = useData((s) => s.updateSettings);
   const setBalanceCheck = useUI((s) => s.setBalanceCheck);
   const txs = useData((s) => s.data.transactions);
-  const backend = useData((s) => s.backend);
   const session = useSession();
   const [pinOpen, setPinOpen] = useState(false);
   const [pin, setPinValue] = useState('');
@@ -75,25 +83,7 @@ export default function SettingsPage() {
       ? `u${Array.from(new TextEncoder().encode(session.user.uid), (b) => b.toString(16).padStart(2, '0')).join('')}@${config.emailDomain}`
       : null;
 
-  async function deleteEverything() {
-    if (
-      !(await confirmDialog('¿Borrar TODOS tus datos?', {
-        text: 'Se borran tus movimientos, cuentas, metas y tu perfil. No se puede deshacer. Te recomendamos exportar antes.',
-        danger: true,
-        ok: 'Sí, borrar todo',
-      }))
-    )
-      return;
-    try {
-      if (session.mode === 'firebase' && hasWorker()) await workerFetch('/api/account/delete', {});
-      else await backend?.wipe();
-      clearPin();
-      toast('Tus datos fueron borrados.');
-      await session.signOut();
-    } catch (e) {
-      toast((e as Error).message, 'error');
-    }
-  }
+  const [danger, setDanger] = useState<DangerMode | null>(null);
 
   return (
     <div className="space-y-4">
@@ -122,6 +112,7 @@ export default function SettingsPage() {
         ) : (
           <>
             <p className="text-sm text-ink">{session.user?.email}</p>
+            <AccountSecurity />
             {localStorage.getItem('fina:migrate') === '1' && (
               <Button
                 variant="soft"
@@ -486,9 +477,34 @@ export default function SettingsPage() {
         >
           Editar categorías →
         </Link>
-        <Button variant="ghost" className="text-rose-600" onClick={() => void deleteEverything()}>
-          <Trash2 className="h-4 w-4" /> Borrar mi cuenta y todos mis datos
-        </Button>
+        <RescueButton />
+        <div className="space-y-2 border-t border-line pt-3">
+          <p className="text-sm font-medium text-ink">Empezar de nuevo</p>
+          <Button
+            variant="secondary"
+            block
+            className="text-rose-600"
+            onClick={() => setDanger('reset')}
+          >
+            <RotateCcw className="h-4 w-4" /> Reiniciar desde cero
+          </Button>
+          <Button
+            variant="ghost"
+            block
+            className="text-rose-600"
+            onClick={() => setDanger('delete')}
+          >
+            <Trash2 className="h-4 w-4" />{' '}
+            {session.mode === 'firebase'
+              ? 'Borrar mi cuenta y todos mis datos'
+              : 'Borrar todos mis datos'}
+          </Button>
+        </div>
+        <DangerSheet
+          mode={danger ?? 'reset'}
+          open={danger !== null}
+          onClose={() => setDanger(null)}
+        />
       </Card>
 
       <Card className="space-y-1 text-sm text-muted">

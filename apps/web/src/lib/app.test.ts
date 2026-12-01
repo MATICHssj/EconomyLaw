@@ -5,6 +5,7 @@ import {
   computeBalances,
   creditOwed,
   newId,
+  parseBackup,
   summarizePeriod,
   todayISO,
   TripSchema,
@@ -20,6 +21,8 @@ import {
   saveDoc,
 } from '@/lib/actions';
 import { autoPromptDue } from '@/features/home/BalanceCheckSheet';
+import { deviceLabel } from '@/lib/device';
+import { getRescue, resetEverything } from '@/lib/reset';
 import { backupDue, markBackupDone, snoozeBackup } from '@/lib/exporter';
 import { getErrors, recordError, sanitize, clearErrors } from '@/lib/errorLog';
 import { useData } from '@/stores/data';
@@ -189,6 +192,51 @@ describe('ponte al corriente', () => {
     expect(autoPromptDue({ ...base, balanceCheckEvery: 'never' }, today)).toBe(false);
     localStorage.setItem('fina:balance-check-asked', today);
     expect(autoPromptDue({ ...base, balanceCheckedAt: undefined }, today)).toBe(false);
+  });
+});
+
+describe('reiniciar desde cero', () => {
+  beforeEach(async () => {
+    await freshApp();
+    localStorage.clear();
+  });
+
+  it('borra tus datos, conserva PIN y apariencia, y guarda una copia de rescate por 7 días', async () => {
+    const s = () => useData.getState();
+    await s().updateProfile({ name: 'Ana', onboarded: true } as never);
+    await s().updateSettings({ theme: 'dark', pinEnabled: true, budgetMethod: 'zero' });
+    await commitEntries(entries('galleta 30'));
+    await waitFor(() => txs().length === 1);
+    localStorage.setItem('fina:lessons', 'captura');
+
+    await resetEverything({ keepRescue: true });
+    await waitFor(() => txs().length === 0 && !s().profile?.onboarded);
+    expect(s().settings).toMatchObject({ theme: 'dark', pinEnabled: true, budgetMethod: 'category' });
+    expect(localStorage.getItem('fina:lessons')).toBeNull();
+
+    const rescue = await getRescue();
+    expect(rescue).not.toBeNull();
+    const parsed = parseBackup(JSON.parse(rescue!.json));
+    expect(parsed.ok && parsed.backup.data.transactions).toHaveLength(1);
+    expect(await getRescue(new Date(Date.now() + 8 * 86_400_000))).toBeNull();
+  });
+
+  it('sin copia de rescate si así lo eliges', async () => {
+    await commitEntries(entries('uber 85'));
+    await waitFor(() => txs().length === 1);
+    await resetEverything({ keepRescue: false });
+    await waitFor(() => txs().length === 0);
+    expect(await getRescue()).toBeNull();
+  });
+
+  it('el aviso de seguridad dice desde qué dispositivo', () => {
+    const android =
+      'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36';
+    const iphone =
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+    expect(deviceLabel(android, false)).toBe('Chrome en Android');
+    expect(deviceLabel(iphone, false)).toBe('Safari en iPhone');
+    expect(deviceLabel(android, true)).toBe('la app de Fina en Android');
   });
 });
 

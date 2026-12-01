@@ -17,6 +17,7 @@ import { EditTransactionSheet } from '@/features/transactions/EditTransactionShe
 import { BalanceCheckSheet, useBalanceCheckAutoOpen } from '@/features/home/BalanceCheckSheet';
 import { LockScreen, useAutoLock } from '@/features/security/LockScreen';
 import { AuthScreen } from '@/features/auth/AuthScreen';
+import { VerifyEmailScreen } from '@/features/auth/VerifyEmailScreen';
 import { Onboarding } from '@/features/onboarding/Onboarding';
 import { HomePage } from '@/features/home/HomePage';
 import { TransactionsPage } from '@/features/transactions/TransactionsPage';
@@ -147,6 +148,18 @@ export function App() {
 
   useEffect(() => {
     if (!ready) return;
+    try {
+      if (sessionStorage.getItem('fina:notice') === 'reset') {
+        sessionStorage.removeItem('fina:notice');
+        useUI.getState().pushToast({
+          text: 'Listo: empezaste desde cero. Por 7 días puedes recuperar lo borrado en Ajustes.',
+          tone: 'success',
+          timeout: 9000,
+        });
+      }
+    } catch {
+      /* sin almacenamiento */
+    }
     void refreshFxRates();
     void processDueRecurring();
     if (!isCapacitor()) return;
@@ -168,6 +181,7 @@ export function App() {
   let content;
   if (status === 'loading') content = <Splash />;
   else if (status === 'signedOut') content = <AuthScreen />;
+  else if (status === 'verify') content = <VerifyEmailScreen />;
   else if (!ready) content = <Splash />;
   else if (!profile?.onboarded) content = <Onboarding />;
   else if (locked) content = <LockScreen />;

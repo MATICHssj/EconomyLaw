@@ -15,10 +15,20 @@ beforeAll(async () => {
 afterAll(async () => env.cleanup());
 beforeEach(async () => env.clearFirestore());
 
+describe('correo sin confirmar', () => {
+  it('no puede leer ni escribir nada hasta confirmar su correo', async () => {
+    const nuevo = env.authenticatedContext('ana', { email_verified: false }).firestore();
+    await assertFails(setDoc(doc(nuevo, 'users/ana'), { profile: { name: 'Ana' } }));
+    await assertFails(getDoc(doc(nuevo, 'users/ana/transactions/t1')));
+    const confirmado = env.authenticatedContext('ana', { email_verified: true }).firestore();
+    await assertSucceeds(setDoc(doc(confirmado, 'users/ana'), { profile: { name: 'Ana' } }));
+  });
+});
+
 describe('datos personales', () => {
   it('cada quien lee y escribe solo lo suyo', async () => {
-    const ana = env.authenticatedContext('ana').firestore();
-    const beto = env.authenticatedContext('beto').firestore();
+    const ana = env.authenticatedContext('ana', { email_verified: true }).firestore();
+    const beto = env.authenticatedContext('beto', { email_verified: true }).firestore();
     await assertSucceeds(setDoc(doc(ana, 'users/ana/transactions/t1'), tx('t1')));
     await assertSucceeds(getDoc(doc(ana, 'users/ana/transactions/t1')));
     await assertFails(getDoc(doc(beto, 'users/ana/transactions/t1')));
@@ -31,7 +41,7 @@ describe('datos personales', () => {
     await assertFails(setDoc(doc(anon, 'users/ana/transactions/t1'), tx('t1')));
   });
   it('valida montos enteros, tipos y fechas', async () => {
-    const ana = env.authenticatedContext('ana').firestore();
+    const ana = env.authenticatedContext('ana', { email_verified: true }).firestore();
     await assertFails(setDoc(doc(ana, 'users/ana/transactions/t1'), tx('t1', { amountCents: 30.5 })));
     await assertFails(setDoc(doc(ana, 'users/ana/transactions/t1'), tx('t1', { amountCents: -100 })));
     await assertFails(setDoc(doc(ana, 'users/ana/transactions/t1'), tx('t1', { kind: 'hack' })));
@@ -40,17 +50,17 @@ describe('datos personales', () => {
     await assertFails(setDoc(doc(ana, 'users/ana/secretos/x'), { id: 'x' }));
   });
   it('viajes: fechas válidas y nombre corto', async () => {
-    const ana = env.authenticatedContext('ana').firestore();
+    const ana = env.authenticatedContext('ana', { email_verified: true }).firestore();
     const trip = { id: 'v1', name: 'Cancún', startDate: '2026-04-01', endDate: '2026-04-05', items: [], budget: { food: 250000 } };
     await assertSucceeds(setDoc(doc(ana, 'users/ana/trips/v1'), trip));
     await assertFails(setDoc(doc(ana, 'users/ana/trips/v1'), { ...trip, endDate: '2026-03-01' }));
     await assertFails(setDoc(doc(ana, 'users/ana/trips/v1'), { ...trip, startDate: 'pronto' }));
     await assertFails(setDoc(doc(ana, 'users/ana/trips/v1'), { ...trip, name: 'x'.repeat(61) }));
-    await assertFails(setDoc(doc(env.authenticatedContext('beto').firestore(), 'users/ana/trips/v2'), { ...trip, id: 'v2' }));
+    await assertFails(setDoc(doc(env.authenticatedContext('beto', { email_verified: true }).firestore(), 'users/ana/trips/v2'), { ...trip, id: 'v2' }));
   });
   it('registro de errores: solo agregar, tamaño limitado y solo lo tuyo', async () => {
-    const ana = env.authenticatedContext('ana').firestore();
-    const beto = env.authenticatedContext('beto').firestore();
+    const ana = env.authenticatedContext('ana', { email_verified: true }).firestore();
+    const beto = env.authenticatedContext('beto', { email_verified: true }).firestore();
     const err = { at: '2026-11-25T10:00:00Z', message: 'TypeError: x is undefined', route: '#/viajes', version: '0.1.3', build: '3', platform: 'android-apk', count: 1 };
     await assertSucceeds(setDoc(doc(ana, 'users/ana/errors/e1'), err));
     await assertFails(setDoc(doc(ana, 'users/ana/errors/e1'), { ...err, count: 2 }));
@@ -60,7 +70,7 @@ describe('datos personales', () => {
     await assertFails(getDoc(doc(beto, 'users/ana/errors/e1')));
   });
   it('perfil: solo profile y settings', async () => {
-    const ana = env.authenticatedContext('ana').firestore();
+    const ana = env.authenticatedContext('ana', { email_verified: true }).firestore();
     await assertSucceeds(setDoc(doc(ana, 'users/ana'), { profile: { name: 'Ana', level: 'basic' } }));
     await assertFails(setDoc(doc(ana, 'users/ana'), { isAdmin: true }));
   });
@@ -68,7 +78,7 @@ describe('datos personales', () => {
 
 describe('hogar / pareja', () => {
   it('formas de organizarse: se pueden cambiar, pero solo a modos válidos', async () => {
-    const ana = env.authenticatedContext('ana').firestore();
+    const ana = env.authenticatedContext('ana', { email_verified: true }).firestore();
     await assertSucceeds(setDoc(doc(ana, 'households/h9'), { name: 'Casa', members: ['ana'], memberNames: { ana: 'Ana' }, createdBy: 'ana', splitMode: 'equal', weights: {} }));
     await assertSucceeds(updateDoc(doc(ana, 'households/h9'), { splitMode: 'one_provider', providerUid: 'ana', allowanceCents: 200000 }));
     await assertSucceeds(updateDoc(doc(ana, 'households/h9'), { splitMode: 'fund', fundTargets: { ana: 300000 } }));
@@ -76,9 +86,9 @@ describe('hogar / pareja', () => {
     await assertFails(updateDoc(doc(ana, 'households/h9'), { createdBy: 'eve' }));
   });
   it('crear, invitar y unirse con código; extraños fuera', async () => {
-    const ana = env.authenticatedContext('ana').firestore();
-    const beto = env.authenticatedContext('beto').firestore();
-    const eve = env.authenticatedContext('eve').firestore();
+    const ana = env.authenticatedContext('ana', { email_verified: true }).firestore();
+    const beto = env.authenticatedContext('beto', { email_verified: true }).firestore();
+    const eve = env.authenticatedContext('eve', { email_verified: true }).firestore();
     await assertSucceeds(setDoc(doc(ana, 'households/h1'), { name: 'Casa', members: ['ana'], memberNames: { ana: 'Ana' }, createdBy: 'ana', splitMode: 'equal', weights: {} }));
     await assertFails(setDoc(doc(eve, 'households/h2'), { name: 'X', members: ['eve', 'ana'], createdBy: 'eve' }));
     await assertFails(getDoc(doc(beto, 'households/h1')));
@@ -102,8 +112,8 @@ describe('hogar / pareja', () => {
 
 describe('vinculación de WhatsApp', () => {
   it('solo crear tu propio código, que venza pronto, sin leer ni sobrescribir', async () => {
-    const ana = env.authenticatedContext('ana').firestore();
-    const eve = env.authenticatedContext('eve').firestore();
+    const ana = env.authenticatedContext('ana', { email_verified: true }).firestore();
+    const eve = env.authenticatedContext('eve', { email_verified: true }).firestore();
     await assertSucceeds(setDoc(doc(ana, 'linkCodes/123456'), { uid: 'ana', expiresAtMs: Date.now() + 10 * 60_000 }));
     await assertFails(getDoc(doc(ana, 'linkCodes/123456')));
     await assertFails(setDoc(doc(eve, 'linkCodes/123456'), { uid: 'eve', expiresAtMs: Date.now() + 60_000 }));

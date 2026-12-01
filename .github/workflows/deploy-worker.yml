@@ -3,7 +3,8 @@ name: Publicar servidor (Cloudflare Worker)
 # Requiere: secret CLOUDFLARE_API_TOKEN (permiso "Edit Cloudflare Workers"), variable CLOUDFLARE_ACCOUNT_ID,
 # variables FIREBASE_PROJECT_ID, WORKER_KV_ID, APP_URL, ALLOWED_ORIGINS.
 # Secretos opcionales que se suben al Worker si existen: FIREBASE_SERVICE_ACCOUNT, WHATSAPP_TOKEN,
-# WHATSAPP_APP_SECRET, WHATSAPP_VERIFY_TOKEN, WHATSAPP_PHONE_NUMBER_ID, PHONE_HASH_SALT.
+# WHATSAPP_APP_SECRET, WHATSAPP_VERIFY_TOKEN, WHATSAPP_PHONE_NUMBER_ID, PHONE_HASH_SALT,
+# SMTP_USER y SMTP_PASS (correos de seguridad; ver docs/SEGURIDAD.md).
 on:
   push:
     branches: [main]
@@ -51,6 +52,8 @@ jobs:
             WHATSAPP_VERIFY_TOKEN
             WHATSAPP_PHONE_NUMBER_ID
             PHONE_HASH_SALT
+            SMTP_USER
+            SMTP_PASS
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           WHATSAPP_TOKEN: ${{ secrets.WHATSAPP_TOKEN }}
@@ -58,6 +61,8 @@ jobs:
           WHATSAPP_VERIFY_TOKEN: ${{ secrets.WHATSAPP_VERIFY_TOKEN }}
           WHATSAPP_PHONE_NUMBER_ID: ${{ secrets.WHATSAPP_PHONE_NUMBER_ID }}
           PHONE_HASH_SALT: ${{ secrets.PHONE_HASH_SALT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
       - name: Aviso
         if: env.HAS_CF != 'true'
         run: echo "Sin CLOUDFLARE_API_TOKEN todavía. Sigue docs/GUIA-DUENO.md para activar el servidor."

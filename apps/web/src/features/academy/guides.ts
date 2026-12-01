@@ -120,8 +120,13 @@ export const GUIDES: Lesson[] = [
       'En **Ajustes → Seguridad** pon un **PIN o tu huella** para abrir Fina.',
       'El **ojito** de Inicio oculta los montos (modo discreto), útil si alguien ve tu pantalla.',
       'Si **creas tu cuenta**, todo se respalda en la nube y lo ves en otro teléfono. Sin cuenta, todo vive en tu teléfono: descarga un respaldo de vez en cuando en Ajustes.',
+      'Con cuenta de correo, primero **confirmas tu correo** y te avisamos por correo si alguien entra desde otro dispositivo o si cambia tu contraseña.',
+      '¿Quieres empezar de nuevo? En **Ajustes → Tus datos → Reiniciar desde cero**. Te pide escribir REINICIAR, tu PIN o contraseña (y un código a tu correo), te da 5 segundos para arrepentirte y guarda una copia por 7 días.',
     ],
-    steps: [{ text: 'Activar PIN o huella', to: '/ajustes' }],
+    steps: [
+      { text: 'Activar PIN o huella', to: '/ajustes' },
+      { text: 'Descargar un respaldo', to: '/ajustes' },
+    ],
     tryIt: { label: 'Ir a Ajustes', to: '/ajustes' },
   },
   {

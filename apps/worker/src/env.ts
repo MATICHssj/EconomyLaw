@@ -15,6 +15,12 @@ export interface Env {
   WHATSAPP_VERIFY_TOKEN?: string; // el que pones en Meta al configurar el webhook
   WHATSAPP_PHONE_NUMBER_ID?: string;
   PHONE_HASH_SALT?: string; // sal para guardar los teléfonos hasheados
+  // Correo de seguridad (SMTP, p. ej. Gmail con contraseña de aplicación)
+  SMTP_USER?: string;
+  SMTP_PASS?: string;
+  SMTP_HOST?: string;
+  SMTP_PORT?: string;
+  MAIL_FROM_NAME?: string;
   // Agregador de pago (apagado por defecto)
   BELVO_SECRET_ID?: string;
   BELVO_SECRET_PASSWORD?: string;

@@ -15,7 +15,7 @@ import { Button, Sheet, Toggle } from '@/components/ui';
 const MAX_BYTES = 60 * 1024 * 1024;
 
 /** Carga un respaldo .json: se combina con lo que ya tienes (nada se borra). */
-async function restoreBackup(b: ParsedBackup, includeProfile: boolean): Promise<number> {
+export async function restoreBackup(b: ParsedBackup, includeProfile: boolean): Promise<number> {
   const s = useData.getState();
   const ops: WriteOp[] = [];
   for (const col of COLLECTIONS)

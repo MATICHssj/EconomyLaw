@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { config } from '@/config';
+import { config, hasWorker } from '@/config';
 import { LocalBackend } from '@/lib/backend/local';
 import { useData } from './data';
 import { toast } from './ui';
@@ -11,10 +11,13 @@ export interface SessionUser {
   photoURL: string | null;
   /** Google siempre está verificado; correo/contraseña requiere confirmar el correo. */
   emailVerified: boolean;
+  /** 'password' (correo y contraseña) y/o 'google.com'. */
+  providers: string[];
 }
 
 interface SessionState {
-  status: 'loading' | 'signedOut' | 'ready';
+  /** 'verify': entró con correo y contraseña pero aún no confirma su correo. */
+  status: 'loading' | 'signedOut' | 'verify' | 'ready';
   mode: 'local' | 'firebase' | null;
   user: SessionUser | null;
   init(): void;
@@ -44,6 +47,45 @@ function writeMode(v: string | null) {
 
 let authUnsub: (() => void) | null = null;
 
+type FbUser = {
+  uid: string;
+  displayName: string | null;
+  email: string | null;
+  photoURL: string | null;
+  emailVerified: boolean;
+  providerData: Array<{ providerId: string }>;
+};
+
+const toSessionUser = (u: FbUser): SessionUser => ({
+  uid: u.uid,
+  name: u.displayName ?? '',
+  email: u.email ?? '',
+  photoURL: u.photoURL,
+  emailVerified: u.emailVerified,
+  providers: u.providerData.map((p) => p.providerId),
+});
+
+const KNOWN_DEVICE = 'fina:known-device';
+
+/** Si es la primera vez que esta cuenta entra en este dispositivo, avisa por correo. */
+async function alertNewDevice(uid: string) {
+  try {
+    const known = (localStorage.getItem(KNOWN_DEVICE) ?? '').split(',');
+    if (known.includes(uid)) return;
+    localStorage.setItem(KNOWN_DEVICE, [...known.filter(Boolean), uid].slice(-5).join(','));
+    const fb = await import('@/lib/firebase');
+    // Una cuenta recién creada no necesita aviso: es su primer dispositivo.
+    if (fb.accountAgeMs() < 10 * 60_000 || !hasWorker()) return;
+    const [{ workerFetch }, { deviceLabel }] = await Promise.all([
+      import('@/lib/api'),
+      import('@/lib/device'),
+    ]);
+    await workerFetch('/api/security/alert', { type: 'signin', device: deviceLabel() });
+  } catch {
+    /* el aviso es opcional */
+  }
+}
+
 export const useSession = create<SessionState>((set, get) => ({
   status: 'loading',
   mode: null,
@@ -59,19 +101,15 @@ export const useSession = create<SessionState>((set, get) => ({
       const { FirebaseBackend } = await import('@/lib/backend/firebase');
       authUnsub?.();
       authUnsub = fb.watchAuth((user) => {
-        if (user) {
+        if (user && !user.emailVerified) {
+          // Sin correo confirmado no se abren tus datos (las reglas tampoco lo permiten).
           writeMode('firebase');
-          set({
-            status: 'ready',
-            mode: 'firebase',
-            user: {
-              uid: user.uid,
-              name: user.displayName ?? '',
-              email: user.email ?? '',
-              photoURL: user.photoURL,
-              emailVerified: user.emailVerified,
-            },
-          });
+          useData.getState().detach();
+          set({ status: 'verify', mode: 'firebase', user: toSessionUser(user) });
+        } else if (user) {
+          writeMode('firebase');
+          set({ status: 'ready', mode: 'firebase', user: toSessionUser(user) });
+          void alertNewDevice(user.uid);
           useData.getState().attach(
             new FirebaseBackend(user.uid, (e) => {
               console.error(e);
@@ -95,7 +133,14 @@ export const useSession = create<SessionState>((set, get) => ({
     set({
       status: 'ready',
       mode: 'local',
-      user: { uid: 'local', name: '', email: '', photoURL: null, emailVerified: false },
+      user: {
+        uid: 'local',
+        name: '',
+        email: '',
+        photoURL: null,
+        emailVerified: false,
+        providers: [],
+      },
     });
     useData.getState().attach(new LocalBackend());
   },
@@ -106,15 +151,14 @@ export const useSession = create<SessionState>((set, get) => ({
     const u = fb.firebase().auth.currentUser;
     if (!u) return;
     await u.reload();
-    set({
-      user: {
-        uid: u.uid,
-        name: u.displayName ?? '',
-        email: u.email ?? '',
-        photoURL: u.photoURL,
-        emailVerified: u.emailVerified,
-      },
-    });
+    if (u.emailVerified && get().status === 'verify') {
+      // Recién confirmó: token nuevo (para las reglas) y entramos de nuevo.
+      await fb.refreshToken();
+      authUnsub?.();
+      get().init();
+      return;
+    }
+    set({ user: toSessionUser(u) });
   },
 
   async signOut() {

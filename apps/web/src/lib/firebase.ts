@@ -1,7 +1,13 @@
 import { initializeApp, type FirebaseApp } from 'firebase/app';
 import {
+  EmailAuthProvider,
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
+  deleteUser,
+  reauthenticateWithCredential,
+  reauthenticateWithPopup,
+  updatePassword,
+  verifyBeforeUpdateEmail,
   getAuth,
   onAuthStateChanged,
   sendEmailVerification,
@@ -137,8 +143,66 @@ export function authErrorMessage(e: unknown): string {
     'auth/popup-closed-by-user': 'Cerraste la ventana antes de terminar.',
     'auth/network-request-failed': 'Sin conexión. Revisa tu internet.',
     'auth/too-many-requests': 'Demasiados intentos. Espera un momento.',
+    'auth/requires-recent-login': 'Por seguridad, vuelve a escribir tu contraseña.',
+    'auth/user-mismatch': 'Esa no es la cuenta con la que entraste.',
+    'auth/missing-password': 'Escribe tu contraseña.',
     'auth/unauthorized-domain':
       'Este dominio no está autorizado en Firebase (Authentication → Settings → Authorized domains).',
   };
   return map[code] ?? 'Algo salió mal. Intenta de nuevo.';
+}
+
+// ——————————————————— Seguridad de la cuenta ———————————————————
+
+function me(): User {
+  const u = firebase().auth.currentUser;
+  if (!u)
+    throw Object.assign(new Error('Inicia sesión de nuevo.'), { code: 'auth/no-current-user' });
+  return u;
+}
+
+/** Cómo entra la persona: 'password' (correo y contraseña) y/o 'google.com'. */
+export function providers(): string[] {
+  return firebase().auth.currentUser?.providerData.map((p) => p.providerId) ?? [];
+}
+
+/** Hace cuánto (ms) se creó la cuenta. */
+export function accountAgeMs(): number {
+  const created = firebase().auth.currentUser?.metadata.creationTime;
+  return created ? Date.now() - new Date(created).getTime() : 0;
+}
+
+/** Confirma que eres tú: con tu contraseña o con Google (según cómo entres). */
+export async function reauthenticate(password?: string): Promise<void> {
+  const u = me();
+  if (providers().includes('password')) {
+    if (!password)
+      throw Object.assign(new Error('Escribe tu contraseña.'), { code: 'auth/missing-password' });
+    await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email ?? '', password));
+  } else {
+    await reauthenticateWithPopup(u, new GoogleAuthProvider());
+  }
+}
+
+export async function changePassword(current: string, next: string): Promise<void> {
+  const check = passwordStrength(next);
+  if (!check.ok) throw Object.assign(new Error(check.message), { code: 'fina/weak-password' });
+  await reauthenticate(current);
+  await updatePassword(me(), next);
+}
+
+/** Manda un enlace al correo nuevo; el cambio se hace cuando lo abres (y al anterior le llega un aviso). */
+export async function changeEmail(password: string, newEmail: string): Promise<void> {
+  await reauthenticate(password);
+  await verifyBeforeUpdateEmail(me(), newEmail.trim());
+}
+
+/** Borra el usuario de Firebase (cuando no hay servidor que lo haga). Requiere haber confirmado hace poco. */
+export async function deleteMe(): Promise<void> {
+  await deleteUser(me());
+}
+
+/** Vuelve a pedir el token para que Firestore vea "correo confirmado". */
+export async function refreshToken(): Promise<void> {
+  await firebase().auth.currentUser?.getIdToken(true);
 }

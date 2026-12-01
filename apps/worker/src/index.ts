@@ -9,13 +9,40 @@ import { categorize, readReceipt } from './lib/ai';
 import { verifyMetaSignature } from './lib/crypto';
 import { FcmPusher } from './lib/fcm';
 import { deleteAuthUser, verifyIdToken, type VerifiedUser } from './lib/google';
+import { SmtpMailer, mailConfigured, type Mailer } from './lib/mailer';
+import {
+  CODE_ERRORS,
+  SECURITY_PURPOSES,
+  alertEmail,
+  checkCode,
+  cleanDevice,
+  codeEmail,
+  maskEmail,
+  newCode,
+  storeCode,
+  type AlertType,
+  type SecurityPurpose,
+} from './security';
 import { FirestoreStore, type Store } from './lib/store';
 import { WhatsAppClient, extractMessages } from './lib/whatsapp';
 
 type AppEnv = { Bindings: Env; Variables: { user: VerifiedUser } };
 
-export function createApp(makeStore: (env: Env) => Store = (env) => new FirestoreStore(env)) {
+export interface AppOptions {
+  /** Para pruebas: verificar el ID token sin ir a Google. */
+  verifyToken?: (token: string, env: Env) => Promise<VerifiedUser>;
+  /** Para pruebas: correo falso. */
+  mailer?: (env: Env) => Mailer;
+}
+
+/** Datos de la persona que NO se borran al reiniciar: su cuenta, seguridad y apariencia. */
+const KEEP_ON_RESET = new Set(['devices']);
+const KEEP_SETTINGS = ['theme', 'accent', 'fontScale', 'iconStyle', 'privacyMode', 'pinEnabled', 'notifications', 'quietHours'];
+
+export function createApp(makeStore: (env: Env) => Store = (env) => new FirestoreStore(env), opts: AppOptions = {}) {
   const app = new Hono<AppEnv>();
+  const verify = opts.verifyToken ?? ((token: string, env: Env) => verifyIdToken(token, env.FIREBASE_PROJECT_ID));
+  const mailerFor = opts.mailer ?? ((env: Env) => new SmtpMailer(env));
   app.use('*', secureHeaders());
   app.use(
     '/api/*',
@@ -31,7 +58,7 @@ export function createApp(makeStore: (env: Env) => Store = (env) => new Firestor
   );
 
   app.get('/', (c) => c.text('Fina API ✅'));
-  app.get('/health', (c) => c.json({ ok: true, whatsapp: !!c.env.WHATSAPP_TOKEN, firestore: !!c.env.FIREBASE_SERVICE_ACCOUNT, ai: !!c.env.AI }));
+  app.get('/health', (c) => c.json({ ok: true, whatsapp: !!c.env.WHATSAPP_TOKEN, firestore: !!c.env.FIREBASE_SERVICE_ACCOUNT, ai: !!c.env.AI, mail: mailConfigured(c.env) }));
 
   // ——— WhatsApp ———
   // Verificación del webhook (Meta manda un GET al configurarlo).
@@ -77,7 +104,7 @@ export function createApp(makeStore: (env: Env) => Store = (env) => new Firestor
     const h = c.req.header('authorization') ?? '';
     if (!h.startsWith('Bearer ')) return c.json({ error: 'Falta iniciar sesión' }, 401);
     try {
-      c.set('user', await verifyIdToken(h.slice(7), c.env.FIREBASE_PROJECT_ID));
+      c.set('user', await verify(h.slice(7), c.env));
     } catch {
       return c.json({ error: 'Sesión inválida' }, 401);
     }
@@ -103,16 +130,105 @@ export function createApp(makeStore: (env: Env) => Store = (env) => new Firestor
     return c.json({ total: r?.total ?? null, merchant: r?.merchant ?? null, date: r?.date ?? null, text: '' });
   });
 
-  /** Borrar cuenta: elimina TODO en cascada (datos, vínculo de WhatsApp y usuario). */
-  app.post('/api/account/delete', auth, async (c) => {
+  // ——— Seguridad por correo ———
+  type Body = { purpose?: string; code?: string; device?: string; type?: string };
+  const readBody = (c: Context<AppEnv>) => c.req.json<Body>().catch((): Body => ({}));
+
+  /** Manda un aviso sin hacer esperar a la app. */
+  const notify = (c: Context<AppEnv>, type: AlertType, device: unknown) => {
+    const u = c.get('user');
+    if (!mailConfigured(c.env) || !u.email || !u.emailVerified) return;
+    const p = mailerFor(c.env)
+      .send(alertEmail(u.email, type, cleanDevice(device)))
+      .catch((e) => console.error('aviso por correo', e));
+    c.executionCtx.waitUntil(p);
+  };
+
+  /** Si el correo está configurado, reiniciar/borrar exige el código que llegó al correo. */
+  const requireCode = async (c: Context<AppEnv>, purpose: SecurityPurpose, code: unknown) => {
+    if (!mailConfigured(c.env)) return null;
+    const r = await checkCode(c.env.KV, c.get('user').uid, purpose, String(code ?? ''));
+    return r === 'ok' ? null : c.json({ error: CODE_ERRORS[r], reason: r }, 403);
+  };
+
+  const wipeUserData = async (store: Store, uid: string, keep: Set<string>) => {
+    for (const col of await store.subcollections(`users/${uid}`)) {
+      if (keep.has(col)) continue;
+      const ids = await store.listIds(`users/${uid}/${col}`);
+      for (let i = 0; i < ids.length; i += 400)
+        await store.commit(ids.slice(i, i + 400).map((id) => ({ delete: `users/${uid}/${col}/${id}` })));
+    }
+  };
+
+  app.get('/api/security/status', auth, (c) =>
+    c.json({ emailCodes: mailConfigured(c.env), emailVerified: c.get('user').emailVerified }),
+  );
+
+  /** Manda un código de 6 dígitos al correo de la cuenta. */
+  app.post('/api/security/code', auth, async (c) => {
+    const { purpose } = await readBody(c);
+    if (!SECURITY_PURPOSES.includes(purpose as SecurityPurpose)) return c.json({ error: 'Acción inválida' }, 400);
+    if (!mailConfigured(c.env)) return c.json({ sent: false });
+    const u = c.get('user');
+    if (!u.email || !u.emailVerified) return c.json({ error: 'Primero confirma tu correo.' }, 403);
+    const kv = c.env.KV;
+    if (await kv.get(`seccd:${u.uid}`)) return c.json({ error: 'Espera un minuto antes de pedir otro código.' }, 429);
+    const hourKey = `sech:${u.uid}:${Math.floor(Date.now() / 3_600_000)}`;
+    const n = Number((await kv.get(hourKey)) ?? '0') + 1;
+    if (n > 5) return c.json({ error: 'Pediste muchos códigos. Intenta en una hora.' }, 429);
+    await kv.put(hourKey, String(n), { expirationTtl: 3700 });
+    const code = newCode();
+    await storeCode(kv, u.uid, purpose as SecurityPurpose, code);
+    try {
+      await mailerFor(c.env).send(codeEmail(u.email, purpose as SecurityPurpose, code));
+    } catch (e) {
+      console.error('código por correo', e);
+      return c.json({ error: 'No pude mandar el correo. Intenta en un momento.' }, 502);
+    }
+    await kv.put(`seccd:${u.uid}`, '1', { expirationTtl: 60 });
+    return c.json({ sent: true, to: maskEmail(u.email) });
+  });
+
+  /** Avisos por correo: nuevo inicio de sesión o cambio de contraseña. */
+  app.post('/api/security/alert', auth, async (c) => {
+    const { type, device } = await readBody(c);
+    if (type !== 'signin' && type !== 'password') return c.json({ error: 'Aviso inválido' }, 400);
+    const u = c.get('user');
+    if (!mailConfigured(c.env) || !u.email || !u.emailVerified) return c.json({ sent: false });
+    const dayKey = `secal:${u.uid}:${new Date().toISOString().slice(0, 10)}`;
+    const n = Number((await c.env.KV.get(dayKey)) ?? '0') + 1;
+    if (n > 10) return c.json({ sent: false });
+    await c.env.KV.put(dayKey, String(n), { expirationTtl: 90_000 });
+    notify(c, type, device);
+    return c.json({ sent: true });
+  });
+
+  /** Reiniciar desde cero: borra tus datos pero conserva tu cuenta, tu seguridad y tu apariencia. */
+  app.post('/api/account/reset', auth, async (c) => {
+    const body = await readBody(c);
+    const denied = await requireCode(c, 'reset', body.code);
+    if (denied) return denied;
     const { uid } = c.get('user');
     const store = makeStore(c.env);
-    for (const col of await store.subcollections(`users/${uid}`)) {
-      const ids = await store.listIds(`users/${uid}/${col}`);
-      await store.commit(ids.map((id) => ({ delete: `users/${uid}/${col}/${id}` })));
-    }
+    const meta = await store.get<{ settings?: Record<string, unknown> }>(`users/${uid}`);
+    await wipeUserData(store, uid, KEEP_ON_RESET);
+    const settings = Object.fromEntries(Object.entries(meta?.settings ?? {}).filter(([k]) => KEEP_SETTINGS.includes(k)));
+    await store.set(`users/${uid}`, Object.keys(settings).length ? { settings } : {});
+    notify(c, 'reset', body.device);
+    return c.json({ ok: true });
+  });
+
+  /** Borrar cuenta: elimina TODO en cascada (datos, vínculo de WhatsApp y usuario). */
+  app.post('/api/account/delete', auth, async (c) => {
+    const body = await readBody(c);
+    const denied = await requireCode(c, 'delete', body.code);
+    if (denied) return denied;
+    const { uid } = c.get('user');
+    const store = makeStore(c.env);
+    await wipeUserData(store, uid, new Set());
     await store.delete(`users/${uid}`);
     for (const l of await store.query<{ id: string }>('waLinks', [['uid', '==', uid]])) await store.delete(`waLinks/${l.id}`);
+    notify(c, 'delete', body.device);
     await deleteAuthUser(c.env, uid);
     return c.json({ ok: true });
   });

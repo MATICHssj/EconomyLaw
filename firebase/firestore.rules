@@ -3,7 +3,8 @@ rules_version = '2';
 // ─────────────────────────────────────────────────────────────────────────────
 // Reglas de seguridad de Fina.
 // Principio: TODO está cerrado salvo lo que se abre explícitamente.
-//  • Cada persona solo puede leer/escribir sus propios datos (users/{uid}).
+//  • Cada persona solo puede leer/escribir sus propios datos (users/{uid}),
+//    y solo después de confirmar su correo.
 //  • Un hogar (modo pareja) solo lo ven y modifican sus integrantes.
 //  • waLinks y lo demás del servidor: solo el Worker (cuenta de servicio).
 //  • Se validan tipos: montos enteros en centavos, fechas YYYY-MM-DD, tamaños.
@@ -11,8 +12,9 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // Solo cuentas con el correo confirmado (Google ya viene confirmado).
     function signedIn() {
-      return request.auth != null;
+      return request.auth != null && request.auth.token.email_verified == true;
     }
     function isOwner(uid) {
       return signedIn() && request.auth.uid == uid;
