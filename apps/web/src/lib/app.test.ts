@@ -226,5 +226,7 @@ describe('Aprende', () => {
     const ids = LESSONS.map((l) => l.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const p of Object.values(PATHS)) for (const id of p.lessons) expect(ids).toContain(id);
+    const { PERSONA_INFO } = await import('@fina/core');
+    for (const p of Object.values(PERSONA_INFO)) for (const id of p.lessons) expect(ids).toContain(id);
   });
 });

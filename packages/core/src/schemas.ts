@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PERSONAS } from './personas';
 
 /**
  * Modelo de datos de Fina (igual en Firestore y en el modo local).
@@ -70,6 +71,8 @@ export const ProfileSchema = z.object({
     .default({ type: 'biweekly', days: [15, 30] }),
   /** Ingreso mensual aproximado (para 50/30/20, salud financiera y pareja). */
   monthlyIncomeCents: positiveCents.optional(),
+  /** Tipo de persona: estudiante, trabajo con sueldo, por su cuenta… */
+  persona: z.enum(PERSONAS).optional(),
   onboarded: z.boolean().default(false),
   householdId: z.string().nullable().optional(),
   createdAt: z.string(),

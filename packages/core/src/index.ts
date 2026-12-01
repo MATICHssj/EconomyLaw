@@ -25,3 +25,4 @@ export * from './trips';
 export * from './backup';
 export * from './duplicates';
 export * from './tools';
+export * from './personas';

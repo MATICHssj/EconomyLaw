@@ -188,3 +188,41 @@ describe('aprendizaje', () => {
     expect(ruleFromCorrection({ merchant: 'OXXO', description: 'Refresco', rawText: '' })).toBe('oxxo');
   });
 });
+
+describe('estudiantes, hogar y pensionados', () => {
+  const today = '2026-12-01';
+  const mine = ['allowance', 'scholarship', 'school_supplies', 'school_food', 'pension'];
+  const p = (text: string, categoryIds?: string[]) => {
+    const r = parse(text, { today, categoryIds });
+    if (!r.ok) throw new Error(r.message);
+    return r.entry;
+  };
+
+  it('"me dieron 500 de domingo" es un ingreso, no una fecha', () => {
+    expect(p('me dieron 500 de domingo', mine)).toMatchObject({ kind: 'income', amountCents: 50000, categoryId: 'allowance', description: 'Domingo', date: today });
+    expect(p('+300 mi domingo', mine)).toMatchObject({ kind: 'income', categoryId: 'allowance', date: today });
+    expect(p('me dio mi abuela 200', mine)).toMatchObject({ kind: 'income', description: 'De mi abuela' });
+    expect(p('me dieron 2000 para el gasto', mine)).toMatchObject({ kind: 'income', description: 'Para el gasto' });
+  });
+
+  it('"el domingo" sigue siendo una fecha', () => {
+    expect(p('el domingo tacos 100')).toMatchObject({ kind: 'expense', categoryId: 'food', date: '2026-11-29' });
+    expect(p('el domingo me dieron 200', mine)).toMatchObject({ kind: 'income', date: '2026-11-29', description: 'Me dieron' });
+  });
+
+  it('escuela, beca y pensión', () => {
+    expect(p('copias 12', mine).categoryId).toBe('school_supplies');
+    expect(p('lonche 45', mine).categoryId).toBe('school_food');
+    expect(p('beca 1900', mine)).toMatchObject({ kind: 'income', categoryId: 'scholarship' });
+    expect(p('+9500 pensión', mine)).toMatchObject({ kind: 'income', categoryId: 'pension' });
+    expect(p('pensión alimenticia 3000')).toMatchObject({ kind: 'expense', categoryId: 'kids' });
+  });
+
+  it('si no tienes esas categorías, se usan las de siempre', () => {
+    const basic = ['education', 'food', 'gifts_received', 'other_income'];
+    expect(p('copias 12', basic).categoryId).toBe('education');
+    expect(p('lonche 45', basic).categoryId).toBe('food');
+    expect(p('me dieron 500 de domingo', basic).categoryId).toBe('gifts_received');
+    expect(p('beca 1900', basic).categoryId).toBe('other_income');
+  });
+});

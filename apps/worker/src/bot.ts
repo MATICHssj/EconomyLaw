@@ -93,6 +93,7 @@ function parseCtx(u: LoadedUser, today: string): ParseContext {
     accounts: u.accounts.map((a) => ({ id: a.id, name: a.name, type: a.type, institution: a.institution, aliases: a.aliases, archived: a.archived })),
     rules: u.rules.filter((r) => r.match.contains).map((r) => ({ pattern: r.match.contains!, categoryId: r.set.categoryId, accountId: r.set.accountId, tags: r.set.tags })),
     people,
+    categoryIds: u.categories.filter((c) => !c.archived).map((c) => c.id),
   };
 }
 

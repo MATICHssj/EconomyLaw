@@ -1,6 +1,7 @@
 import { EmojiIcon } from '@/components/icons';
 import { Link } from 'react-router';
 import { CheckCircle2, Circle } from 'lucide-react';
+import { PERSONA_INFO } from '@fina/core';
 import { useData } from '@/stores/data';
 import { useUI } from '@/stores/ui';
 import { Card, CardTitle, PageHeader, ProgressBar, Segmented, cx } from '@/components/ui';
@@ -15,6 +16,12 @@ export default function AcademyPage() {
   const { missions, done: missionsDone, progress } = useMissions();
   const openCapture = useUI((s) => s.openCapture);
   const level = useData((s) => s.profile?.level ?? 'basic');
+  const persona = useData((s) => s.profile?.persona);
+  const forYou = persona
+    ? PERSONA_INFO[persona].lessons
+        .map((id) => LESSONS.find((l) => l.id === id))
+        .filter((l): l is (typeof LESSONS)[number] => !!l)
+    : [];
   const lessons = LESSONS.filter((l) => track === 'all' || l.track === track);
   const [path, setPath] = useState<LearnPath>(() => savedPath(level));
   const pathLessons = PATHS[path].lessons
@@ -32,6 +39,39 @@ export default function AcademyPage() {
         title="Aprende"
         subtitle="Aprende a usar Fina paso a paso y a que tu dinero rinda más."
       />
+      {persona ? (
+        <Card>
+          <CardTitle>Para ti: {PERSONA_INFO[persona].label.toLowerCase()}</CardTitle>
+          <ul className="mt-2 space-y-1">
+            {forYou.map((l) => (
+              <li key={l.id}>
+                <Link
+                  to={`/aprende/${l.id}`}
+                  className="flex items-center gap-3 rounded-xl px-2 py-2 transition hover:bg-surface-2"
+                >
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-50 text-accent-700 dark:bg-accent-950/60 dark:text-accent-200">
+                    <EmojiIcon emoji={l.emoji} className="h-4 w-4" />
+                  </span>
+                  <span className="min-w-0 flex-1 text-sm font-medium text-ink">{l.title}</span>
+                  {done.has(l.id) ? (
+                    <CheckCircle2 className="h-4 w-4 text-income" aria-label="Hecha" />
+                  ) : (
+                    <span className="text-xs text-muted">{l.minutes} min</span>
+                  )}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : (
+        <Link
+          to="/ajustes"
+          className="block rounded-2xl border border-dashed border-line p-3 text-sm text-muted hover:border-accent-300"
+        >
+          <b className="text-ink">¿Eres estudiante, trabajas o tienes negocio?</b> Dímelo en Ajustes
+          y te recomiendo lecciones para ti.
+        </Link>
+      )}
       <Card>
         <CardTitle>Aprende a usar Fina</CardTitle>
         <Segmented

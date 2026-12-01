@@ -7,6 +7,8 @@ test('ponte al corriente: dices cuánto tienes y el inicio cuadra', async ({ pag
   await page.getByRole('button', { name: 'Comenzar' }).click();
   await page.getByLabel('Tu nombre').fill('Prueba');
   await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByRole('radio', { name: /Trabajo con sueldo/ }).click();
+  await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByRole('radio', { name: /Básico/ }).click();
   for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByLabel('Mi dinero hoy').fill('1000');

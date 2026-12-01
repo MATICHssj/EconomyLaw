@@ -4,10 +4,11 @@ import { useSpeech } from '@/lib/speech';
 import { useData } from '@/stores/data';
 import { cx } from '@/components/ui';
 import { EntryPreview } from './EntryPreview';
-import { EXAMPLES, useCapture } from './useCapture';
+import { useCapture, useExamples } from './useCapture';
 
 /** Barra de captura siempre visible: escribe "galleta 30" y Enter. */
 export function QuickCaptureBar({ autoFocus }: { autoFocus?: boolean }) {
+  const examples = useExamples();
   const { text, setText, entries, problems, submit } = useCapture();
   const household = useData((s) => s.household);
   const spaceFilter = useData((s) => s.spaceFilter);
@@ -16,9 +17,9 @@ export function QuickCaptureBar({ autoFocus }: { autoFocus?: boolean }) {
 
   useEffect(() => {
     if (text) return;
-    const t = setInterval(() => setExampleIdx((i) => (i + 1) % EXAMPLES.length), 3000);
+    const t = setInterval(() => setExampleIdx((i) => (i + 1) % examples.length), 3000);
     return () => clearInterval(t);
-  }, [text]);
+  }, [text, examples.length]);
 
   return (
     <div>
@@ -40,7 +41,7 @@ export function QuickCaptureBar({ autoFocus }: { autoFocus?: boolean }) {
           onChange={(e) => setText(e.target.value)}
           autoFocus={autoFocus}
           aria-label="Anotar gasto o ingreso"
-          placeholder={`Escribe: ${EXAMPLES[exampleIdx]}`}
+          placeholder={`Escribe: ${examples[exampleIdx % examples.length]}`}
           enterKeyHint="done"
           autoComplete="off"
           className="min-w-0 flex-1 bg-transparent py-3.5 text-[1.05rem] text-ink outline-none placeholder:text-muted/60 focus-visible:outline-none"

@@ -2,6 +2,8 @@ import {
   ACCOUNT_TYPE_ICONS,
   INSTITUTION_MAP,
   addMonths,
+  missingPersonaCategories,
+  type Persona,
   adjustmentDelta,
   advanceRecurring,
   convertToMxn,
@@ -153,6 +155,27 @@ export function ensureAccountChanges(): { accountId: string; changes: Change[] }
   };
 }
 
+// ——————————————————— Tipo de persona ———————————————————
+
+/** Cambia tu tipo de persona y agrega las categorías que le tocan (beca, útiles…). */
+export async function setPersona(persona: Persona): Promise<void> {
+  const s = useData.getState();
+  await s.updateProfile({ persona });
+  const extra = missingPersonaCategories(
+    persona,
+    s.data.categories.map((c) => c.id),
+  );
+  if (extra.length)
+    await applyChanges(
+      extra.map((doc) => ({
+        space: 'personal' as const,
+        col: 'categories' as const,
+        before: null,
+        after: doc,
+      })),
+    );
+}
+
 // ——————————————————— Ponte al corriente ———————————————————
 
 /**
@@ -260,6 +283,7 @@ export function parseContext(): ParseContext {
       })),
     people,
     fxRates: loadFxRates(),
+    categoryIds: s.data.categories.filter((c) => !c.archived).map((c) => c.id),
   };
 }
 

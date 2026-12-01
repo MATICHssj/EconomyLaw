@@ -62,6 +62,8 @@ export function findDate(tokens: string[], today: ISODate): DateMatch | null {
       const consumed = t === 'la' ? [i, i + 1, i + 2] : [i, i + 1];
       return { date: addDays(today, -7), consumed };
     }
+    // "mi domingo", "500 de domingo": el dinero que te dan, no la fecha.
+    if (t === 'domingo' && (prev === 'mi' || prev === 'su' || prev === 'de' || next === 'que')) continue;
     if (t in WEEKDAYS) {
       const target = WEEKDAYS[t]!;
       let diff = (weekday(today) - target + 7) % 7;

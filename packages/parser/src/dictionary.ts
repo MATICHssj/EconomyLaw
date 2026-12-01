@@ -198,7 +198,7 @@ export const KEYWORDS: Record<string, string[]> = {
     'tamal', 'tamales', 'quesadilla', 'quesadillas', 'pizza', 'hamburguesa', 'hamburguesas', 'burger', 'sushi', 'pozole',
     'birria', 'menudo', 'gorditas', 'gordita', 'pambazo', 'tlayuda', 'elote', 'esquites', 'mariscos', 'ceviche',
     'comida corrida', 'fonda', 'alitas', 'boneless', 'hot dog', 'hotdog', 'burrito', 'chilaquiles', 'enchiladas',
-    'flautas', 'sopes', 'huaraches', 'carnitas', 'barbacoa', 'rosticeria', 'pollo asado', 'cocina economica', 'lonche',
+    'flautas', 'sopes', 'huaraches', 'carnitas', 'barbacoa', 'rosticeria', 'pollo asado', 'cocina economica',
     'brunch', 'buffet', 'tortas ahogadas', 'pastes', 'tostadas', 'cochinita', 'guajolota', 'churros', 'crepas', 'ramen',
     'comida china', 'pasteleria', 'pastel', 'postre',
   ],
@@ -236,7 +236,7 @@ export const KEYWORDS: Record<string, string[]> = {
     'libros', 'utiles', 'uniforme', 'uniformes', 'universidad', 'diplomado', 'maestria', 'ingles', 'idiomas', 'platzi',
     'udemy', 'coursera', 'tutor', 'tutoria', 'examen',
   ],
-  kids: ['panales', 'formula', 'juguete', 'juguetes', 'guarderia', 'bebe', 'nina', 'nino', 'hijos', 'cumple del nino'],
+  kids: ['su domingo', 'pension alimenticia', 'panales', 'formula', 'juguete', 'juguetes', 'guarderia', 'bebe', 'nina', 'nino', 'hijos', 'cumple del nino'],
   pets: ['veterinario', 'veterinaria', 'croquetas', 'perro', 'gato', 'mascota', 'vet', 'arena para gato', 'estetica canina'],
   clothing: [
     'ropa', 'zapatos', 'tenis', 'playera', 'playeras', 'camisa', 'pantalon', 'pantalones', 'vestido', 'chamarra',
@@ -286,10 +286,31 @@ export const KEYWORDS: Record<string, string[]> = {
   returns: ['rendimiento', 'rendimientos', 'dividendos', 'intereses ganados'],
   refunds: ['reembolso', 'devolucion', 'cashback', 'me regresaron', 'me devolvieron', 'bonificacion'],
   gifts_received: ['me regalaron', 'regalo de'],
+  allowance: [
+    'mi domingo', 'de domingo', 'domingo que', 'mesada', 'mi mesada', 'me dieron', 'me dio mi', 'mis papas', 'mi papa',
+    'mi mama', 'mi abuela', 'mi abuelo', 'mis abuelos', 'mi tio', 'mi tia', 'para el gasto', 'el gasto', 'me mandaron',
+  ],
+  scholarship: ['beca', 'becas', 'beca benito juarez', 'manutencion', 'jovenes escribiendo el futuro'],
+  pension: ['pension', 'jubilacion', 'pension imss', 'pension issste', 'pension del bienestar', 'adultos mayores'],
+  // ——— Para estudiantes (si no tienes estas categorías, van a Educación y Comida) ———
+  school_supplies: [
+    'copias', 'copia', 'impresiones', 'impresion', 'cuaderno', 'cuadernos', 'libreta', 'libretas', 'plumas', 'lapiz',
+    'lapices', 'colores', 'papeleria', 'cartulina', 'monografia', 'engargolado', 'material escolar', 'regla', 'calculadora',
+  ],
+  school_food: ['lonche', 'cafeteria', 'cafe de la escuela', 'comida en la escuela', 'tiendita de la escuela', 'lonche escolar', 'refrigerio'],
+};
+
+/** Si no tienes la categoría (p. ej. no eres estudiante), a cuál se va. */
+export const CATEGORY_FALLBACK: Record<string, string> = {
+  allowance: 'gifts_received',
+  scholarship: 'other_income',
+  pension: 'other_income',
+  school_supplies: 'education',
+  school_food: 'food',
 };
 
 /** Categorías de ingreso (el resto son de gasto). */
-export const INCOME_CATEGORIES = new Set(['salary', 'bonus', 'freelance', 'sales', 'returns', 'refunds', 'gifts_received', 'tanda_payout', 'other_income']);
+export const INCOME_CATEGORIES = new Set(['salary', 'bonus', 'freelance', 'sales', 'returns', 'refunds', 'gifts_received', 'tanda_payout', 'other_income', 'allowance', 'scholarship', 'pension']);
 
 /** Emojis que también indican categoría. */
 export const EMOJI_CATEGORIES: Record<string, string> = {

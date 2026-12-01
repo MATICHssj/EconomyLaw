@@ -11,6 +11,7 @@ import {
   topEntries,
   tripStatus,
   tripSummary,
+  untilNextMoney,
 } from '@fina/core';
 import { useCategoryMap, useFinance } from '@/lib/finance';
 import { useData, useDocs } from '@/stores/data';
@@ -126,7 +127,8 @@ export function HomePage() {
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-sm text-muted">
-                Puedes gastar al día hasta tu pago del {Number(f.nextPayday.slice(8))}
+                Puedes gastar al día{' '}
+                {untilNextMoney(profile?.persona, f.nextPayday, profile?.payday)}
               </p>
               <p className="text-2xl font-bold text-ink">
                 <Money cents={f.safe.perDayCents} />

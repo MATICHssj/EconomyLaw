@@ -439,7 +439,133 @@ const BASE_LESSONS: Lesson[] = [
   },
 ];
 
-export const LESSONS: Lesson[] = [...GUIDES, ...BASE_LESSONS];
+/** Lecciones según tu tipo de persona (estudiante, por tu cuenta, negocio, hogar, pensión). */
+const PERSONA_LESSONS: Lesson[] = [
+  {
+    id: 'domingo-rinde',
+    emoji: 'i:coins',
+    title: 'Que tu domingo te rinda',
+    minutes: 2,
+    track: 'money',
+    level: 'basic',
+    body: [
+      'Cuando te den tu dinero (domingo, mesada o beca), **anótalo**: “me dieron 500 de domingo”. Así ves cuánto tienes y cuánto te dura.',
+      '**Primero separa lo de la escuela**: pasajes, copias y lonche. Lo que sobra es para tus gustos.',
+      'Regla fácil: de cada $100, **$60 para la escuela, $30 para gustos y $10 para ahorrar**. Si no te alcanza para la escuela, platícalo en casa con tus números en la mano.',
+      'En Inicio ves **cuánto puedes gastar al día hasta que te vuelvan a dar**. Si un día te pasas, al siguiente gasta un poco menos y listo.',
+      'Los **gastos hormiga** (papitas, refrescos, dulces) son los que más se comen tu domingo: $25 al día son unos $750 al mes.',
+    ],
+    tryIt: { label: 'Anotar lo que me dieron', to: '/?capture=1' },
+    quiz: {
+      q: 'Te dan $500 a la semana. Con la regla 60/30/10, ¿cuánto apartas para ahorrar?',
+      options: ['$5', '$50', '$150'],
+      answer: 1,
+      why: 'El 10 % de $500 son $50. En un semestre (unas 20 semanas) juntas $1,000.',
+    },
+  },
+  {
+    id: 'meta-estudiante',
+    emoji: 'i:target',
+    title: 'Ahorra para algo que quieres',
+    minutes: 2,
+    track: 'money',
+    level: 'basic',
+    body: [
+      'Ponle nombre y precio: **“tenis $1,800”**, **“viaje de generación $6,000”** o **“laptop $9,000”**. En **Más → Metas** la creas en un minuto.',
+      'Divide el precio entre las semanas que faltan: $1,800 en 12 semanas = **$150 por semana**. Fina te lo calcula.',
+      'Aparta el ahorro **apenas te den tu dinero**, no lo que sobre al final (casi nunca sobra).',
+      'Si trabajas en vacaciones o te regalan dinero en tu cumpleaños, mete una parte a tu meta: llegas mucho antes.',
+    ],
+    tryIt: { label: 'Crear mi meta', to: '/metas' },
+  },
+  {
+    id: 'primera-cuenta',
+    emoji: 'i:card',
+    title: 'Tu primera cuenta y tarjeta',
+    minutes: 2,
+    track: 'money',
+    level: 'basic',
+    body: [
+      'Una **tarjeta de débito** usa tu propio dinero: no generas deudas. Hay cuentas digitales sin comisión; si eres menor de edad, normalmente se abren con tu mamá, papá o tutor.',
+      'Una **tarjeta de crédito** es dinero prestado: si no pagas el total a tiempo, cobra intereses altos. Mejor espera a tener ingresos propios.',
+      '**Nunca compartas** tu NIP, tu contraseña ni los códigos que te llegan por SMS. Ningún banco te los pide por teléfono ni por WhatsApp.',
+      'Agrega tu cuenta en Fina con su saldo y anota lo que pagas con tarjeta igual que el efectivo.',
+    ],
+    tryIt: { label: 'Agregar mi cuenta', to: '/cuentas' },
+    quiz: {
+      q: '¿Qué tarjeta usa tu propio dinero?',
+      options: ['Débito', 'Crédito', 'Las dos'],
+      answer: 0,
+      why: 'La de débito descuenta de tu cuenta; la de crédito es un préstamo que después tienes que pagar.',
+    },
+  },
+  {
+    id: 'ingreso-variable',
+    emoji: 'i:chartLine',
+    title: 'Si ganas distinto cada mes: págate un sueldo',
+    minutes: 3,
+    track: 'money',
+    level: 'organized',
+    body: [
+      'Cuando tus ingresos suben y bajan, el truco es **no gastar según el mes bueno**.',
+      'Busca tu **mes flojo**: el que menos ganaste en el último año. Ese es tu “sueldo” para los gastos fijos.',
+      'Todo lo que cobres va a una cuenta “caja”. De ahí **te pagas tu sueldo** cada quincena; lo que sobra se queda como colchón para los meses flojos.',
+      'Aparta para impuestos **en cuanto cobras**. Cuánto depende de tu régimen: pregúntale a tu contador o revísalo en el SAT.',
+      'Meta: un fondo de **3 a 6 meses** de gastos. Con eso, un mes sin clientes deja de ser una crisis.',
+    ],
+    tryIt: { label: 'Ver mis cuentas', to: '/cuentas' },
+  },
+  {
+    id: 'negocio-separado',
+    emoji: 'i:store',
+    title: 'Separa el dinero del negocio y el tuyo',
+    minutes: 2,
+    track: 'money',
+    level: 'organized',
+    body: [
+      'Si todo sale de la misma bolsa, nunca sabes si el negocio **gana o pierde**.',
+      'Ten una cuenta (o una caja) **solo del negocio**: ahí entran las ventas y salen mercancía, renta y servicios del local.',
+      '**Págate un sueldo** fijo del negocio a tu cuenta personal. Lo que se queda es la ganancia real.',
+      'En Fina anota lo del negocio con **#negocio** (“mercancía 3500 #negocio”) y en Reportes verás cuánto se va en él.',
+      'Guarda tickets y facturas: te sirven para el SAT y para conocer tus costos.',
+    ],
+    tryIt: { label: 'Anotar algo del negocio', to: '/?capture=1' },
+  },
+  {
+    id: 'gasto-casa',
+    emoji: 'i:basket',
+    title: 'Que el gasto de la casa alcance',
+    minutes: 2,
+    track: 'money',
+    level: 'basic',
+    body: [
+      'Cuando te den para el gasto, anótalo: **“me dieron 2000 para el gasto”**. Así ves cuánto te queda cada día.',
+      'Aparta primero lo que no puede faltar: **mercado, tortillas, gas, luz y pasajes**. Lo demás, después.',
+      'Haz una **lista antes de ir al súper o al mercado** y compara precios: las marcas propias suelen costar menos.',
+      'Si se acaba antes de tiempo, tus registros te ayudan a platicarlo en casa con números claros.',
+      'Una **tanda** puede ayudarte a juntar para algo grande (útiles, uniformes), siempre con gente de confianza.',
+    ],
+    tryIt: { label: 'Anotar lo del gasto', to: '/?capture=1' },
+  },
+  {
+    id: 'pension-alcance',
+    emoji: 'i:calendarClock',
+    title: 'Que tu pensión alcance todo el mes',
+    minutes: 2,
+    track: 'money',
+    level: 'basic',
+    body: [
+      'Al cobrar, separa primero lo fijo: **luz, agua, gas, medicinas y despensa**.',
+      'Lo que queda, repártelo entre los días hasta tu próxima pensión: en Inicio Fina te dice **cuánto puedes gastar al día**.',
+      'Ten un **guardadito para salud**: aunque sea poco cada mes, te salva de un imprevisto.',
+      '**Cuidado con llamadas y mensajes** que piden datos de tu tarjeta o te ofrecen préstamos “fáciles”. El IMSS, el ISSSTE y tu banco nunca te piden tu NIP.',
+      'Si alguien de tu familia te ayuda con la app, que sea de confianza. En Ajustes puedes poner un **PIN**.',
+    ],
+    tryIt: { label: 'Ver Inicio', to: '/' },
+  },
+];
+
+export const LESSONS: Lesson[] = [...GUIDES, ...BASE_LESSONS, ...PERSONA_LESSONS];
 
 export function completedLessons(): Set<string> {
   try {

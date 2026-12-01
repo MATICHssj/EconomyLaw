@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { PERSONA_INFO } from '@fina/core';
 import { parseMany, type ParsedEntry, type ParseResult } from '@fina/parser';
 import { hasWorker } from '@/config';
 import { aiCategorize } from '@/lib/api';
@@ -42,6 +43,16 @@ export function useCapture() {
   }
 
   return { text, setText, results, entries, problems, submit };
+}
+
+/** Ejemplos según tu tipo de persona (estudiante: "lonche 45"; trabajo: "+15000 quincena"…). */
+export function useExamples(): string[] {
+  const persona = useData((s) => s.profile?.persona);
+  return useMemo(() => {
+    if (!persona) return EXAMPLES;
+    const own = PERSONA_INFO[persona].examples;
+    return [...own, ...EXAMPLES.filter((e) => !own.includes(e))];
+  }, [persona]);
 }
 
 export const EXAMPLES = [

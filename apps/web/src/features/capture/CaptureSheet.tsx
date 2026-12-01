@@ -8,7 +8,7 @@ import { useData } from '@/stores/data';
 import { toast, useUI } from '@/stores/ui';
 import { Button, Chip, IconButton, Segmented, Sheet, Tip, cx } from '@/components/ui';
 import { EntryPreview } from './EntryPreview';
-import { EXAMPLES, useCapture } from './useCapture';
+import { useCapture, useExamples } from './useCapture';
 import { CaptureForm } from './CaptureForm';
 import { WhoFields } from '@/features/household/WhoFields';
 import { usePartner, type Whose } from '@/features/household/usePartner';
@@ -83,6 +83,7 @@ export function CaptureSheet() {
     ),
   ).slice(0, 5);
 
+  const EXAMPLES = useExamples();
   const ownCount = txs.filter((t) => t.source !== 'demo').length;
   const showExamples = ownCount < EXAMPLES_UNTIL;
   const today = todayISO();

@@ -6,7 +6,11 @@ import {
   BRAND,
   INSTITUTIONS,
   LEVEL_INFO,
+  PERSONAS,
+  PERSONA_INFO,
+  missingPersonaCategories,
   todayISO,
+  type Persona,
   type AccountType,
   type Level,
   type Profile,
@@ -35,7 +39,7 @@ const QUICK_ACCOUNTS: Array<{ id: string; type: AccountType; label: string }> = 
   { id: 'edenred', type: 'voucher', label: 'Vales' },
 ];
 
-const STEPS = ['welcome', 'name', 'level', 'payday', 'accounts', 'try'] as const;
+const STEPS = ['welcome', 'name', 'persona', 'level', 'payday', 'accounts', 'try'] as const;
 
 /** Bienvenida guiada: nombre, nivel, quincena, cuentas y tu primer gasto. */
 export function Onboarding() {
@@ -44,6 +48,8 @@ export function Onboarding() {
   const [step, setStep] = useState(0);
   const [name, setName] = useState(user?.name?.split(' ')[0] ?? '');
   const [level, setLevel] = useState<Level>('basic');
+  const [persona, setPersona] = useState<Persona | undefined>();
+  const info = persona ? PERSONA_INFO[persona] : undefined;
   const [payday, setPayday] = useState<Profile['payday']>({ type: 'biweekly', days: [15, 30] });
   const [income, setIncome] = useState(0);
   const [accounts, setAccounts] = useState<Record<string, { selected: boolean; balance: number }>>({
@@ -94,6 +100,7 @@ export function Onboarding() {
     await updateProfile({
       name,
       level,
+      persona,
       payday,
       monthlyIncomeCents: income || undefined,
       currency: 'MXN',
@@ -102,6 +109,20 @@ export function Onboarding() {
       onboarded: true,
       createdAt: new Date().toISOString(),
     });
+    // Categorías de su tipo de persona (estudiante: beca, útiles, lonche…).
+    const extra = missingPersonaCategories(
+      persona,
+      useData.getState().data.categories.map((c) => c.id),
+    );
+    if (extra.length)
+      await applyChanges(
+        extra.map((doc) => ({
+          space: 'personal' as const,
+          col: 'categories' as const,
+          before: null,
+          after: doc,
+        })),
+      );
     // Ya nos dijo cuánto tiene hoy: no se lo volvemos a preguntar al entrar.
     await useData.getState().updateSettings({ balanceCheckedAt: todayISO() });
     if (withDemo) await loadDemoData();
@@ -193,6 +214,46 @@ export function Onboarding() {
           </div>
         )}
 
+        {current === 'persona' && (
+          <div className="space-y-4">
+            <h1 className="text-2xl font-bold text-ink">¿Qué te describe mejor?</h1>
+            <p className="text-muted">
+              Así te hablo en tu idioma: a un estudiante le dan su domingo, a quien trabaja le cae
+              la quincena.
+            </p>
+            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Tipo de persona">
+              {PERSONAS.map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  role="radio"
+                  aria-checked={persona === p}
+                  onClick={() => {
+                    setPersona(p);
+                    setLevel(PERSONA_INFO[p].suggestedLevel);
+                    setPayday(PERSONA_INFO[p].payday);
+                  }}
+                  className={cx(
+                    'flex flex-col items-start gap-1.5 rounded-2xl border-2 p-3 text-left transition',
+                    persona === p
+                      ? 'border-accent-500 bg-accent-50 dark:bg-accent-950/40'
+                      : 'border-line bg-surface hover:border-accent-300',
+                  )}
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-surface-2 text-accent-700 dark:text-accent-300">
+                    <EmojiIcon emoji={PERSONA_INFO[p].icon} className="h-5 w-5" />
+                  </span>
+                  <span className="font-semibold text-ink">{PERSONA_INFO[p].label}</span>
+                  <span className="text-xs leading-snug text-muted">
+                    {PERSONA_INFO[p].description}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-muted">Puedes cambiarlo después en Ajustes.</p>
+          </div>
+        )}
+
         {current === 'level' && (
           <div className="space-y-4">
             <h1 className="text-2xl font-bold text-ink">¿Cómo quieres llevar tu dinero?</h1>
@@ -229,9 +290,12 @@ export function Onboarding() {
 
         {current === 'payday' && (
           <div className="space-y-4">
-            <h1 className="text-2xl font-bold text-ink">¿Cuándo te pagan?</h1>
+            <h1 className="text-2xl font-bold text-ink">
+              {info?.paydayQuestion ?? '¿Cuándo te pagan?'}
+            </h1>
             <p className="text-muted">
-              Así te digo cuánto puedes gastar al día hasta tu siguiente pago.
+              Así te digo cuánto puedes gastar al día {info?.nextMoney ?? 'hasta tu siguiente pago'}
+              .
             </p>
             <div className="grid grid-cols-2 gap-2">
               {(
@@ -239,7 +303,14 @@ export function Onboarding() {
                   ['Quincena (15 y 30)', { type: 'biweekly', days: [15, 30] }],
                   ['Cada mes', { type: 'monthly', days: [30] }],
                   ['Cada semana', { type: 'weekly', days: [5] }],
-                  ['Variable / freelance', { type: 'irregular', days: [] }],
+                  [
+                    persona === 'student' || persona === 'home'
+                      ? 'Cuando me dan'
+                      : persona === 'freelance' || persona === 'business'
+                        ? 'Variable'
+                        : 'Variable / freelance',
+                    { type: 'irregular', days: [] },
+                  ],
                 ] as Array<[string, Profile['payday']]>
               ).map(([label, p]) => (
                 <Chip
@@ -278,7 +349,7 @@ export function Onboarding() {
               </div>
             )}
             <MoneyInput
-              label="¿Cuánto ganas al mes, más o menos? (opcional)"
+              label={info?.incomeLabel ?? '¿Cuánto ganas al mes, más o menos? (opcional)'}
               value={income}
               onChange={setIncome}
               hint="Solo se usa para tus cálculos (50/30/20, salud financiera). Nadie más lo ve."
@@ -356,7 +427,14 @@ export function Onboarding() {
             <h1 className="text-2xl font-bold text-ink">Pruébalo: anota algo</h1>
             <p className="text-muted">Escribe como hablas. Por ejemplo:</p>
             <div className="flex flex-wrap gap-2">
-              {['galleta 30', 'uber 85', 'ayer tacos 120', '+15000 quincena'].map((ex) => (
+              {(
+                info?.examples.slice(0, 4) ?? [
+                  'galleta 30',
+                  'uber 85',
+                  'ayer tacos 120',
+                  '+15000 quincena',
+                ]
+              ).map((ex) => (
                 <Chip key={ex} onClick={() => setTryText(ex)}>
                   {ex}
                 </Chip>

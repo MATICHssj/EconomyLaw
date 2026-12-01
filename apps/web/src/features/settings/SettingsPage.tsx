@@ -6,6 +6,8 @@ import {
   BALANCE_CHECK_LABELS,
   BALANCE_CHECK_OPTIONS,
   LEVEL_INFO,
+  PERSONAS,
+  PERSONA_INFO,
   formatLongDate,
   type AccentName,
   type BalanceCheckEvery,
@@ -13,7 +15,13 @@ import {
   type Profile,
 } from '@fina/core';
 import { config, hasCloud, hasWorker } from '@/config';
-import { clearDemoData, hasDemoData, loadDemoData, uploadLocalData } from '@/lib/actions';
+import {
+  clearDemoData,
+  hasDemoData,
+  loadDemoData,
+  setPersona,
+  uploadLocalData,
+} from '@/lib/actions';
 import { workerFetch } from '@/lib/api';
 import { exportAllJson, exportTransactionsCsv, exportTransactionsXlsx } from '@/lib/exporter';
 import { enablePush, pushStatus } from '@/lib/notifications';
@@ -142,7 +150,25 @@ export default function SettingsPage() {
           onChange={(e) => void updateProfile({ name: e.target.value })}
         />
         <div>
-          <p className="mb-1.5 text-sm font-medium text-ink">¿Cuándo te pagan?</p>
+          <p className="mb-1.5 text-sm font-medium text-ink">¿Qué te describe mejor?</p>
+          <div className="flex flex-wrap gap-2">
+            {PERSONAS.map((p) => (
+              <Chip
+                key={p}
+                active={profile?.persona === p}
+                onClick={() =>
+                  void setPersona(p).then(() => toast('Listo, ajusté ejemplos y categorías.'))
+                }
+              >
+                {PERSONA_INFO[p].label}
+              </Chip>
+            ))}
+          </div>
+        </div>
+        <div>
+          <p className="mb-1.5 text-sm font-medium text-ink">
+            {profile?.persona ? PERSONA_INFO[profile.persona].paydayQuestion : '¿Cuándo te pagan?'}
+          </p>
           <div className="flex flex-wrap gap-2">
             {(
               [
@@ -163,7 +189,11 @@ export default function SettingsPage() {
           </div>
         </div>
         <MoneyInput
-          label="Ingreso mensual aproximado"
+          label={
+            profile?.persona === 'student'
+              ? 'Lo que te dan al mes, más o menos'
+              : 'Ingreso mensual aproximado'
+          }
           value={profile?.monthlyIncomeCents ?? 0}
           onChange={(v) => void updateProfile({ monthlyIncomeCents: v || undefined })}
           hint="Para 50/30/20, salud financiera y tope de deducciones."

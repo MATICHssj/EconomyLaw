@@ -8,7 +8,7 @@ import {
   type TxKind,
 } from '@fina/core';
 import { findDate } from './dates';
-import { ACRONYMS, EMOJI_CATEGORIES, GENERIC_KEYWORDS, INCOME_CATEGORIES, KEYWORDS, MERCHANTS, STOPWORDS } from './dictionary';
+import { ACRONYMS, CATEGORY_FALLBACK, EMOJI_CATEGORIES, GENERIC_KEYWORDS, INCOME_CATEGORIES, KEYWORDS, MERCHANTS, STOPWORDS } from './dictionary';
 import { allowedDistance, editDistance } from './fuzzy';
 import { isNumberWord, parseNumericToken, wordsToNumber } from './numbers';
 
@@ -78,9 +78,26 @@ export interface ParseContext {
   people?: Record<string, 'lent' | 'borrowed'>;
   fxRates?: Record<string, number>;
   defaultCurrency?: string;
+  /** Categorías que tiene la persona; si falta una "de estudiante", se usa su equivalente. */
+  categoryIds?: string[];
 }
 
 // ——————————————————— Normalización ———————————————————
+
+/** "me dieron mi domingo" → "Domingo"; "me dio mi abuela 200" → "De mi abuela". */
+function givenMoneyLabel(nt: string): string {
+  const base = / (mi|de|su) domingo /.test(nt)
+    ? 'Domingo'
+    : / mesada /.test(nt)
+      ? 'Mesada'
+      : / (para el|el) gasto /.test(nt)
+        ? 'Para el gasto'
+        : '';
+  const who = nt.match(/ (mis? (?:papas?|mama|abuelas?|abuelos?|tios?|tias?|padrinos?|madrina|hermanos?|hermanas?|novi[oa]|esposo|esposa|pareja))\b/);
+  if (base && who) return `${base} de ${who[1]}`;
+  if (who) return `De ${who[1]}`;
+  return base || 'Me dieron';
+}
 
 export function normalizeWord(w: string): string {
   return w
@@ -569,8 +586,8 @@ export function parse(text: string, ctx: ParseContext = {}): ParseResult {
   }
 
   const incomeRe =
-    / (me pagaron|me depositaron|me cayo|me cayeron|cobre|recibi|ingreso|quincena|sueldo|nomina|salario|aguinaldo|bono|ptu|utilidades|me transfirieron|vendi|venta|gane|me regalaron|reembolso|me devolvieron|me regresaron|cashback|honorarios|freelance|rendimiento|rendimientos|dividendos|prima vacacional|me llego|me mandaron) /;
-  if (kind === 'expense' && !forcedSign && has(incomeRe)) kind = 'income';
+    / (me pagaron|me depositaron|me cayo|me cayeron|cobre|recibi|ingreso|quincena|sueldo|nomina|salario|aguinaldo|bono|ptu|utilidades|me transfirieron|vendi|venta|gane|me regalaron|reembolso|me devolvieron|me regresaron|cashback|honorarios|freelance|rendimiento|rendimientos|dividendos|prima vacacional|me llego|me mandaron|me dieron|me dio|mesada|mi domingo|de domingo|beca|pension|jubilacion) /;
+  if (kind === 'expense' && !forcedSign && has(incomeRe) && !has(/ pension alimenticia /)) kind = 'income';
 
   // 12) Cuentas según el tipo
   let accountHint: string | undefined;
@@ -640,6 +657,9 @@ export function parse(text: string, ctx: ParseContext = {}): ParseResult {
     catConfidence = 0.6;
   }
   if (tags.includes('negocio') && kind === 'expense' && categorySource !== 'rule' && !categoryId) categoryId = 'business';
+  const givenMoney = kind === 'income' && categoryId === 'allowance';
+  if (categoryId && ctx.categoryIds && CATEGORY_FALLBACK[categoryId] && !ctx.categoryIds.includes(categoryId))
+    categoryId = CATEGORY_FALLBACK[categoryId];
 
   // 14) Descripción
   let description = descriptionOverride ?? buildDescription(tokens, merchantIdx, kind);
@@ -650,6 +670,7 @@ export function parse(text: string, ctx: ParseContext = {}): ParseResult {
     else if (kind === 'loan_repaid') description = `Le pagué a ${person}`;
     else if (kind === 'debt_payment') description = `Pago de tarjeta${toAccountHint ? ` ${prettyHint(toAccountHint, ctx)}` : ''}`;
     else if (kind === 'transfer' && !description) description = 'Transferencia';
+    else if (givenMoney) description = givenMoneyLabel(nt);
   }
   if (merchant && normalizeWord(description.replace(/\s+/g, '')) === normalizeWord(merchant.replace(/[\s'.-]+/g, '')).replace(/[^a-z0-9&+]/g, '')) description = merchant;
   if (!description) description = merchant ?? (kind === 'income' ? defaultIncomeLabel(categoryId) : 'Gasto');

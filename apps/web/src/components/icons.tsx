@@ -212,6 +212,12 @@ export const ICONS = {
   gifts_received: Gift,
   tanda_payout: Coins,
   other_income: CircleDollarSign,
+  // Según tu tipo de persona (estudiante, hogar, pensión)
+  allowance: HandCoins,
+  scholarship: GraduationCap,
+  pension: CalendarClock,
+  school_supplies: Backpack,
+  school_food: Sandwich,
   // Genéricos
   cash: Banknote,
   card: CreditCard,
