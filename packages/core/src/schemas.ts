@@ -140,6 +140,8 @@ export const AccountSchema = z.object({
   archived: z.boolean().default(false),
   aliases: z.array(z.string()).default([]),
   credit: CreditInfoSchema.optional(),
+  /** Rendimiento anual que te paga la cuenta (0.12 = 12 %): Nu, Mercado Pago, CETES… */
+  yieldRate: z.number().min(0).max(1).optional(),
   /** Datos visibles de la tarjeta física. Nunca se guarda el número completo. */
   card: z
     .object({
@@ -305,6 +307,35 @@ export const GoalSchema = z.object({
 });
 export type Goal = z.infer<typeof GoalSchema>;
 
+export const FINANCING_ITEMS = ['car', 'moto', 'house', 'computer', 'phone', 'furniture', 'store', 'other'] as const;
+export type FinancingItem = (typeof FINANCING_ITEMS)[number];
+export const LOAN_FREQUENCIES = ['monthly', 'biweekly', 'weekly'] as const;
+export type LoanFrequency = (typeof LOAN_FREQUENCIES)[number];
+
+/** Compra a plazos (auto, casa, compu…): enganche, plazo, tasa, seguro y abonos a capital. */
+export const FinancingPlanSchema = z.object({
+  item: z.enum(FINANCING_ITEMS).default('other'),
+  priceCents: positiveCents,
+  downPaymentCents: positiveCents.default(0),
+  financedCents: positiveCents,
+  months: z.number().int().min(1).max(360),
+  frequency: z.enum(LOAN_FREQUENCIES).default('monthly'),
+  annualRate: z.number().min(0).max(5),
+  /** En México los intereses de créditos de consumo causan IVA (las hipotecas no). */
+  ivaOnInterest: z.boolean().default(false),
+  firstPaymentDate: isoDate,
+  insuranceCents: positiveCents.default(0),
+  openingFeePct: z.number().min(0).max(20).default(0),
+  /** Pagos ya hechos (incluye los que hiciste antes de registrarlo). */
+  paidCount: z.number().int().min(0).default(0),
+  extraPayments: z.array(z.object({ date: isoDate, amountCents: positiveCents })).max(120).default([]),
+  payFromAccountId: z.string().nullable().default(null),
+  /** Domiciliado: se registra solo en su fecha. */
+  autopay: z.boolean().default(false),
+  lender: z.string().max(60).optional(),
+});
+export type FinancingPlan = z.infer<typeof FinancingPlanSchema>;
+
 export const DebtSchema = z.object({
   id: z.string(),
   name: z.string().max(60),
@@ -313,6 +344,8 @@ export const DebtSchema = z.object({
   annualRate: z.number().min(0).max(5),
   minPaymentCents: positiveCents,
   accountId: z.string().nullable().optional(),
+  /** Si es una compra a plazos: su plan de pagos. */
+  plan: FinancingPlanSchema.optional(),
   createdAt: z.string(),
   archived: z.boolean().default(false),
 });

@@ -16,6 +16,7 @@ import {
 } from '@fina/core';
 import { EmojiIcon } from '@/components/icons';
 import { commitWithUndo, defaultAccountId, payRecurring, saveDoc } from '@/lib/actions';
+import { payFinancing } from '@/lib/financing';
 import { useFinance } from '@/lib/finance';
 import { useData } from '@/stores/data';
 import {
@@ -94,6 +95,12 @@ export default function PaymentsPage() {
           onClick={() => setPayCard({ accountId: u.refId!, amountCents: u.amountCents })}
         >
           Pagar
+        </Button>
+      );
+    if (u.type === 'financing' && u.refId)
+      return (
+        <Button size="sm" variant="soft" onClick={() => void payFinancing(u.refId!)}>
+          Ya lo pagué
         </Button>
       );
     if (u.type === 'trip')

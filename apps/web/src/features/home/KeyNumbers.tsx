@@ -44,7 +44,26 @@ export function KeyNumbers() {
   const owedPeople = loans
     .filter((l) => l.direction === 'borrowed' && !l.closed)
     .reduce((s, l) => s + Math.max(0, l.amountCents - l.paidCents), 0);
-  const owed = f.owed + owedPeople;
+  const owed = f.owed + owedPeople + f.loansOwed;
+  const owedParts = [
+    f.owed > 0 && 'tarjetas',
+    f.loansOwed > 0 && 'créditos',
+    owedPeople > 0 && 'personas',
+  ].filter(Boolean) as string[];
+  const owedHint =
+    owedParts.length > 1
+      ? `${owedParts.slice(0, -1).join(', ')} y ${owedParts.at(-1)}`
+      : owedParts[0] === 'personas'
+        ? 'a personas'
+        : `en ${owedParts[0] ?? 'tarjetas'}`;
+  const owedTo =
+    f.owed > 0
+      ? '/tarjetas'
+      : f.loansOwed > 0
+        ? '/plazos'
+        : owedPeople > 0
+          ? '/personas'
+          : '/tarjetas';
   const checkedAt = settings.balanceCheckedAt;
   const ago = checkedAt ? daysBetween(checkedAt, f.today) : null;
   const negative = f.hasAccounts && f.available < 0;
@@ -85,16 +104,9 @@ export function KeyNumbers() {
     {
       label: 'Debes',
       cents: owed,
-      hint:
-        owed <= 0
-          ? 'nada, ¡bien!'
-          : owedPeople && f.owed
-            ? 'tarjetas y personas'
-            : owedPeople
-              ? 'a personas'
-              : 'en tarjetas',
+      hint: owed <= 0 ? 'nada, ¡bien!' : owedHint,
       icon: CreditCard,
-      to: owedPeople && !f.owed ? '/personas' : '/tarjetas',
+      to: owedTo,
       tone: 'owed',
     },
   ];

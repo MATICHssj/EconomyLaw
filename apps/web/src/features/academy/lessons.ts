@@ -565,7 +565,65 @@ const PERSONA_LESSONS: Lesson[] = [
   },
 ];
 
-export const LESSONS: Lesson[] = [...GUIDES, ...BASE_LESSONS, ...PERSONA_LESSONS];
+/** Crédito inteligente: comprar a plazos y usar la tarjeta mientras tu dinero gana. */
+const CREDIT_LESSONS: Lesson[] = [
+  {
+    id: 'plazos',
+    emoji: 'i:car',
+    title: 'Comprar a plazos sin arrepentirte',
+    minutes: 3,
+    track: 'money',
+    level: 'organized',
+    body: [
+      'Antes de firmar, fíjate en **tres números**: el **pago** (cada mes o semana), el **total** que vas a pagar y cuánto pagas **de más** sobre el precio. En **Más → Compras a plazos** los calculas en segundos.',
+      'Entre **más enganche**, menos intereses. En un auto, con 20 % ya bajas bastante el costo; en una casa el banco suele pedir de 5 % a 20 %.',
+      'Entre **más plazo**, el pago baja pero pagas mucho más de intereses: un auto a 60 meses puede costarte un tercio más que de contado.',
+      'Compara con el **CAT** (Costo Anual Total): incluye tasa, comisiones y seguros. En autos, motos y tiendas los intereses además pagan **IVA**.',
+      'Regla sana: lo que pagas de todas tus deudas al mes no debería pasar del **30 % de tu ingreso**.',
+      'Si te sobra dinero, **abona a capital** pidiendo que sea “a reducir plazo”: es lo que más intereses te ahorra.',
+    ],
+    tryIt: { label: 'Simular una compra', to: '/plazos' },
+    quiz: {
+      q: 'Te ofrecen el mismo auto a 36 o a 60 meses. ¿Cuál cuesta más en total?',
+      options: ['36 meses', '60 meses', 'Cuestan igual'],
+      answer: 1,
+      why: 'Con más plazo pagas intereses por más tiempo: el pago de cada mes es menor, pero el total es mayor.',
+    },
+  },
+  {
+    id: 'tarjeta-rendimiento',
+    emoji: 'i:chartLine',
+    title: 'Paga con tarjeta y deja tu dinero ganando (sin caer en la trampa)',
+    minutes: 3,
+    track: 'money',
+    level: 'organized',
+    body: [
+      'Si compras a **meses sin intereses** (o con tarjeta) y pagas el total en tu fecha, tu dinero puede seguir **ganando rendimiento** mientras tanto: cajitas, CETES o cuentas que pagan intereses.',
+      'Ejemplo: una compu de $18,000 a 12 MSI y los $18,000 en una cuenta al 10 %: ganas **unos $900 en el año** (antes de impuestos) y pagas lo mismo por la compu.',
+      'Funciona **solo si**: 1) siempre pagas el **total para no generar intereses**, 2) el dinero está **disponible** cuando toca pagar, y 3) no lo usas para otra cosa.',
+      'Si un mes no pagas el total, la tarjeta cobra **de 50 % a 90 % al año**: en un mes borras lo que ganaste en todo el año.',
+      'En **Tarjetas y MSI** verás “Tu dinero trabajando”: cuánto gana, cuánto debes y si te alcanza. Pon el % de rendimiento de tus cuentas en **Cuentas**.',
+    ],
+    tryIt: { label: 'Ver mis tarjetas', to: '/tarjetas' },
+    quiz: {
+      q: '¿Cuándo conviene pagar con tarjeta y dejar tu dinero invertido?',
+      options: [
+        'Siempre',
+        'Solo si pagas el total cada mes y tienes el dinero disponible',
+        'Cuando la tarjeta da puntos',
+      ],
+      answer: 1,
+      why: 'Si no pagas el total, los intereses de la tarjeta son mucho más altos que lo que gana tu dinero.',
+    },
+  },
+];
+
+export const LESSONS: Lesson[] = [
+  ...GUIDES,
+  ...BASE_LESSONS,
+  ...PERSONA_LESSONS,
+  ...CREDIT_LESSONS,
+];
 
 export function completedLessons(): Set<string> {
   try {

@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  financingOwed,
+  financingUpcoming,
+  moneyAtWork,
   addDays,
   addMonthsKey,
   antExpenses,
@@ -77,6 +80,7 @@ export function useFinance() {
   const today = useToday();
   const transactions = useDocs('transactions');
   const accounts = useDocs('accounts');
+  const debts = useDocs('debts');
   const plans = useDocs('installmentPlans');
   const budgets = useDocs('budgets');
   const recurring = useDocs('recurring');
@@ -183,8 +187,16 @@ export function useFinance() {
       trips.map((t) => [t.id, tripSummary(t, transactions, today).budgetCents]),
     );
     upcoming.push(...tripUpcoming(trips, tripTotals, today, profile?.payday));
+    // Compras a plazos: lo vencido sin marcar va a "vencidos".
+    const financing = financingUpcoming(debts, today, 30);
+    upcoming.push(...financing.filter((u) => u.date >= today));
     upcoming.sort((a, b) => a.date.localeCompare(b.date));
-    const overdue = overdueRecurring(recurring, today);
+    const overdue = [
+      ...overdueRecurring(recurring, today),
+      ...financing.filter((u) => u.date < today),
+    ].sort((a, b) => a.date.localeCompare(b.date));
+    const loansOwed = financingOwed(debts, today);
+    const work = moneyAtWork({ accounts, balances, statements, today });
     const expiringCards = cardExpiryAlerts(accounts, today);
 
     const payday = profile?.payday ?? { type: 'biweekly' as const, days: [15, 30] };
@@ -212,6 +224,8 @@ export function useFinance() {
       balances,
       available,
       owed,
+      loansOwed,
+      work,
       monthSummary,
       spentToDate,
       prevSamePoint,
@@ -233,5 +247,17 @@ export function useFinance() {
       hasAccounts: accounts.length > 0,
       txCount: transactions.length,
     };
-  }, [today, transactions, accounts, plans, budgets, recurring, tandas, loans, trips, profile]);
+  }, [
+    today,
+    transactions,
+    accounts,
+    debts,
+    plans,
+    budgets,
+    recurring,
+    tandas,
+    loans,
+    trips,
+    profile,
+  ]);
 }

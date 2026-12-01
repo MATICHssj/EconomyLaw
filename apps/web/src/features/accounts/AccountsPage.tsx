@@ -41,6 +41,12 @@ export default function AccountsPage() {
         <Stat label="Debes en tarjetas" value={<Money cents={f.owed} />} />
         <Stat label="Ahorro" value={<Money cents={savings} />} />
       </div>
+      {f.work.monthlyYieldCents > 0 && (
+        <p className="rounded-2xl bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100">
+          Tu dinero gana ~<Money cents={f.work.monthlyYieldCents} className="font-semibold" /> al
+          mes (antes de impuestos) en tus cuentas con rendimiento.
+        </p>
+      )}
       {accounts.length === 0 ? (
         <EmptyState
           emoji="🏦"
@@ -78,11 +84,11 @@ export default function AccountsPage() {
                         )}
                       </>
                     }
-                    subtitle={
+                    subtitle={`${
                       a.card?.last4
                         ? `${ACCOUNT_TYPE_LABELS[a.type]} •${a.card.last4}`
                         : ACCOUNT_TYPE_LABELS[a.type]
-                    }
+                    }${a.yieldRate ? ` · gana ${Math.round(a.yieldRate * 1000) / 10} % anual` : ''}`}
                     right={
                       LIABILITY_TYPES.has(a.type) ? (
                         <div>

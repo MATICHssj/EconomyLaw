@@ -324,6 +324,8 @@ export const PATHS: Record<LearnPath, { label: string; tagline: string; lessons:
     lessons: [
       'cuentas-guia',
       'al-corriente',
+      'plazos',
+      'tarjeta-rendimiento',
       'presupuesto-guia',
       'pagos-guia',
       'automatico',

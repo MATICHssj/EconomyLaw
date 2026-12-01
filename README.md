@@ -14,6 +14,8 @@
 | 💬 **WhatsApp** | Texto, notas de voz y fotos de tickets. Comandos (`saldo`, `hoy`, `mes`, `deshacer`…), botones para corregir y preguntas (“¿cuánto llevo en Uber?”). |
 | 🇲🇽 **Hecha para México** | Quincenas, MSI, fecha de corte/pago, “pago para no generar intereses”, tandas, CETES, Afore, vales, OXXO, CFDI y deducciones personales. |
 | ✈️ **Viajes** | Presupuesto por rubro, cuánto apartar por quincena o en cuántos meses lo pagas con tarjeta (MSI o con intereses), itinerario día por día y detección automática de los gastos del viaje. |
+| 🚗 **Compras a plazos** | Auto, casa, compu, celular, muebles o crédito de tienda: enganche, plazo, tasa (con IVA sobre intereses cuando aplica), seguro y comisión. Te dice cuánto pagas cada mes, cuánto pagas de más, si cabe en tu ingreso (regla del 30 %), cuánto ahorras abonando a capital y lleva tus pagos (domiciliados o “Ya lo pagué”). |
+| 📈 **Tu dinero trabajando** | Pon el rendimiento de tus cuentas (cajitas, CETES…) y te dice cuánto gana al mes, si cubres lo que debes en tarjetas (con MSI) y si tienes que mover dinero antes del día de pago. |
 | 🔔 **Pagos pendientes** | Vencidos, esta semana y este mes: tarjetas, renta, servicios, MSI, tandas y recordatorios de una sola vez (predial, tenencia). “Ya lo pagué” con un toque y avisos en el teléfono. |
 | 📲 **Tarjetas por NFC** | En Android, acerca tu tarjeta y se llenan marca, últimos 4 dígitos y vencimiento (nunca se guarda el número completo). Te avisa cuando está por vencer. |
 | 💑 **Pareja / familia** | Espacio compartido, cuentas personales privadas y “cuentas claras” (50/50 o proporcional al ingreso). |

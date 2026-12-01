@@ -1,4 +1,6 @@
 import { addDays, addMonths, daysInMonth, makeISODate, splitISO, type ISODate } from './dates';
+import { financingStatus } from './financing';
+import { FinancingPlanSchema } from './schemas';
 import type {
   Account,
   Budget,
@@ -69,7 +71,7 @@ export function generateDemoData(today: ISODate, now = new Date().toISOString())
       card: { brand: 'mastercard', last4: '4821', expiry: addDays(today, 15).slice(0, 7), nfc: false },
     }),
     acc({ id: `${DEMO_PREFIX}mp`, name: 'Mercado Pago', type: 'wallet', institution: 'mercadopago', openingBalanceCents: 45000, color: '#00b1ea', icon: '📱', aliases: ['mp', 'mercado pago'] }),
-    acc({ id: `${DEMO_PREFIX}savings`, name: 'Ahorro Nu (cajitas)', type: 'savings', institution: 'nu', openingBalanceCents: 1800000, color: '#059669', icon: '🐷' }),
+    acc({ id: `${DEMO_PREFIX}savings`, name: 'Ahorro Nu (cajitas)', type: 'savings', institution: 'nu', openingBalanceCents: 1800000, color: '#059669', icon: '🐷', yieldRate: 0.11 }),
   ];
 
   const txs: Transaction[] = [];
@@ -191,7 +193,24 @@ export function generateDemoData(today: ISODate, now = new Date().toISOString())
   ];
 
   const debts: Debt[] = [
-    { id: `${DEMO_PREFIX}debt_car`, name: 'Crédito del auto', kind: 'car', balanceCents: 8500000, annualRate: 0.14, minPaymentCents: 420000, accountId: null, createdAt: now, archived: false },
+    (() => {
+      // Auto de $280,000 con 20 % de enganche a 48 meses (13.5 % + IVA); llevas 14 pagos.
+      const plan = FinancingPlanSchema.parse({
+        item: 'car',
+        priceCents: 28_000_000,
+        downPaymentCents: 5_600_000,
+        financedCents: 22_400_000,
+        months: 48,
+        annualRate: 0.135,
+        ivaOnInterest: true,
+        firstPaymentDate: addDays(addMonths(today, -14), 5),
+        paidCount: 14,
+        payFromAccountId: `${DEMO_PREFIX}bbva`,
+        lender: 'Agencia',
+      });
+      const st = financingStatus(plan, today);
+      return { id: `${DEMO_PREFIX}debt_car`, name: 'Crédito del auto', kind: 'car' as const, balanceCents: st.balanceCents, annualRate: 0.135, minPaymentCents: st.next?.paymentCents ?? 0, accountId: null, plan, createdAt: now, archived: false };
+    })(),
     { id: `${DEMO_PREFIX}debt_coppel`, name: 'Crédito Coppel', kind: 'personal', balanceCents: 640000, annualRate: 0.85, minPaymentCents: 90000, accountId: null, createdAt: now, archived: false },
   ];
 

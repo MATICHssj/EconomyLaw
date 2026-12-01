@@ -5,6 +5,7 @@ import { useData } from '@/stores/data';
 import { useUI } from '@/stores/ui';
 import { useThemeEffect } from '@/lib/theme';
 import { processDueRecurring, refreshFxRates } from '@/lib/actions';
+import { processDueFinancing } from '@/lib/financing';
 import { importPendingBankNotifications, listenBankNotifications } from '@/lib/bankNotifications';
 import { isCapacitor } from '@/lib/pwa';
 import { Layout } from '@/components/Layout';
@@ -50,6 +51,7 @@ const HealthPage = lazy(() => import('@/features/health/HealthPage'));
 const TripsPage = lazy(() => import('@/features/trips/TripsPage'));
 const TripDetailPage = lazy(() => import('@/features/trips/TripDetailPage'));
 const PaymentsPage = lazy(() => import('@/features/payments/PaymentsPage'));
+const FinancingPage = lazy(() => import('@/features/financing/FinancingPage'));
 const GasPage = lazy(() => import('@/features/tools/GasPage'));
 const SplitBillPage = lazy(() => import('@/features/tools/SplitBillPage'));
 const AguinaldoPage = lazy(() => import('@/features/tools/AguinaldoPage'));
@@ -106,6 +108,7 @@ const router = createHashRouter([
       { path: '/viajes', element: <TripsPage /> },
       { path: '/viajes/:id', element: <TripDetailPage /> },
       { path: '/pagos', element: <PaymentsPage /> },
+      { path: '/plazos', element: <FinancingPage /> },
       { path: '/herramientas/gasolina', element: <GasPage /> },
       { path: '/herramientas/dividir', element: <SplitBillPage /> },
       { path: '/herramientas/aguinaldo', element: <AguinaldoPage /> },
@@ -162,6 +165,7 @@ export function App() {
     }
     void refreshFxRates();
     void processDueRecurring();
+    void processDueFinancing().catch(() => {});
     if (!isCapacitor()) return;
     void notifyIfUpdate();
     // Android: movimientos de las notificaciones del banco y avisos locales.

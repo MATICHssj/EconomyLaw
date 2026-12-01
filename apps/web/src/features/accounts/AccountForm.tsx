@@ -354,6 +354,22 @@ export function AccountForm({
             </Tip>
           </>
         )}
+        {!isCredit && draft.type !== 'loan' && draft.type !== 'cash' && (
+          <Input
+            label="¿Te paga rendimiento? (% anual)"
+            type="number"
+            min={0}
+            max={100}
+            step="0.1"
+            placeholder="0"
+            value={draft.yieldRate ? Math.round(draft.yieldRate * 1000) / 10 : ''}
+            onChange={(e) => {
+              const v = Number(e.target.value);
+              set('yieldRate', v > 0 ? Math.min(v, 100) / 100 : undefined);
+            }}
+            hint="Cajitas, Mercado Pago, cuentas que pagan intereses o CETES. Así te digo cuánto gana tu dinero al mes."
+          />
+        )}
         <Input
           label="Otros nombres (para el parser)"
           value={draft.aliases.join(', ')}

@@ -50,7 +50,7 @@ export function occurrencesBetween(r: Recurring, from: ISODate, to: ISODate, max
 
 export interface UpcomingItem {
   id: string;
-  type: 'recurring' | 'card' | 'installment' | 'tanda' | 'loan' | 'goal' | 'payday' | 'trip';
+  type: 'recurring' | 'card' | 'installment' | 'tanda' | 'loan' | 'goal' | 'payday' | 'trip' | 'financing';
   title: string;
   emoji: string;
   date: ISODate;

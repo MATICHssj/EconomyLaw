@@ -42,6 +42,7 @@ export const FEATURES = {
   health: { level: 'organized', label: 'Salud financiera', pro: false },
   trips: { level: 'basic', label: 'Viajes', pro: false },
   payments: { level: 'basic', label: 'Pagos pendientes', pro: false },
+  financing: { level: 'basic', label: 'Compras a plazos', pro: false },
 } as const satisfies Record<string, { level: Level; label: string; pro: boolean }>;
 
 export type FeatureId = keyof typeof FEATURES;

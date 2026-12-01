@@ -28,6 +28,7 @@ import {
   Tip,
 } from '@/components/ui';
 import { AccountForm } from './AccountForm';
+import { MoneyAtWorkCard } from './MoneyAtWorkCard';
 
 export default function CardsPage() {
   const f = useFinance();
@@ -52,6 +53,7 @@ export default function CardsPage() {
           </Button>
         }
       />
+      <MoneyAtWorkCard />
       {cards.length === 0 ? (
         <EmptyState
           emoji="💳"

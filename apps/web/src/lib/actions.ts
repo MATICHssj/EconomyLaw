@@ -85,7 +85,7 @@ export function currentSpace(): Space {
   return s.household && s.spaceFilter === 'household' ? 'household' : 'personal';
 }
 
-function find<K extends CollectionName>(
+export function find<K extends CollectionName>(
   col: K,
   id: string | null | undefined,
 ): (CollectionMap[K] & { space: Space }) | undefined {
@@ -93,7 +93,7 @@ function find<K extends CollectionName>(
   return getDocs(col).find((d) => d.id === id);
 }
 
-function clean<T extends object>(doc: T): Omit<T, 'space'> {
+export function clean<T extends object>(doc: T): Omit<T, 'space'> {
   const { space: _s, ...rest } = doc as T & { space?: Space };
   return rest;
 }

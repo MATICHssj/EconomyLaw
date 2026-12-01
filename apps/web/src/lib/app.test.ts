@@ -4,6 +4,8 @@ import {
   availableMoney,
   computeBalances,
   creditOwed,
+  FinancingPlanSchema,
+  financingStatus,
   newId,
   parseBackup,
   summarizePeriod,
@@ -22,6 +24,13 @@ import {
 } from '@/lib/actions';
 import { autoPromptDue } from '@/features/home/BalanceCheckSheet';
 import { deviceLabel } from '@/lib/device';
+import {
+  createCardInstallments,
+  createFinancing,
+  payFinancing,
+  prepayFinancing,
+  processDueFinancing,
+} from '@/lib/financing';
 import { getRescue, resetEverything } from '@/lib/reset';
 import { backupDue, markBackupDone, snoozeBackup } from '@/lib/exporter';
 import { getErrors, recordError, sanitize, clearErrors } from '@/lib/errorLog';
@@ -192,6 +201,72 @@ describe('ponte al corriente', () => {
     expect(autoPromptDue({ ...base, balanceCheckEvery: 'never' }, today)).toBe(false);
     localStorage.setItem('fina:balance-check-asked', today);
     expect(autoPromptDue({ ...base, balanceCheckedAt: undefined }, today)).toBe(false);
+  });
+});
+
+describe('compras a plazos', () => {
+  beforeEach(async () => {
+    await freshApp();
+  });
+  const debts = () => useData.getState().data.debts;
+
+  it('auto a crédito: enganche, "ya lo pagué" (capital + intereses), abono y domiciliado', async () => {
+    const cash = newAccount({ name: 'BBVA', type: 'debit', openingBalanceCents: 10_000_000 });
+    await saveDoc('accounts', cash);
+    await waitFor(() => useData.getState().data.accounts.length === 1);
+    const today = todayISO();
+    const plan = FinancingPlanSchema.parse({
+      item: 'car',
+      priceCents: 30_000_000,
+      downPaymentCents: 6_000_000,
+      financedCents: 24_000_000,
+      months: 48,
+      annualRate: 0.135,
+      ivaOnInterest: true,
+      firstPaymentDate: addDays(today, -40),
+      payFromAccountId: cash.id,
+    });
+    await createFinancing({ name: 'Mi auto', plan, recordDownPayment: true });
+    await waitFor(() => debts().length === 1 && txs().length === 1);
+    expect(txs()[0]).toMatchObject({ amountCents: 6_000_000, categoryId: 'car', description: 'Enganche: Mi auto' });
+
+    const id = debts()[0]!.id;
+    await payFinancing(id);
+    await waitFor(() => txs().length === 3);
+    const pay = txs().filter((t) => t.description.includes('(1/48)'));
+    expect(pay.map((t) => t.categoryId).sort()).toEqual(['car', 'debt_costs']);
+    expect(pay.reduce((sum, t) => sum + t.amountCents, 0)).toBe(financingStatus(plan, today).rows[0]!.paymentCents);
+    expect(debts()[0]!.plan!.paidCount).toBe(1);
+
+    const before = financingStatus(debts()[0]!.plan!, today).interestLeftCents;
+    await prepayFinancing(id, 2_000_000, cash.id);
+    await waitFor(() => debts()[0]!.plan!.extraPayments.length === 1);
+    expect(financingStatus(debts()[0]!.plan!, today).interestLeftCents).toBeLessThan(before);
+
+    // Domiciliado: el pago que ya venció se anota solo.
+    await saveDoc('debts', { ...debts()[0]!, plan: { ...debts()[0]!.plan!, autopay: true } } as never);
+    await waitFor(() => debts()[0]!.plan!.autopay);
+    const n = await processDueFinancing(today);
+    expect(n).toBe(1);
+    await waitFor(() => debts()[0]!.plan!.paidCount === 2);
+  });
+
+  it('compu a meses en la tarjeta: crea el plan de MSI y el enganche', async () => {
+    const card = newAccount({ name: 'Nu', type: 'credit' });
+    await saveDoc('accounts', card);
+    await waitFor(() => useData.getState().data.accounts.length === 1);
+    await createCardInstallments({
+      name: 'Laptop',
+      item: 'computer',
+      priceCents: 2_000_000,
+      downPaymentCents: 200_000,
+      months: 12,
+      annualRate: 0,
+      cardAccountId: card.id,
+      downFromAccountId: null,
+    });
+    await waitFor(() => useData.getState().data.installmentPlans.length === 1 && txs().length === 2);
+    expect(useData.getState().data.installmentPlans[0]).toMatchObject({ months: 12, totalCents: 1_800_000, accountId: card.id });
   });
 });
 

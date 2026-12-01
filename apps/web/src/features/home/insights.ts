@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import {
+  addDays,
   daysLeftInMonth,
   daysWithoutAntExpenses,
   formatMoney,
@@ -44,6 +45,27 @@ export function useInsights(f: ReturnType<typeof useFinance>): Insight[] {
         });
       }
     }
+
+    // Pagar con tarjeta y dejar el dinero ganando: solo si te alcanza para el pago.
+    const w = f.work;
+    if (w.status === 'move' && w.nextDue && w.nextDue.date <= addDays(f.today, 7))
+      out.push({
+        id: 'work-move',
+        tone: 'warn',
+        emoji: 'i:transfer',
+        title: `Pasa ${formatMoney(w.moveCents)} de tu ahorro para tu tarjeta`,
+        text: `Tu pago es de ${formatMoney(w.nextDue.amountCents)} y en tus cuentas para gastar tienes ${formatMoney(Math.max(0, w.liquidCents))}. Muévelo antes del día de pago para no generar intereses.`,
+        to: '/tarjetas',
+      });
+    if (w.status === 'short')
+      out.push({
+        id: 'work-short',
+        tone: 'bad',
+        emoji: 'i:alert',
+        title: 'Debes más en tarjetas de lo que tienes',
+        text: `Debes ${formatMoney(w.cardOwedCents)} y entre tus cuentas y ahorro tienes ${formatMoney(Math.max(0, w.liquidCents + w.savedCents))}. Evita compras nuevas a crédito y paga primero la de tasa más alta.`,
+        to: '/tarjetas',
+      });
 
     if (isFeatureVisible(level, 'budgets')) {
       for (const l of f.budgetLines) {

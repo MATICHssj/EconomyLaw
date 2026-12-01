@@ -33,6 +33,12 @@ const SECTIONS: Array<{ title: string; tiles: Tile[] }> = [
       { to: '/viajes', emoji: 'i:luggage', label: 'Viajes', feature: 'trips' },
       { to: '/cuentas', emoji: '🏦', label: 'Cuentas', feature: 'accounts' },
       { to: '/tarjetas', emoji: '💳', label: 'Tarjetas y MSI', feature: 'creditCards' },
+      {
+        to: '/plazos',
+        emoji: 'i:car',
+        label: 'Compras a plazos (auto, casa…)',
+        feature: 'financing',
+      },
       { to: '/presupuesto', emoji: '🐷', label: 'Presupuesto', feature: 'budgets' },
       {
         to: '/recurrentes',
@@ -138,8 +144,8 @@ export default function MorePage() {
         <span className="min-w-0 flex-1">
           <span className="block font-semibold text-ink">Aprende a usar Fina</span>
           <span className="block truncate text-sm text-muted">
-            {next ? `Sigue: ${next.title}` : '¡Terminaste tu ruta! Mira más lecciones'} ·{' '}
-            {pathDone}/{path.lessons.length}
+            {next ? `Sigue: ${next.title}` : '¡Terminaste tu ruta! Mira más lecciones'} · {pathDone}
+            /{path.lessons.length}
           </span>
         </span>
       </Link>

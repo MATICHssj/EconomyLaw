@@ -2,13 +2,16 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { formatMoney, msiVsCash, todayISO } from '@fina/core';
 import { Card, Input, MoneyInput, PageHeader, Select, Stat, Tip } from '@/components/ui';
+import { useData } from '@/stores/data';
 
 /** ¿Me conviene a meses sin intereses o de contado? */
 export default function MsiPage() {
   const [price, setPrice] = useState(1200000);
   const [months, setMonths] = useState(12);
   const [discount, setDiscount] = useState(0);
-  const [rate, setRate] = useState(7);
+  // Lo que gana tu dinero mientras tanto: tu cuenta con mejor rendimiento (o 7 % de referencia).
+  const best = useData((s) => Math.max(0, ...s.data.accounts.map((a) => a.yieldRate ?? 0)));
+  const [rate, setRate] = useState(() => (best > 0 ? Math.round(best * 1000) / 10 : 7));
   const r = msiVsCash({
     priceCents: price,
     months,
