@@ -27,3 +27,4 @@ export * from './duplicates';
 export * from './tools';
 export * from './personas';
 export * from './financing';
+export * from './income';

@@ -1,7 +1,7 @@
 import { EmojiIcon } from '@/components/icons';
 import { Link } from 'react-router';
 import { CheckCircle2, Circle } from 'lucide-react';
-import { PERSONA_INFO } from '@fina/core';
+import { PERSONA_INFO, lessonsFor, profilePersonas } from '@fina/core';
 import { useData } from '@/stores/data';
 import { useUI } from '@/stores/ui';
 import { Card, CardTitle, PageHeader, ProgressBar, Segmented, cx } from '@/components/ui';
@@ -16,12 +16,12 @@ export default function AcademyPage() {
   const { missions, done: missionsDone, progress } = useMissions();
   const openCapture = useUI((s) => s.openCapture);
   const level = useData((s) => s.profile?.level ?? 'basic');
-  const persona = useData((s) => s.profile?.persona);
-  const forYou = persona
-    ? PERSONA_INFO[persona].lessons
-        .map((id) => LESSONS.find((l) => l.id === id))
-        .filter((l): l is (typeof LESSONS)[number] => !!l)
-    : [];
+  const profile = useData((s) => s.profile);
+  const personas = profilePersonas(profile);
+  const manyIncomes = personas.length > 1 || (profile?.incomeSources?.length ?? 0) > 1;
+  const forYou = [...(manyIncomes ? ['varios-ingresos'] : []), ...lessonsFor(personas)]
+    .map((id) => LESSONS.find((l) => l.id === id))
+    .filter((l): l is (typeof LESSONS)[number] => !!l);
   const lessons = LESSONS.filter((l) => track === 'all' || l.track === track);
   const [path, setPath] = useState<LearnPath>(() => savedPath(level));
   const pathLessons = PATHS[path].lessons
@@ -39,9 +39,15 @@ export default function AcademyPage() {
         title="Aprende"
         subtitle="Aprende a usar Fina paso a paso y a que tu dinero rinda más."
       />
-      {persona ? (
+      {personas.length ? (
         <Card>
-          <CardTitle>Para ti: {PERSONA_INFO[persona].label.toLowerCase()}</CardTitle>
+          <CardTitle>
+            Para ti:{' '}
+            {personas
+              .map((p) => PERSONA_INFO[p].label.toLowerCase())
+              .join(', ')
+              .replace(/, ([^,]*)$/, ' y $1')}
+          </CardTitle>
           <ul className="mt-2 space-y-1">
             {forYou.map((l) => (
               <li key={l.id}>

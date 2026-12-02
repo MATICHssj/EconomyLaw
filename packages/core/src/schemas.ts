@@ -57,6 +57,45 @@ export type AccountType = (typeof ACCOUNT_TYPES)[number];
 export const BALANCE_CHECK_OPTIONS = ['daily', 'weekly', 'biweekly', 'monthly', 'never'] as const;
 export type BalanceCheckEvery = (typeof BALANCE_CHECK_OPTIONS)[number];
 
+/** De dónde te llega dinero: sueldo, comisiones, negocio, lo que te dan… */
+export const INCOME_KINDS = [
+  'salary',
+  'commission',
+  'business',
+  'freelance',
+  'allowance',
+  'scholarship',
+  'pension',
+  'rent',
+  'other',
+] as const;
+export type IncomeKind = (typeof INCOME_KINDS)[number];
+
+export const IncomeSourceSchema = z.object({
+  id: z.string(),
+  name: z.string().min(1).max(40),
+  kind: z.enum(INCOME_KINDS),
+  /** Cada cuándo cae. "irregular" = cuando se puede (ventas, comisiones, trabajos). */
+  schedule: z
+    .object({
+      type: z.enum(['weekly', 'biweekly', 'monthly', 'irregular']),
+      days: z.array(z.number().int()).max(4),
+    })
+    .default({ type: 'irregular', days: [] }),
+  /** Lo que cae cada vez; si es irregular, lo de un mes normal. */
+  amountCents: positiveCents.default(0),
+  /** El monto cambia (comisiones, ventas, propinas, trabajos). */
+  variable: z.boolean().default(false),
+  /** En un mes flojo, lo mínimo que te cae (para planear con lo seguro). */
+  minMonthlyCents: positiveCents.optional(),
+  /** Cuenta donde normalmente cae. */
+  accountId: z.string().nullable().default(null),
+  /** Etiqueta para separar los gastos de este negocio (p. ej. "tortas" → #tortas). */
+  tag: z.string().max(30).optional(),
+  active: z.boolean().default(true),
+});
+export type IncomeSource = z.infer<typeof IncomeSourceSchema>;
+
 export const ProfileSchema = z.object({
   name: z.string().max(80).default(''),
   email: z.string().optional(),
@@ -73,6 +112,10 @@ export const ProfileSchema = z.object({
   monthlyIncomeCents: positiveCents.optional(),
   /** Tipo de persona: estudiante, trabajo con sueldo, por su cuenta… */
   persona: z.enum(PERSONAS).optional(),
+  /** Puedes ser varias cosas a la vez: estudiante y trabajador, sueldo y negocio… */
+  personas: z.array(z.enum(PERSONAS)).max(6).default([]),
+  /** Tus fuentes de ingreso (varios sueldos, negocios, comisiones…). */
+  incomeSources: z.array(IncomeSourceSchema).max(15).default([]),
   onboarded: z.boolean().default(false),
   householdId: z.string().nullable().optional(),
   createdAt: z.string(),
@@ -185,6 +228,8 @@ export const TransactionSchema = z.object({
   person: z.string().optional(),
   splitId: z.string().optional(),
   installmentPlanId: z.string().optional(),
+  /** De qué fuente de ingreso vino (sueldo, negocio, comisiones…). */
+  incomeSourceId: z.string().optional(),
   recurringId: z.string().optional(),
   loanId: z.string().optional(),
   goalId: z.string().optional(),

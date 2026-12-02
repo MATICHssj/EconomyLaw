@@ -2,7 +2,14 @@ import {
   ACCOUNT_TYPE_ICONS,
   INSTITUTION_MAP,
   addMonths,
+  INCOME_KIND_INFO,
+  incomeCategoryIds,
+  mainSchedule,
+  matchIncomeSource,
+  missingExtraCategories,
   missingPersonaCategories,
+  monthlyEstimate,
+  type IncomeSource,
   type Persona,
   adjustmentDelta,
   advanceRecurring,
@@ -157,14 +164,13 @@ export function ensureAccountChanges(): { accountId: string; changes: Change[] }
 
 // ——————————————————— Tipo de persona ———————————————————
 
-/** Cambia tu tipo de persona y agrega las categorías que le tocan (beca, útiles…). */
-export async function setPersona(persona: Persona): Promise<void> {
+async function ensureCategories(ids: string[], personas: Persona[] = []) {
   const s = useData.getState();
-  await s.updateProfile({ persona });
-  const extra = missingPersonaCategories(
-    persona,
-    s.data.categories.map((c) => c.id),
-  );
+  const have = s.data.categories.map((c) => c.id);
+  const extra = [
+    ...missingPersonaCategories(personas, have),
+    ...missingExtraCategories(ids, have),
+  ].filter((c, i, all) => all.findIndex((x) => x.id === c.id) === i);
   if (extra.length)
     await applyChanges(
       extra.map((doc) => ({
@@ -174,6 +180,27 @@ export async function setPersona(persona: Persona): Promise<void> {
         after: doc,
       })),
     );
+}
+
+/** Tus tipos de persona (puedes ser varios) y las categorías que les tocan (beca, útiles…). */
+export async function setPersonas(personas: Persona[]): Promise<void> {
+  await useData.getState().updateProfile({ personas, persona: personas[0] });
+  await ensureCategories([], personas);
+}
+
+/** Guarda tus fuentes de ingreso; tu "día de pago" y tu ingreso al mes salen de ellas. */
+export async function saveIncomeSources(sources: IncomeSource[]): Promise<void> {
+  const clean = sources.map((x) => ({
+    ...x,
+    name: x.name.trim() || INCOME_KIND_INFO[x.kind].label,
+  }));
+  const monthly = clean.reduce((sum, x) => sum + monthlyEstimate(x), 0);
+  await useData.getState().updateProfile({
+    incomeSources: clean,
+    payday: mainSchedule(clean) ?? useData.getState().profile?.payday,
+    monthlyIncomeCents: monthly || useData.getState().profile?.monthlyIncomeCents,
+  });
+  await ensureCategories(incomeCategoryIds(clean));
 }
 
 // ——————————————————— Ponte al corriente ———————————————————
@@ -384,6 +411,11 @@ export function entryToChanges(
     paidBy: space === 'household' && opts.paidBy && opts.paidBy !== uid ? opts.paidBy : undefined,
     sharedFor: space === 'household' ? opts.sharedFor : undefined,
   };
+  // ¿De cuál de tus ingresos vino? (dos sueldos, negocio, comisiones…)
+  if (tx.kind === 'income') {
+    const sources = s.profile?.incomeSources ?? [];
+    if (sources.length) tx.incomeSourceId = matchIncomeSource(sources, tx);
+  }
 
   switch (entry.kind) {
     case 'debt_payment': {

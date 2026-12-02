@@ -307,10 +307,12 @@ export const CATEGORY_FALLBACK: Record<string, string> = {
   pension: 'other_income',
   school_supplies: 'education',
   school_food: 'food',
+  commissions: 'salary',
+  rent_income: 'other_income',
 };
 
 /** Categorías de ingreso (el resto son de gasto). */
-export const INCOME_CATEGORIES = new Set(['salary', 'bonus', 'freelance', 'sales', 'returns', 'refunds', 'gifts_received', 'tanda_payout', 'other_income', 'allowance', 'scholarship', 'pension']);
+export const INCOME_CATEGORIES = new Set(['salary', 'bonus', 'freelance', 'sales', 'returns', 'refunds', 'gifts_received', 'tanda_payout', 'other_income', 'allowance', 'scholarship', 'pension', 'commissions', 'rent_income']);
 
 /** Emojis que también indican categoría. */
 export const EMOJI_CATEGORIES: Record<string, string> = {

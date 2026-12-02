@@ -11,6 +11,7 @@ import {
   topEntries,
   tripStatus,
   tripSummary,
+  untilNextIncome,
   untilNextMoney,
 } from '@fina/core';
 import { useCategoryMap, useFinance } from '@/lib/finance';
@@ -128,7 +129,9 @@ export function HomePage() {
             <div className="min-w-0 flex-1">
               <p className="text-sm text-muted">
                 Puedes gastar al día{' '}
-                {untilNextMoney(profile?.persona, f.nextPayday, profile?.payday)}
+                {f.nextIncome
+                  ? untilNextIncome(f.nextIncome, f.incomeSourcesCount > 1)
+                  : untilNextMoney(profile?.persona, f.nextPayday, profile?.payday)}
               </p>
               <p className="text-2xl font-bold text-ink">
                 <Money cents={f.safe.perDayCents} />
@@ -142,6 +145,27 @@ export function HomePage() {
             </div>
           </Card>
         )}
+
+      {!f.nextPayday && f.incomeBaseCents > 0 && (
+        <Link to="/ingresos" className="block">
+          <Card className="flex items-center gap-4">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+              <CalendarDays className="h-6 w-6" strokeWidth={1.75} aria-hidden />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm text-muted">Tu ingreso varía: vive con tu base</p>
+              <p className="text-2xl font-bold text-ink">
+                <Money cents={Math.round(f.incomeBaseCents / 30)} />
+                <span className="text-base font-medium text-muted"> /día</span>
+              </p>
+              <p className="text-xs text-muted">
+                Con lo de un mes flojo (<Money cents={f.incomeBaseCents} />
+                ). Lo que caiga de más, apártalo.
+              </p>
+            </div>
+          </Card>
+        </Link>
+      )}
 
       {insights.length > 0 && (
         <div className="space-y-2">
@@ -205,57 +229,6 @@ export function HomePage() {
       <DuplicatesCard />
       <BackupReminder />
       <TripHomeCard />
-
-      {(f.overdue.length > 0 || (organized && f.upcoming.length > 0)) && (
-        <Card>
-          <CardTitle
-            action={
-              <Link to="/pagos" className="text-sm font-semibold text-accent-600">
-                Ver todos
-              </Link>
-            }
-          >
-            Próximos pagos
-          </CardTitle>
-          {f.overdue.length > 0 && (
-            <Link
-              to="/pagos"
-              className="mb-2 block rounded-xl bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700 dark:bg-rose-950/40 dark:text-rose-300"
-            >
-              Tienes {f.overdue.length} {f.overdue.length === 1 ? 'pago vencido' : 'pagos vencidos'}
-              :{' '}
-              {f.overdue
-                .map((o) => o.title)
-                .slice(0, 2)
-                .join(', ')}
-            </Link>
-          )}
-          <ul className="space-y-1">
-            {f.upcoming.slice(0, 5).map((u) => (
-              <li key={u.id} className="flex items-center gap-3 rounded-xl px-1 py-1.5">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-ink/70">
-                  <EmojiIcon emoji={u.emoji} className="h-[1.1rem] w-[1.1rem]" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium text-ink">{u.title}</p>
-                  <p className="text-sm text-muted">
-                    {u.daysUntil === 0
-                      ? 'Hoy'
-                      : u.daysUntil === 1
-                        ? 'Mañana'
-                        : `En ${u.daysUntil} días · ${formatLongDate(u.date)}`}
-                  </p>
-                </div>
-                <Money
-                  cents={u.amountCents}
-                  kind={u.direction === 'in' ? 'income' : 'neutral'}
-                  className="font-semibold"
-                />
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
 
       {top.length > 0 && (
         <Card>

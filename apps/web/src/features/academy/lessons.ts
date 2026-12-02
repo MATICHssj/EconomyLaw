@@ -618,11 +618,48 @@ const CREDIT_LESSONS: Lesson[] = [
   },
 ];
 
+/** Varios ingresos y pagar a tiempo. */
+const INCOME_LESSONS: Lesson[] = [
+  {
+    id: 'varios-ingresos',
+    emoji: 'i:coins',
+    title: 'Varios ingresos sin enredos',
+    minutes: 2,
+    track: 'money',
+    level: 'basic',
+    body: [
+      'Si te cae dinero de varios lados (dos trabajos, sueldo y negocio, beca y trabajo, comisiones…), regístralos en **Más → Tus ingresos**: te digo cuál cae primero y cuánto te entra en un mes normal y en uno flojo.',
+      'Al anotar, di de dónde vino: **“+4500 quincena oxxo”**, **“+3200 comisiones”**, **“vendí 900”**. Así cada peso queda en su lugar.',
+      'Si algo varía (comisiones, ventas, propinas), **planea con el mes flojo** y lo que caiga de más apártalo: es tu colchón para los meses malos.',
+      'Con negocio, separa sus gastos con una etiqueta (**#tortas**): verás ventas, gastos y la **ganancia real** de cada uno.',
+      'Tip: dale un trabajo a cada ingreso. Por ejemplo, el sueldo para lo fijo (renta, servicios) y lo variable para ahorro y metas.',
+    ],
+    tryIt: { label: 'Ver mis ingresos', to: '/ingresos' },
+  },
+  {
+    id: 'pagar-a-tiempo',
+    emoji: 'i:calendarClock',
+    title: 'Pagar justo a tiempo (sin pasarte)',
+    minutes: 2,
+    track: 'money',
+    level: 'basic',
+    body: [
+      'Si ya tienes el dinero, **no hace falta pagar antes**: pagar el total el último día sin intereses te deja usarlo (y que gane) unos días más. Pero **ni un día después**: un atraso cuesta intereses, comisión y afecta tu historial.',
+      'En Inicio verás cuánto de tu dinero **ya tiene dueño** (lo que debes pagar antes de tu próximo ingreso) y cuánto queda **libre** de verdad.',
+      'En **Pagos** te digo el mejor día para pagar cada tarjeta y cuánto te costaría pagar solo el mínimo.',
+      '“Estirar” el pago pagando el mínimo no es aprovechar la tarjeta: es pedir prestado al 60 % o más al año.',
+      'Si se te olvida, activa los avisos en Ajustes → Notificaciones o domicilia el pago para no generar intereses.',
+    ],
+    tryIt: { label: 'Ver mis pagos', to: '/pagos' },
+  },
+];
+
 export const LESSONS: Lesson[] = [
   ...GUIDES,
   ...BASE_LESSONS,
   ...PERSONA_LESSONS,
   ...CREDIT_LESSONS,
+  ...INCOME_LESSONS,
 ];
 
 export function completedLessons(): Set<string> {

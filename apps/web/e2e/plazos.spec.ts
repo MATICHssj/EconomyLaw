@@ -7,7 +7,7 @@ test('compra a plazos: simular un auto, guardarlo y marcar un pago', async ({ pa
   await page.getByRole('button', { name: 'Comenzar' }).click();
   await page.getByLabel('Tu nombre').fill('Leo');
   await page.getByRole('button', { name: 'Continuar' }).click();
-  await page.getByRole('radio', { name: /Trabajo con sueldo/ }).click();
+  await page.getByRole('checkbox', { name: /Trabajo con sueldo/ }).click();
   for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByRole('button', { name: '¡Empezar!' }).click();
   await expect(page.getByText(/Buen[oa]s/)).toBeVisible();

@@ -3,6 +3,8 @@ import {
   financingOwed,
   financingUpcoming,
   moneyAtWork,
+  monthlyEstimate,
+  nextIncome,
   addDays,
   addMonthsKey,
   antExpenses,
@@ -200,11 +202,19 @@ export function useFinance() {
     const expiringCards = cardExpiryAlerts(accounts, today);
 
     const payday = profile?.payday ?? { type: 'biweekly' as const, days: [15, 30] };
-    const np = nextPayday(addDays(today, 1), payday);
+    // Con varias fuentes (dos sueldos, beca y negocio…) el próximo dinero es el que cae primero.
+    const sources = (profile?.incomeSources ?? []).filter((x) => x.active);
+    const next = sources.length ? nextIncome(sources, today) : null;
+    const np = sources.length ? (next?.date ?? null) : nextPayday(addDays(today, 1), payday);
+    const incomeBaseCents = sources.reduce((sum, x) => sum + monthlyEstimate(x, true), 0);
     // Los MSI se pagan dentro del pago de la tarjeta: no los contamos dos veces.
-    const committed = upcoming
-      .filter((u) => u.direction === 'out' && u.type !== 'installment' && (!np || u.date < np))
-      .reduce((s, u) => s + u.amountCents, 0);
+    // Lo vencido también ya tiene dueño (hay que pagarlo cuanto antes).
+    const committed = [
+      ...overdue.filter((u) => u.direction === 'out'),
+      ...upcoming.filter(
+        (u) => u.direction === 'out' && u.type !== 'installment' && (!np || u.date < np),
+      ),
+    ].reduce((s, u) => s + u.amountCents, 0);
     const safe = safeToSpendPerDay({
       today,
       availableCents: available,
@@ -239,6 +249,9 @@ export function useFinance() {
       overdue,
       expiringCards,
       nextPayday: np,
+      nextIncome: next,
+      incomeBaseCents,
+      incomeSourcesCount: sources.length,
       committed,
       safe,
       ant,

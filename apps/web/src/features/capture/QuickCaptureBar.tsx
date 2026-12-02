@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { CornerDownLeft, Mic, PenLine } from 'lucide-react';
+import { ClipboardList, CornerDownLeft, Mic, PenLine } from 'lucide-react';
 import { useSpeech } from '@/lib/speech';
 import { useData } from '@/stores/data';
+import { useUI } from '@/stores/ui';
 import { cx } from '@/components/ui';
 import { EntryPreview } from './EntryPreview';
 import { useCapture, useExamples } from './useCapture';
@@ -46,6 +47,18 @@ export function QuickCaptureBar({ autoFocus }: { autoFocus?: boolean }) {
           autoComplete="off"
           className="min-w-0 flex-1 bg-transparent py-3.5 text-[1.05rem] text-ink outline-none placeholder:text-muted/60 focus-visible:outline-none"
         />
+        {!text && (
+          <button
+            type="button"
+            aria-label="Anotar con formulario"
+            title="Anotar con formulario (sin escribir)"
+            onClick={() => useUI.getState().openCapture('', null, 'form')}
+            className="flex shrink-0 items-center gap-1 rounded-xl px-2 py-2 text-sm font-medium text-accent-700 hover:bg-surface-2 dark:text-accent-300"
+          >
+            <ClipboardList className="h-5 w-5" aria-hidden />
+            <span>Formulario</span>
+          </button>
+        )}
         {speech.supported && !text && (
           <button
             type="button"

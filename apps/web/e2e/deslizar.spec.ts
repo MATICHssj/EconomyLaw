@@ -20,7 +20,7 @@ test('deslizar a los lados cambia de sección (sin chocar con las filas)', async
   await page.getByRole('button', { name: 'Comenzar' }).click();
   await page.getByLabel('Tu nombre').fill('Prueba');
   await page.getByRole('button', { name: 'Continuar' }).click();
-  await page.getByRole('radio', { name: /Trabajo con sueldo/ }).click();
+  await page.getByRole('checkbox', { name: /Trabajo con sueldo/ }).click();
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByRole('radio', { name: /Básico/ }).click();
   for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Continuar' }).click();

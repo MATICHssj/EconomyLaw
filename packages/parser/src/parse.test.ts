@@ -226,3 +226,20 @@ describe('estudiantes, hogar y pensionados', () => {
     expect(p('beca 1900', basic).categoryId).toBe('other_income');
   });
 });
+
+describe('varios ingresos', () => {
+  const mine = ['commissions', 'rent_income'];
+  const p = (text: string, categoryIds?: string[]) => {
+    const r = parse(text, { today: '2026-12-02', categoryIds });
+    if (!r.ok) throw new Error(r.message);
+    return r.entry;
+  };
+  it('comisiones y rentas como ingreso; como gasto siguen siendo comisión del banco y renta', () => {
+    expect(p('+3200 comisiones', mine)).toMatchObject({ kind: 'income', categoryId: 'commissions' });
+    expect(p('me pagaron las comisiones 4100', mine)).toMatchObject({ kind: 'income', categoryId: 'commissions' });
+    expect(p('+5000 renta del cuarto', mine)).toMatchObject({ kind: 'income', categoryId: 'rent_income' });
+    expect(p('+3200 comisiones', ['salary'])).toMatchObject({ categoryId: 'salary' });
+    expect(p('comisión 35')).toMatchObject({ kind: 'expense', categoryId: 'debt_costs' });
+    expect(p('renta 6000')).toMatchObject({ kind: 'expense', categoryId: 'housing' });
+  });
+});

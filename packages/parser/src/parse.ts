@@ -657,6 +657,11 @@ export function parse(text: string, ctx: ParseContext = {}): ParseResult {
     catConfidence = 0.6;
   }
   if (tags.includes('negocio') && kind === 'expense' && categorySource !== 'rule' && !categoryId) categoryId = 'business';
+  // Ingresos que comparten palabras con gastos: "+3200 comisiones", "+5000 renta del cuarto".
+  if (kind === 'income' && categorySource !== 'rule') {
+    if (has(/ comision(es)? /)) categoryId = 'commissions';
+    else if (has(/ (renta|rentas|inquilino|inquilina) /)) categoryId = 'rent_income';
+  }
   const givenMoney = kind === 'income' && categoryId === 'allowance';
   if (categoryId && ctx.categoryIds && CATEGORY_FALLBACK[categoryId] && !ctx.categoryIds.includes(categoryId))
     categoryId = CATEGORY_FALLBACK[categoryId];

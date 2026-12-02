@@ -4,7 +4,7 @@ async function onboarding(page: Page, name: string) {
   await page.getByRole('button', { name: 'Comenzar' }).click();
   await page.getByLabel('Tu nombre').fill(name);
   await page.getByRole('button', { name: 'Continuar' }).click();
-  await page.getByRole('radio', { name: /Trabajo con sueldo/ }).click();
+  await page.getByRole('checkbox', { name: /Trabajo con sueldo/ }).click();
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByRole('radio', { name: /Básico/ }).click();
   for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Continuar' }).click();

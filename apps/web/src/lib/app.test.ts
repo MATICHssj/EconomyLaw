@@ -6,6 +6,7 @@ import {
   creditOwed,
   FinancingPlanSchema,
   financingStatus,
+  newIncomeSource,
   newId,
   parseBackup,
   summarizePeriod,
@@ -20,6 +21,7 @@ import {
   newAccount,
   resolveDuplicate,
   saveBalanceCheck,
+  saveIncomeSources,
   saveDoc,
 } from '@/lib/actions';
 import { autoPromptDue } from '@/features/home/BalanceCheckSheet';
@@ -201,6 +203,29 @@ describe('ponte al corriente', () => {
     expect(autoPromptDue({ ...base, balanceCheckEvery: 'never' }, today)).toBe(false);
     localStorage.setItem('fina:balance-check-asked', today);
     expect(autoPromptDue({ ...base, balanceCheckedAt: undefined }, today)).toBe(false);
+  });
+});
+
+describe('varios ingresos', () => {
+  beforeEach(async () => {
+    await freshApp();
+  });
+
+  it('dos sueldos y un negocio: cada depósito se asigna a su fuente', async () => {
+    const oxxo = newIncomeSource('salary', { name: 'Sueldo Oxxo', amountCents: 450_000 });
+    const cine = newIncomeSource('salary', { name: 'Sueldo Cinépolis', amountCents: 300_000 });
+    const tortas = newIncomeSource('business', { name: 'Tortas', tag: 'tortas', amountCents: 600_000 });
+    await saveIncomeSources([oxxo, cine, tortas]);
+    await waitFor(() => useData.getState().profile?.incomeSources?.length === 3);
+    expect(useData.getState().profile).toMatchObject({
+      payday: { type: 'biweekly' },
+      monthlyIncomeCents: 2_100_000,
+    });
+    await commitEntries(entries('+3000 quincena cinepolis'));
+    await commitEntries(entries('vendí 900'));
+    await waitFor(() => txs().length === 2);
+    expect(txs().find((t) => t.amountCents === 300_000)?.incomeSourceId).toBe(cine.id);
+    expect(txs().find((t) => t.amountCents === 90_000)?.incomeSourceId).toBe(tortas.id);
   });
 });
 

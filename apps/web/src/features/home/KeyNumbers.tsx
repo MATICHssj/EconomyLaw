@@ -11,6 +11,7 @@ import {
   percent,
 } from '@fina/core';
 import { useFinance } from '@/lib/finance';
+import { DueSoonStrip } from '@/features/payments/DueSoon';
 import { useData, useDocs } from '@/stores/data';
 import { useUI } from '@/stores/ui';
 import { Money, ProgressBar, cx } from '@/components/ui';
@@ -87,7 +88,7 @@ export function KeyNumbers() {
       cents: income,
       hint: `en ${monthName}`,
       icon: ArrowDownLeft,
-      to: `/movimientos?tipo=income&from=${from}&to=${to}`,
+      to: f.incomeSourcesCount ? '/ingresos' : `/movimientos?tipo=income&from=${from}&to=${to}`,
       tone: 'income',
     },
     {
@@ -136,6 +137,23 @@ export function KeyNumbers() {
                 </>
               )}
             </p>
+            {f.committed > 0 && f.available > 0 && (
+              <p className="mt-1 text-xs text-muted">
+                Ya tiene dueño:{' '}
+                <Money
+                  cents={Math.min(f.committed, f.available)}
+                  className="font-semibold text-ink"
+                />{' '}
+                para pagos{f.nextPayday ? ' antes de tu próximo ingreso' : ''} · libre{' '}
+                <Money
+                  cents={Math.max(0, f.available - f.committed)}
+                  className={cx(
+                    'font-semibold',
+                    f.available >= f.committed ? 'text-income' : 'text-rose-600',
+                  )}
+                />
+              </p>
+            )}
           </Link>
         ) : (
           <div className="min-w-0 flex-1">
@@ -236,6 +254,8 @@ export function KeyNumbers() {
           </Link>
         ))}
       </div>
+
+      <DueSoonStrip />
 
       {(income > 0 || (organized && f.budgetTotal > 0)) && (
         <div className="space-y-3 border-t border-line px-4 py-3">

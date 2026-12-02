@@ -17,18 +17,18 @@ import {
   LEVEL_INFO,
   PERSONAS,
   PERSONA_INFO,
+  profilePersonas,
   formatLongDate,
   type AccentName,
   type BalanceCheckEvery,
   type Level,
-  type Profile,
 } from '@fina/core';
 import { config, hasCloud } from '@/config';
 import {
   clearDemoData,
   hasDemoData,
   loadDemoData,
-  setPersona,
+  setPersonas,
   uploadLocalData,
 } from '@/lib/actions';
 import { exportAllJson, exportTransactionsCsv, exportTransactionsXlsx } from '@/lib/exporter';
@@ -51,7 +51,6 @@ import {
   CardTitle,
   Chip,
   Input,
-  MoneyInput,
   PageHeader,
   Segmented,
   Select,
@@ -141,54 +140,43 @@ export default function SettingsPage() {
           onChange={(e) => void updateProfile({ name: e.target.value })}
         />
         <div>
-          <p className="mb-1.5 text-sm font-medium text-ink">¿Qué te describe mejor?</p>
-          <div className="flex flex-wrap gap-2">
-            {PERSONAS.map((p) => (
-              <Chip
-                key={p}
-                active={profile?.persona === p}
-                onClick={() =>
-                  void setPersona(p).then(() => toast('Listo, ajusté ejemplos y categorías.'))
-                }
-              >
-                {PERSONA_INFO[p].label}
-              </Chip>
-            ))}
-          </div>
-        </div>
-        <div>
           <p className="mb-1.5 text-sm font-medium text-ink">
-            {profile?.persona ? PERSONA_INFO[profile.persona].paydayQuestion : '¿Cuándo te pagan?'}
+            ¿Qué te describe? <span className="font-normal text-muted">(puedes elegir varios)</span>
           </p>
           <div className="flex flex-wrap gap-2">
-            {(
-              [
-                ['Quincena (15 y 30)', { type: 'biweekly', days: [15, 30] }],
-                ['Mensual', { type: 'monthly', days: [30] }],
-                ['Semanal (viernes)', { type: 'weekly', days: [5] }],
-                ['Variable', { type: 'irregular', days: [] }],
-              ] as Array<[string, Profile['payday']]>
-            ).map(([label, p]) => (
-              <Chip
-                key={label}
-                active={profile?.payday?.type === p.type}
-                onClick={() => void updateProfile({ payday: p })}
-              >
-                {label}
-              </Chip>
-            ))}
+            {PERSONAS.map((p) => {
+              const mine = profilePersonas(profile);
+              const on = mine.includes(p);
+              return (
+                <Chip
+                  key={p}
+                  active={on}
+                  onClick={() =>
+                    void setPersonas(on ? mine.filter((x) => x !== p) : [...mine, p]).then(() =>
+                      toast('Listo, ajusté ejemplos, categorías y lecciones.'),
+                    )
+                  }
+                >
+                  {PERSONA_INFO[p].label}
+                </Chip>
+              );
+            })}
           </div>
         </div>
-        <MoneyInput
-          label={
-            profile?.persona === 'student'
-              ? 'Lo que te dan al mes, más o menos'
-              : 'Ingreso mensual aproximado'
-          }
-          value={profile?.monthlyIncomeCents ?? 0}
-          onChange={(v) => void updateProfile({ monthlyIncomeCents: v || undefined })}
-          hint="Para 50/30/20, salud financiera y tope de deducciones."
-        />
+        <Link
+          to="/ingresos"
+          className="flex items-center justify-between gap-3 rounded-2xl border border-line p-3 hover:border-accent-300"
+        >
+          <span>
+            <span className="block text-sm font-medium text-ink">Tus ingresos</span>
+            <span className="block text-xs text-muted">
+              {profile?.incomeSources?.length
+                ? `${profile.incomeSources.length} ${profile.incomeSources.length === 1 ? 'fuente' : 'fuentes'}: ${profile.incomeSources.map((x) => x.name).join(', ')}`
+                : 'Sueldos, negocios, comisiones, lo que te dan… y cada cuándo te caen'}
+            </span>
+          </span>
+          <span className="text-sm font-semibold text-accent-700">Editar</span>
+        </Link>
       </Card>
 
       <Card id="nivel" className="space-y-3">

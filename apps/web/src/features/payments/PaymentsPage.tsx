@@ -36,6 +36,7 @@ import {
   cx,
 } from '@/components/ui';
 import { CategoryPicker } from '@/features/transactions/CategoryPicker';
+import { PayPlanCard } from './PayPlanCard';
 
 function when(u: UpcomingItem): string {
   if (u.daysUntil < 0) return `Venció hace ${-u.daysUntil} ${u.daysUntil === -1 ? 'día' : 'días'}`;
@@ -189,6 +190,8 @@ export default function PaymentsPage() {
           </Card>
         </div>
       )}
+
+      <PayPlanCard />
 
       {overdue.length > 0 && (
         <Card className="border-rose-200 dark:border-rose-900">

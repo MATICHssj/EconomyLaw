@@ -19,6 +19,8 @@ interface UIState {
   captureText: string;
   /** Viaje al que se guardará lo que se anote (al abrir la captura desde un viaje). */
   captureTripId: string | null;
+  /** Abrir directo en "Escribir" o en "Formulario" (si no, el último que usaste). */
+  captureMode: 'text' | 'form' | null;
   editingTxId: string | null;
   /** Hoja "Ponte al corriente" (cuánto tienes hoy en cada cuenta). */
   balanceCheckOpen: boolean;
@@ -26,7 +28,7 @@ interface UIState {
   locked: boolean;
   installEvent: BeforeInstallPromptEvent | null;
   swUpdate: (() => void) | null;
-  openCapture(text?: string, tripId?: string | null): void;
+  openCapture(text?: string, tripId?: string | null, mode?: 'text' | 'form' | null): void;
   closeCapture(): void;
   editTx(id: string | null): void;
   setBalanceCheck(open: boolean): void;
@@ -49,17 +51,18 @@ export const useUI = create<UIState>((set, get) => ({
   captureOpen: false,
   captureText: '',
   captureTripId: null,
+  captureMode: null,
   editingTxId: null,
   balanceCheckOpen: false,
   privacyPeek: false,
   locked: false,
   installEvent: null,
   swUpdate: null,
-  openCapture(text = '', tripId = null) {
-    set({ captureOpen: true, captureText: text, captureTripId: tripId });
+  openCapture(text = '', tripId = null, mode = null) {
+    set({ captureOpen: true, captureText: text, captureTripId: tripId, captureMode: mode });
   },
   closeCapture() {
-    set({ captureOpen: false, captureText: '', captureTripId: null });
+    set({ captureOpen: false, captureText: '', captureTripId: null, captureMode: null });
   },
   editTx(id) {
     set({ editingTxId: id });

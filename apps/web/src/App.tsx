@@ -52,6 +52,7 @@ const TripsPage = lazy(() => import('@/features/trips/TripsPage'));
 const TripDetailPage = lazy(() => import('@/features/trips/TripDetailPage'));
 const PaymentsPage = lazy(() => import('@/features/payments/PaymentsPage'));
 const FinancingPage = lazy(() => import('@/features/financing/FinancingPage'));
+const IncomePage = lazy(() => import('@/features/income/IncomePage'));
 const GasPage = lazy(() => import('@/features/tools/GasPage'));
 const SplitBillPage = lazy(() => import('@/features/tools/SplitBillPage'));
 const AguinaldoPage = lazy(() => import('@/features/tools/AguinaldoPage'));
@@ -109,6 +110,7 @@ const router = createHashRouter([
       { path: '/viajes/:id', element: <TripDetailPage /> },
       { path: '/pagos', element: <PaymentsPage /> },
       { path: '/plazos', element: <FinancingPage /> },
+      { path: '/ingresos', element: <IncomePage /> },
       { path: '/herramientas/gasolina', element: <GasPage /> },
       { path: '/herramientas/dividir', element: <SplitBillPage /> },
       { path: '/herramientas/aguinaldo', element: <AguinaldoPage /> },

@@ -1,11 +1,13 @@
 import {
   convertToMxn,
   findOpenLoan,
+  matchIncomeSource,
   newId,
   nextOccurrence,
   splitCents,
   tripForNewExpense,
   type Account,
+  type IncomeSource,
   type InstallmentPlan,
   type Loan,
   type Recurring,
@@ -22,6 +24,8 @@ export interface UserContext {
   loans: Loan[];
   /** Viajes: los gastos hechos durante uno se le asignan solos. */
   trips?: Trip[];
+  /** Tus ingresos (dos sueldos, negocio, comisiones…): a cuál pertenece cada depósito. */
+  incomeSources?: IncomeSource[];
 }
 
 export interface DocWrite {
@@ -71,6 +75,7 @@ export function entryToDocs(entry: ParsedEntry, ctx: UserContext, source: TxSour
     person: entry.person,
     attachments: [],
   };
+  if (tx.kind === 'income' && ctx.incomeSources?.length) tx.incomeSourceId = matchIncomeSource(ctx.incomeSources, tx);
 
   switch (entry.kind) {
     case 'debt_payment':

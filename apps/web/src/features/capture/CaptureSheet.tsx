@@ -53,6 +53,11 @@ export function CaptureSheet() {
   const speech = useSpeech((t) => setText(t));
   const txs = useData((s) => s.data.transactions);
 
+  const forcedMode = useUI((s) => s.captureMode);
+  useEffect(() => {
+    if (open && forcedMode) setModeState(forcedMode);
+  }, [open, forcedMode]);
+
   useEffect(() => {
     if (open) {
       setText(initial);

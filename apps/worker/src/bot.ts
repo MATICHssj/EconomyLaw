@@ -220,7 +220,7 @@ async function processText(deps: BotDeps, uid: string, to: string, text: string,
   const trips = entries.some((e) => e.kind === 'expense')
     ? await store.list<Trip>(`users/${uid}/trips`).catch(() => [] as Trip[])
     : [];
-  const ctx = { uid, accounts: u.accounts, loans: u.loans, trips };
+  const ctx = { uid, accounts: u.accounts, loans: u.loans, trips, incomeSources: u.profile?.incomeSources ?? [] };
   const created: Transaction[] = [];
   const ops: Array<{ set: { path: string; data: object } }> = [];
   for (const e of entries) {

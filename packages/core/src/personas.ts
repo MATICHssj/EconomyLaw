@@ -105,24 +105,37 @@ export const PERSONA_INFO: Record<Persona, PersonaInfo> = {
 
 type ExtraCategory = Omit<Category, 'archived' | 'system' | 'order'>;
 
+/** Categorías que no vienen de entrada y se agregan cuando te sirven. */
+export const EXTRA_CATEGORIES: Record<string, ExtraCategory> = {
+  allowance: { id: 'allowance', name: 'Dinero que me dan', emoji: '🤲', color: '#16a34a', type: 'income', group: 'income', parentId: null },
+  scholarship: { id: 'scholarship', name: 'Beca', emoji: '🎓', color: '#0d9488', type: 'income', group: 'income', parentId: null },
+  pension: { id: 'pension', name: 'Pensión', emoji: '👵', color: '#059669', type: 'income', group: 'income', parentId: null },
+  commissions: { id: 'commissions', name: 'Comisiones', emoji: '📈', color: '#0891b2', type: 'income', group: 'income', parentId: null },
+  rent_income: { id: 'rent_income', name: 'Rentas que cobro', emoji: '🏘️', color: '#0d9488', type: 'income', group: 'income', parentId: null },
+  school_supplies: { id: 'school_supplies', name: 'Útiles y copias', emoji: '✏️', color: '#7c3aed', type: 'expense', group: 'needs', parentId: 'education' },
+  school_food: { id: 'school_food', name: 'Lonche y cafetería', emoji: '🥪', color: '#ea580c', type: 'expense', group: 'wants', parentId: 'food' },
+};
+
 /** Categorías que se agregan según tu tipo de persona. */
-export const PERSONA_CATEGORIES: Record<Persona, ExtraCategory[]> = {
-  student: [
-    { id: 'allowance', name: 'Dinero que me dan', emoji: '🤲', color: '#16a34a', type: 'income', group: 'income', parentId: null },
-    { id: 'scholarship', name: 'Beca', emoji: '🎓', color: '#0d9488', type: 'income', group: 'income', parentId: null },
-    { id: 'school_supplies', name: 'Útiles y copias', emoji: '✏️', color: '#7c3aed', type: 'expense', group: 'needs', parentId: 'education' },
-    { id: 'school_food', name: 'Lonche y cafetería', emoji: '🥪', color: '#ea580c', type: 'expense', group: 'wants', parentId: 'food' },
-  ],
+export const PERSONA_CATEGORIES: Record<Persona, string[]> = {
+  student: ['allowance', 'scholarship', 'school_supplies', 'school_food'],
   employee: [],
   freelance: [],
   business: [],
-  home: [
-    { id: 'allowance', name: 'Dinero que me dan', emoji: '🤲', color: '#16a34a', type: 'income', group: 'income', parentId: null },
-  ],
-  retired: [
-    { id: 'pension', name: 'Pensión', emoji: '👵', color: '#059669', type: 'income', group: 'income', parentId: null },
-  ],
+  home: ['allowance'],
+  retired: ['pension'],
 };
+
+/** Las categorías extra (por id) que aún no tienes. */
+export function missingExtraCategories(ids: Iterable<string>, existingIds: Iterable<string>): Category[] {
+  const have = new Set(existingIds);
+  const out: Category[] = [];
+  for (const id of new Set(ids)) {
+    const c = EXTRA_CATEGORIES[id];
+    if (c && !have.has(id)) out.push({ ...c, archived: false, system: false, order: 100 + out.length });
+  }
+  return out;
+}
 
 /** "hasta tu pago del 15", "hasta que te vuelvan a dar el lunes", "hasta tu próxima pensión del 1". */
 export function untilNextMoney(persona: Persona | undefined, next: ISODate, payday?: PaydaySchedule): string {
@@ -131,11 +144,37 @@ export function untilNextMoney(persona: Persona | undefined, next: ISODate, payd
   return `${phrase} del ${Number(next.slice(8))}`;
 }
 
-/** Categorías de tu tipo de persona que aún no tienes. */
-export function missingPersonaCategories(persona: Persona | undefined, existingIds: Iterable<string>): Category[] {
-  if (!persona) return [];
-  const have = new Set(existingIds);
-  return PERSONA_CATEGORIES[persona]
-    .filter((c) => !have.has(c.id))
-    .map((c, i) => ({ ...c, archived: false, system: false, order: 100 + i }));
+/** Categorías de tus tipos de persona que aún no tienes (puedes ser varios a la vez). */
+export function missingPersonaCategories(
+  personas: Persona | Persona[] | undefined,
+  existingIds: Iterable<string>,
+): Category[] {
+  const list = personas === undefined ? [] : Array.isArray(personas) ? personas : [personas];
+  return missingExtraCategories(
+    list.flatMap((p) => PERSONA_CATEGORIES[p]),
+    existingIds,
+  );
 }
+
+/** Tus tipos de persona (los de antes guardaban solo uno). */
+export function profilePersonas(p: { persona?: Persona; personas?: Persona[] } | null | undefined): Persona[] {
+  if (!p) return [];
+  if (p.personas?.length) return p.personas;
+  return p.persona ? [p.persona] : [];
+}
+
+/** Junta listas sin repetir, alternando (para mezclar ejemplos y lecciones de varios tipos). */
+export function interleave<T>(lists: T[][]): T[] {
+  const out: T[] = [];
+  const max = Math.max(0, ...lists.map((l) => l.length));
+  for (let i = 0; i < max; i++) for (const l of lists) if (l[i] !== undefined && !out.includes(l[i]!)) out.push(l[i]!);
+  return out;
+}
+
+/** Ejemplos para anotar de todos tus tipos de persona. */
+export const examplesFor = (personas: Persona[]) => interleave(personas.map((p) => PERSONA_INFO[p].examples));
+/** Lecciones recomendadas para todos tus tipos de persona. */
+export const lessonsFor = (personas: Persona[]) => interleave(personas.map((p) => PERSONA_INFO[p].lessons));
+/** Nivel sugerido: si alguno necesita más orden (negocio, sueldo), se sugiere Organizado. */
+export const suggestedLevelFor = (personas: Persona[]): Level =>
+  personas.some((p) => PERSONA_INFO[p].suggestedLevel === 'organized') ? 'organized' : 'basic';
