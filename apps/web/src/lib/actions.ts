@@ -3,6 +3,8 @@ import {
   INSTITUTION_MAP,
   addMonths,
   INCOME_KIND_INFO,
+  looksVariableBill,
+  recordVariablePayment,
   incomeCategoryIds,
   mainSchedule,
   matchIncomeSource,
@@ -636,6 +638,8 @@ export function entryToChanges(
       frequency: freq,
       nextDate: nextOccurrence(entry.date, freq),
       remindDaysBefore: 2,
+      variable: looksVariableBill(entry.merchant ?? entry.description, tx.categoryId),
+      history: [],
       autoCreate: false,
       active: true,
       isSubscription: tx.categoryId === 'subscriptions',
@@ -895,18 +899,17 @@ export async function deleteDoc(
 export async function payRecurring(
   rec: Recurring & { space?: Space },
   date = todayISO(),
+  /** Lo que de verdad pagaste (servicios que cambian: luz, agua, gas). */
+  paidCents?: number,
 ): Promise<void> {
   const prev = find('recurring', rec.id);
   const stamp = now();
-  const { amountMxnCents, rate } = convertToMxn(
-    rec.template.amountCents,
-    rec.template.currency,
-    loadFxRates(),
-  );
+  const amount = paidCents && paidCents > 0 ? paidCents : rec.template.amountCents;
+  const { amountMxnCents, rate } = convertToMxn(amount, rec.template.currency, loadFxRates());
   const tx: Transaction = {
     id: newId(),
     kind: rec.template.kind,
-    amountCents: rec.template.amountCents,
+    amountCents: amount,
     currency: rec.template.currency,
     fxRate: rec.template.currency !== 'MXN' ? rate : undefined,
     amountMxnCents,
@@ -933,10 +936,17 @@ export async function payRecurring(
         space,
         col: 'recurring',
         before: prev ? clean(prev) : null,
-        after: {
-          ...clean(rec as Recurring & { space: Space }),
-          ...advanceRecurring(rec),
-        },
+        after: (() => {
+          const base = { ...clean(rec as Recurring & { space: Space }), ...advanceRecurring(rec) };
+          if (!rec.variable) return base;
+          // Servicio que cambia: guardamos lo pagado y estimamos el siguiente.
+          const v = recordVariablePayment(rec, amount);
+          return {
+            ...base,
+            history: v.history,
+            template: { ...base.template, amountCents: v.estimateCents },
+          };
+        })(),
       },
     ],
     `${rec.name} registrado`,

@@ -121,3 +121,17 @@ describe('tu dinero trabajando', () => {
     expect(short.status).toBe('short');
   });
 });
+
+describe('¿con cuál tarjeta pago hoy?', () => {
+  it('la que acaba de cortar te da más días para pagar', async () => {
+    const { bestCardToday, buyTodayWindow } = await import('./credit');
+    // Corte el 5, pago el 25: si compras el 6 de diciembre, pagas hasta el 25 de enero.
+    expect(buyTodayWindow({ cutoffDay: 5, dueDay: 25 }, '2026-12-06')).toEqual({ cutoff: '2027-01-05', due: '2027-01-25', days: 50 });
+    // El mismo día del corte, la compra entra a ese corte.
+    expect(buyTodayWindow({ cutoffDay: 6, dueDay: 26 }, '2026-12-06').due).toBe('2026-12-26');
+    const card = (id: string, cutoffDay: number, dueDay: number, limitCents = 0) =>
+      ({ id, name: id, type: 'credit', archived: false, credit: { cutoffDay, dueDay, limitCents, annualRate: 0.6, minPaymentRate: 0.05 } }) as never;
+    const r = bestCardToday([card('nu', 5, 25), card('bbva', 28, 18), card('llena', 4, 24, 100_000)], { llena: -100_000 }, '2026-12-06');
+    expect(r.map((c) => c.accountId)).toEqual(['nu', 'bbva']);
+  });
+});

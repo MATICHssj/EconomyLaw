@@ -4,6 +4,7 @@ import {
   Bell,
   Download,
   Eraser,
+  FileSpreadsheet,
   FlaskConical,
   LogOut,
   RefreshCw,
@@ -31,7 +32,7 @@ import {
   setPersonas,
   uploadLocalData,
 } from '@/lib/actions';
-import { exportAllJson, exportTransactionsCsv, exportTransactionsXlsx } from '@/lib/exporter';
+import { exportAllJson } from '@/lib/exporter';
 import { enablePush, pushStatus } from '@/lib/notifications';
 import { isCapacitor } from '@/lib/pwa';
 import { checkForUpdate, openApkDownload } from '@/lib/updates';
@@ -70,7 +71,6 @@ export default function SettingsPage() {
   const updateProfile = useData((s) => s.updateProfile);
   const updateSettings = useData((s) => s.updateSettings);
   const setBalanceCheck = useUI((s) => s.setBalanceCheck);
-  const txs = useData((s) => s.data.transactions);
   const session = useSession();
   const [pinOpen, setPinOpen] = useState(false);
   const [pin, setPinValue] = useState('');
@@ -438,17 +438,25 @@ export default function SettingsPage() {
 
       <Card className="space-y-2">
         <CardTitle>Tus datos</CardTitle>
-        <div className="grid grid-cols-3 gap-2">
-          <Button variant="secondary" size="sm" onClick={() => void exportTransactionsCsv(txs)}>
-            <Download className="h-4 w-4" /> CSV
-          </Button>
-          <Button variant="secondary" size="sm" onClick={() => void exportTransactionsXlsx(txs)}>
-            <Download className="h-4 w-4" /> Excel
-          </Button>
-          <Button variant="secondary" size="sm" onClick={() => void exportAllJson()}>
-            <Download className="h-4 w-4" /> Todo (JSON)
-          </Button>
-        </div>
+        <Link
+          to="/resumen"
+          className="flex items-center gap-3 rounded-2xl border border-accent-200 bg-accent-50/60 p-3 hover:border-accent-400 dark:border-accent-900 dark:bg-accent-950/30"
+        >
+          <FileSpreadsheet
+            className="h-6 w-6 shrink-0 text-accent-700 dark:text-accent-300"
+            aria-hidden
+          />
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold text-ink">Resumen de tus finanzas</span>
+            <span className="block text-xs text-muted">
+              Todo junto y fácil de leer. Eliges el periodo y si quieres lo que gastaste, lo que
+              recibiste o todo, y lo bajas en Excel.
+            </span>
+          </span>
+        </Link>
+        <Button variant="secondary" size="sm" onClick={() => void exportAllJson()}>
+          <Download className="h-4 w-4" /> Respaldo completo (para restaurar en Fina)
+        </Button>
         <RestoreBackup />
         {hasDemoData() ? (
           <Button variant="secondary" onClick={() => void clearDemoData()}>

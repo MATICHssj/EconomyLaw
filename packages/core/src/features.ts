@@ -19,7 +19,7 @@ export const FEATURES = {
   recurring: { level: 'organized', label: 'Recurrentes', pro: false },
   subscriptions: { level: 'organized', label: 'Detector de suscripciones', pro: false },
   goals: { level: 'organized', label: 'Metas de ahorro', pro: false },
-  creditCards: { level: 'organized', label: 'Tarjetas de crédito', pro: false },
+  creditCards: { level: 'basic', label: 'Tus tarjetas', pro: false },
   installments: { level: 'organized', label: 'Meses sin intereses', pro: false },
   reports: { level: 'organized', label: 'Reportes', pro: false },
   import: { level: 'organized', label: 'Importar estados de cuenta', pro: false },

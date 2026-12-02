@@ -332,6 +332,10 @@ export const RecurringSchema = z.object({
   autoCreate: z.boolean().default(false),
   active: z.boolean().default(true),
   isSubscription: z.boolean().default(false),
+  /** El monto cambia cada vez (luz, agua, gas): se estima con lo de las últimas veces. */
+  variable: z.boolean().default(false),
+  /** Lo que pagaste las últimas veces (para estimar el siguiente). */
+  history: z.array(positiveCents).max(6).default([]),
   createdAt: z.string(),
 });
 export type Recurring = z.infer<typeof RecurringSchema>;

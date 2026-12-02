@@ -5,6 +5,7 @@ import {
   computeBalances,
   creditOwed,
   FinancingPlanSchema,
+  RecurringSchema,
   financingStatus,
   newIncomeSource,
   newId,
@@ -19,6 +20,7 @@ import {
   applyChanges,
   commitEntries,
   newAccount,
+  payRecurring,
   resolveDuplicate,
   saveBalanceCheck,
   saveIncomeSources,
@@ -226,6 +228,31 @@ describe('varios ingresos', () => {
     await waitFor(() => txs().length === 2);
     expect(txs().find((t) => t.amountCents === 300_000)?.incomeSourceId).toBe(cine.id);
     expect(txs().find((t) => t.amountCents === 90_000)?.incomeSourceId).toBe(tortas.id);
+  });
+});
+
+describe('servicios que cambian de monto', () => {
+  beforeEach(async () => {
+    await freshApp();
+  });
+  it('la luz: se paga con el monto real y el siguiente se estima con el promedio', async () => {
+    const rec = RecurringSchema.parse({
+      id: 'luz',
+      name: 'Luz (CFE)',
+      template: { kind: 'expense', amountCents: 40_000, accountId: null, categoryId: 'utilities', description: 'Luz' },
+      frequency: 'bimonthly',
+      nextDate: todayISO(),
+      variable: true,
+      history: [30_000, 50_000],
+      createdAt: 'x',
+    });
+    await saveDoc('recurring', rec);
+    await waitFor(() => useData.getState().data.recurring.length === 1);
+    await payRecurring(useData.getState().data.recurring[0]!, todayISO(), 70_000);
+    await waitFor(() => txs().length === 1);
+    expect(txs()[0]!.amountCents).toBe(70_000);
+    await waitFor(() => useData.getState().data.recurring[0]!.history.length === 3);
+    expect(useData.getState().data.recurring[0]!.template.amountCents).toBe(50_000);
   });
 });
 

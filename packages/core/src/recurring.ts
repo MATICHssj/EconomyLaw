@@ -60,6 +60,8 @@ export interface UpcomingItem {
   refId?: string;
   /** Días antes para avisar (si el usuario lo eligió). */
   remindDaysBefore?: number;
+  /** Monto aproximado (luz, agua, gas: cambia cada vez). */
+  estimated?: boolean;
 }
 
 /**
@@ -108,6 +110,7 @@ export function upcomingRecurring(recurrings: Recurring[], today: ISODate, days 
         direction: r.template.kind === 'income' ? 'in' : 'out',
         refId: r.id,
         remindDaysBefore: r.remindDaysBefore,
+        estimated: r.variable || undefined,
       })),
     )
     .sort((a, b) => a.date.localeCompare(b.date));
@@ -145,4 +148,19 @@ export function monthlyEquivalent(amountCents: number, freq: Frequency): number 
     case 'yearly':
       return Math.round(amountCents / 12);
   }
+}
+
+/**
+ * Servicios que cambian de monto (luz, agua, gas): guarda lo que pagaste y
+ * estima el siguiente con el promedio de las últimas 3 veces.
+ */
+export function recordVariablePayment(r: Pick<Recurring, 'history' | 'template'>, paidCents: number): { history: number[]; estimateCents: number } {
+  const history = [...(r.history ?? []), Math.max(0, paidCents)].slice(-6);
+  const last = history.slice(-3);
+  return { history, estimateCents: Math.round(last.reduce((a, b) => a + b, 0) / last.length) };
+}
+
+/** ¿Suena a servicio que cambia de monto? (para sugerirlo al crear el recordatorio) */
+export function looksVariableBill(name: string, categoryId?: string | null): boolean {
+  return categoryId === 'utilities' || /\b(luz|cfe|agua|gas|predial|tel[eé]fono|telmex|electricidad|sacmex|siapa|comapa)\b/i.test(name);
 }

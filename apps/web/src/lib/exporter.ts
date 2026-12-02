@@ -1,4 +1,13 @@
-import { toCsv, COLLECTIONS, type Transaction } from '@fina/core';
+import {
+  ACCOUNT_TYPE_LABELS,
+  LIABILITY_TYPES,
+  COLLECTIONS,
+  formatLongDate,
+  formatMonthKey,
+  toCsv,
+  type Report,
+  type Transaction,
+} from '@fina/core';
 import { useData } from '@/stores/data';
 import { isCapacitor } from './pwa';
 
@@ -47,6 +56,19 @@ export function downloadBlob(blob: Blob, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
+const KIND_LABELS: Record<Transaction['kind'], string> = {
+  expense: 'Gasto',
+  income: 'Ingreso',
+  transfer: 'Transferencia',
+  debt_payment: 'Pago de tarjeta o deuda',
+  loan_given: 'Préstamo que diste',
+  loan_received: 'Préstamo que recibiste',
+  loan_collected: 'Te pagaron un préstamo',
+  loan_repaid: 'Pagaste un préstamo',
+  investment: 'Inversión',
+  tanda: 'Tanda',
+};
+
 function txRows(txs: Transaction[]) {
   const s = useData.getState();
   const acc = new Map(s.data.accounts.map((a) => [a.id, a.name]));
@@ -70,7 +92,7 @@ function txRows(txs: Transaction[]) {
   ];
   const rows = txs.map((t) => [
     t.date,
-    t.kind,
+    KIND_LABELS[t.kind] ?? t.kind,
     t.description,
     t.merchant ?? '',
     t.categoryId ? (cat.get(t.categoryId) ?? t.categoryId) : '',
@@ -163,4 +185,171 @@ export function snoozeBackup(days = 14) {
   } catch {
     /* sin almacenamiento */
   }
+}
+
+// ——————————————————— Resumen en Excel ———————————————————
+
+const SCOPE_LABELS: Record<Report['scope'], string> = {
+  all: 'Todo (lo que te entró y lo que gastaste)',
+  expenses: 'Solo lo que gastaste',
+  income: 'Solo lo que te entró',
+};
+
+type Cell = {
+  value: string | number;
+  type?: typeof String | typeof Number;
+  fontWeight?: 'bold';
+  format?: string;
+} | null;
+const text = (v: string, bold = false): Cell => ({
+  value: v,
+  type: String,
+  ...(bold ? { fontWeight: 'bold' as const } : {}),
+});
+const money = (cents: number, bold = false): Cell => ({
+  value: cents / 100,
+  type: Number,
+  format: '$#,##0.00',
+  ...(bold ? { fontWeight: 'bold' as const } : {}),
+});
+const num = (n: number, format = '0'): Cell => ({ value: n, type: Number, format });
+
+/**
+ * Excel fácil de leer: hoja "Resumen" (totales, en qué se fue, de dónde llegó,
+ * comercios y lo más grande), "Por mes", "Movimientos" y "Cuentas".
+ */
+export async function exportReportXlsx(report: Report, balances: Record<string, number>) {
+  const { default: writeXlsxFile } = await import('write-excel-file');
+  const s = useData.getState();
+  const period = `${formatLongDate(report.from)} al ${formatLongDate(report.to)}`;
+
+  const resumen: Cell[][] = [
+    [text('Resumen de tus finanzas (Fina)', true), null, null, null],
+    [text('Periodo'), text(period), null, null],
+    [text('Incluye'), text(SCOPE_LABELS[report.scope]), null, null],
+    [text('Generado'), text(new Date().toLocaleString('es-MX')), null, null],
+    [null, null, null, null],
+  ];
+  if (report.scope !== 'expenses')
+    resumen.push([text('Te entró', true), money(report.incomeCents, true), null, null]);
+  if (report.scope !== 'income') {
+    resumen.push([text('Gastaste', true), money(report.spentCents, true), null, null]);
+    resumen.push([text('Gasto diario promedio'), money(report.avgDailySpentCents), null, null]);
+  }
+  if (report.scope === 'all') {
+    resumen.push([text('Te quedó', true), money(report.balanceCents, true), null, null]);
+    if (report.savedPct !== null)
+      resumen.push([
+        text('% de lo que te entró que te quedó'),
+        num(report.savedPct / 100, '0%'),
+        null,
+        null,
+      ]);
+  }
+  const section = (title: string, cols: string[], rows: Cell[][]) => {
+    if (!rows.length) return;
+    resumen.push([null, null, null, null]);
+    resumen.push([text(title, true), null, null, null]);
+    resumen.push(cols.map((c) => text(c, true)));
+    resumen.push(...rows);
+  };
+  if (report.scope !== 'income')
+    section(
+      'En qué se te fue',
+      ['Categoría', 'Monto', '% del gasto', 'Movimientos'],
+      report.spendingByCategory.map((l) => [
+        text(l.name),
+        money(l.cents),
+        num(l.pct / 100, '0.0%'),
+        num(l.count),
+      ]),
+    );
+  if (report.scope !== 'expenses')
+    section(
+      'De dónde te llegó',
+      ['Categoría', 'Monto', '% de lo que entró', 'Movimientos'],
+      report.incomeByCategory.map((l) => [
+        text(l.name),
+        money(l.cents),
+        num(l.pct / 100, '0.0%'),
+        num(l.count),
+      ]),
+    );
+  if (report.scope !== 'income') {
+    section(
+      'Dónde más gastas',
+      ['Comercio', 'Monto', '% del gasto', 'Veces'],
+      report.topMerchants.map((l) => [
+        text(l.name),
+        money(l.cents),
+        num(l.pct / 100, '0.0%'),
+        num(l.count),
+      ]),
+    );
+    section(
+      'Tus gastos más grandes',
+      ['Fecha', 'Descripción', 'Categoría', 'Monto'],
+      report.largestExpenses.map((e) => [
+        text(e.date),
+        text(e.description),
+        text(e.categoryName),
+        money(e.cents),
+      ]),
+    );
+  }
+
+  const porMes: Cell[][] = [
+    [text('Mes', true), text('Te entró', true), text('Gastaste', true), text('Te quedó', true)],
+    ...report.byMonth.map((m) => [
+      text(formatMonthKey(m.month)),
+      money(m.incomeCents),
+      money(m.spentCents),
+      money(m.balanceCents),
+    ]),
+  ];
+
+  const { header, rows } = txRows(report.transactions);
+  const movimientos: Cell[][] = [
+    header.map((h) => text(h, true)),
+    ...rows.map((r) =>
+      r.map((v, i) =>
+        i === 7 || i === 9 || (i === 10 && v !== '')
+          ? { value: Number(v), type: Number, format: '#,##0.00' }
+          : text(String(v)),
+      ),
+    ),
+  ];
+
+  const cuentas: Cell[][] = [
+    [text('Cuenta', true), text('Tipo', true), text('Tienes', true), text('Debes', true)],
+    ...s.data.accounts
+      .filter((a) => !a.archived)
+      .map((a) => {
+        const bal = balances[a.id] ?? 0;
+        const owe = LIABILITY_TYPES.has(a.type);
+        return [
+          text(a.name),
+          text(ACCOUNT_TYPE_LABELS[a.type]),
+          owe ? null : money(bal),
+          owe ? money(Math.max(0, -bal)) : null,
+        ];
+      }),
+  ];
+
+  const blob = (await writeXlsxFile(
+    [resumen, porMes, movimientos, cuentas] as never,
+    {
+      sheets: ['Resumen', 'Por mes', 'Movimientos', 'Cuentas'],
+      columns: [
+        [{ width: 34 }, { width: 30 }, { width: 18 }, { width: 14 }],
+        [{ width: 18 }, { width: 16 }, { width: 16 }, { width: 16 }],
+        header.map((_, i) => ({ width: i === 2 ? 34 : i === 1 ? 22 : 14 })),
+        [{ width: 28 }, { width: 20 }, { width: 16 }, { width: 16 }],
+      ],
+      buffer: false,
+    } as never,
+  )) as unknown as Blob;
+  const scope =
+    report.scope === 'all' ? 'todo' : report.scope === 'expenses' ? 'gastos' : 'ingresos';
+  await saveFile(blob, `fina-resumen-${scope}-${report.from}-a-${report.to}.xlsx`);
 }

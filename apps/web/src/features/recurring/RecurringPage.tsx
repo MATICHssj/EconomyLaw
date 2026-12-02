@@ -65,6 +65,8 @@ export default function RecurringPage() {
     autoCreate: false,
     active: true,
     isSubscription: false,
+    variable: false,
+    history: [],
     createdAt: new Date().toISOString(),
   });
 
@@ -175,7 +177,8 @@ export default function RecurringPage() {
                   )}
                   <div className="min-w-0">
                     <p className="truncate font-medium text-ink">
-                      {r.name} {r.autoCreate && <Badge>auto</Badge>}
+                      {r.name} {r.autoCreate && <Badge>auto</Badge>}{' '}
+                      {r.variable && <Badge>varía</Badge>}
                     </p>
                     <p className="text-sm text-muted">
                       {FREQUENCY_LABELS[r.frequency]} ·{' '}
@@ -331,6 +334,12 @@ function RecurringSheet({ value, onClose }: { value: Recurring | null; onClose: 
           description="Al llegar la fecha lo anoto yo (útil para renta o quincena fija)."
           checked={d.autoCreate}
           onChange={(v) => setD({ ...d, autoCreate: v })}
+        />
+        <Toggle
+          label="El monto cambia (luz, agua, gas…)"
+          description="Uso el promedio de las últimas 3 veces como aproximado y al pagarlo me dices cuánto fue."
+          checked={d.variable}
+          onChange={(v) => setD({ ...d, variable: v })}
         />
         <Toggle label="Activo" checked={d.active} onChange={(v) => setD({ ...d, active: v })} />
       </div>

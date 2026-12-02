@@ -135,7 +135,7 @@ const BASE_LESSONS: Lesson[] = [
       'Los MSI son buenos para compras **planeadas y necesarias** (un refri, una laptop para trabajar) porque reparten el pago sin costo extra.',
       'Algo a cuidar: se acumulan. Tres compras “pequeñas” a MSI pueden sumar **$3,000 de tu sueldo cada mes durante un año**.',
       'Reglas de oro: 1) nunca compres a MSI algo que no comprarías de contado; 2) que la suma de tus MSI no pase del 10–15 % de tu ingreso; 3) si no pagas el total de tu tarjeta, los MSI pierden su ventaja.',
-      'En Tarjetas y MSI te muestro cuánto llevas comprometido cada mes de aquí en adelante.',
+      'En Tus tarjetas y MSI te muestro cuánto llevas comprometido cada mes de aquí en adelante.',
     ],
     tryIt: { label: 'Ver mis MSI', to: '/tarjetas' },
   },
@@ -602,7 +602,7 @@ const CREDIT_LESSONS: Lesson[] = [
       'Ejemplo: una compu de $18,000 a 12 MSI y los $18,000 en una cuenta al 10 %: ganas **unos $900 en el año** (antes de impuestos) y pagas lo mismo por la compu.',
       'Funciona **solo si**: 1) siempre pagas el **total para no generar intereses**, 2) el dinero está **disponible** cuando toca pagar, y 3) no lo usas para otra cosa.',
       'Si un mes no pagas el total, la tarjeta cobra **de 50 % a 90 % al año**: en un mes borras lo que ganaste en todo el año.',
-      'En **Tarjetas y MSI** verás “Tu dinero trabajando”: cuánto gana, cuánto debes y si te alcanza. Pon el % de rendimiento de tus cuentas en **Cuentas**.',
+      'En **Tus tarjetas y MSI** verás “Tu dinero trabajando”: cuánto gana, cuánto debes y si te alcanza. Pon el % de rendimiento de tus cuentas en **Cuentas**.',
     ],
     tryIt: { label: 'Ver mis tarjetas', to: '/tarjetas' },
     quiz: {

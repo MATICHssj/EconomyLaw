@@ -38,6 +38,7 @@ import { CoupleCard } from '@/features/household/CoupleCard';
 import { BackupReminder } from '@/components/BackupReminder';
 import { DuplicatesCard } from '@/components/DuplicatesCard';
 import { KeyNumbers } from './KeyNumbers';
+import { IncomeSplitCard, MonthCloseCard } from './HomeExtras';
 import { useInsights } from './insights';
 import { useEffect } from 'react';
 import { scheduleLocalReminders } from '@/lib/notifications';
@@ -95,6 +96,8 @@ export function HomePage() {
       <SpaceSwitcher />
       {(f.txCount > 0 || f.hasAccounts) && <KeyNumbers />}
       <QuickCaptureBar />
+      <IncomeSplitCard />
+      <MonthCloseCard />
 
       {f.txCount === 0 && (
         <Card className="bg-gradient-to-br from-accent-600 to-accent-800 text-white">

@@ -1,6 +1,6 @@
 import { addDays, addMonths, daysBetween, makeISODate, splitISO, type ISODate } from './dates';
 import { splitCents } from './money';
-import type { Account, InstallmentPlan, Transaction } from './schemas';
+import type { Account, CreditInfo, InstallmentPlan, Transaction } from './schemas';
 
 /**
  * Tarjetas de crédito "bien hechas" (como funcionan en México):
@@ -150,4 +150,40 @@ export function interestIfMinimum(balanceCents: number, annualRate: number): num
 /** Mejor día para comprar: justo después del corte (más días para pagar). */
 export function bestPurchaseDay(cutoffDay: number): number {
   return (cutoffDay % 31) + 1;
+}
+
+/** Si compras hoy con esta tarjeta: a qué corte entra, cuándo la pagas y cuántos días tienes sin intereses. */
+export function buyTodayWindow(credit: Pick<CreditInfo, 'cutoffDay' | 'dueDay'>, today: ISODate): { cutoff: ISODate; due: ISODate; days: number } {
+  const last = lastCutoff(today, credit.cutoffDay);
+  const cutoff = last === today ? today : nextCutoff(today, credit.cutoffDay);
+  const due = dueDateForCutoff(cutoff, credit.dueDay);
+  return { cutoff, due, days: daysBetween(today, due) };
+}
+
+export interface CardChoice {
+  accountId: string;
+  name: string;
+  days: number;
+  due: ISODate;
+  /** Crédito disponible (null si no conocemos el límite). */
+  availableCents: number | null;
+}
+
+/** ¿Con cuál tarjeta de crédito te conviene pagar hoy? La que te da más días para pagar (y tiene disponible). */
+export function bestCardToday(accounts: Account[], balances: Record<string, number>, today: ISODate): CardChoice[] {
+  return accounts
+    .filter((a) => !a.archived && a.type === 'credit' && a.credit)
+    .map((a) => {
+      const w = buyTodayWindow(a.credit!, today);
+      const limit = a.credit!.limitCents;
+      return {
+        accountId: a.id,
+        name: a.name,
+        days: w.days,
+        due: w.due,
+        availableCents: limit > 0 ? Math.max(0, limit + (balances[a.id] ?? 0)) : null,
+      };
+    })
+    .filter((c) => c.availableCents === null || c.availableCents > 0)
+    .sort((a, b) => b.days - a.days);
 }

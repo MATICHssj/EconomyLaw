@@ -19,9 +19,47 @@ import {
   type ScannedCard,
 } from '@/lib/cardNfc';
 import { toast } from '@/stores/ui';
-import { Button, Input, MoneyInput, Select, Sheet, Tip, confirmDialog } from '@/components/ui';
+import {
+  Button,
+  Chip,
+  Input,
+  MoneyInput,
+  Select,
+  Sheet,
+  Tip,
+  confirmDialog,
+} from '@/components/ui';
 
 const CARD_TYPES: Account['type'][] = ['debit', 'credit', 'voucher'];
+
+/** Atajos para lo más común: así no tienes que saber qué "tipo" elegir. */
+const PRESETS: Array<{ label: string; type: Account['type']; name: string; institution?: string }> =
+  [
+    { label: 'Tarjeta de crédito', type: 'credit', name: 'Mi tarjeta de crédito' },
+    { label: 'Débito', type: 'debit', name: 'Mi débito' },
+    { label: 'Nómina', type: 'debit', name: 'Nómina' },
+    {
+      label: 'Beca o apoyo (Bienestar)',
+      type: 'debit',
+      name: 'Tarjeta de beca',
+      institution: 'bancodelbienestar',
+    },
+    {
+      label: 'Vales de despensa',
+      type: 'voucher',
+      name: 'Vales de despensa',
+      institution: 'edenred',
+    },
+    { label: 'Tienda (Coppel, Liverpool…)', type: 'credit', name: 'Tarjeta de tienda' },
+    {
+      label: 'Monedero (Mercado Pago…)',
+      type: 'wallet',
+      name: 'Mercado Pago',
+      institution: 'mercadopago',
+    },
+    { label: 'Efectivo', type: 'cash', name: 'Efectivo', institution: 'cash' },
+    { label: 'Ahorro', type: 'savings', name: 'Mi ahorro' },
+  ];
 
 export function AccountForm({
   open,
@@ -222,6 +260,45 @@ export function AccountForm({
                 </span>
               </button>
             )}
+          </div>
+        )}
+        {!account && (
+          <div>
+            <p className="mb-1.5 text-sm font-medium text-ink">¿Qué es?</p>
+            <div className="flex flex-wrap gap-2">
+              {PRESETS.map((p) => (
+                <Chip
+                  key={p.label}
+                  active={
+                    draft.type === p.type &&
+                    (draft.name === p.name || draft.institution === p.institution)
+                  }
+                  onClick={() => {
+                    const inst = INSTITUTIONS.find((i) => i.id === p.institution);
+                    setDraft((d) => ({
+                      ...d,
+                      type: p.type,
+                      icon: ACCOUNT_TYPE_ICONS[p.type],
+                      institution: p.institution ?? d.institution,
+                      color: inst?.color ?? d.color,
+                      name: d.name && !PRESETS.some((x) => x.name === d.name) ? d.name : p.name,
+                      credit:
+                        p.type === 'credit'
+                          ? (d.credit ?? {
+                              limitCents: 0,
+                              cutoffDay: 5,
+                              dueDay: 25,
+                              annualRate: 0.6,
+                              minPaymentRate: 0.05,
+                            })
+                          : d.credit,
+                    }));
+                  }}
+                >
+                  {p.label}
+                </Chip>
+              ))}
+            </div>
           </div>
         )}
         <Select

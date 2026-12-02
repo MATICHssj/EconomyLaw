@@ -1,6 +1,7 @@
 import {
   convertToMxn,
   findOpenLoan,
+  looksVariableBill,
   matchIncomeSource,
   newId,
   nextOccurrence,
@@ -156,6 +157,8 @@ export function entryToDocs(entry: ParsedEntry, ctx: UserContext, source: TxSour
       autoCreate: false,
       active: true,
       isSubscription: tx.categoryId === 'subscriptions',
+      variable: looksVariableBill(entry.merchant ?? entry.description, tx.categoryId),
+      history: [],
       createdAt: stamp,
     };
     tx.recurringId = rec.id;

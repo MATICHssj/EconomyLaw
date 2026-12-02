@@ -33,6 +33,7 @@ import {
   Sheet,
   Stat,
   Tip,
+  Toggle,
   cx,
 } from '@/components/ui';
 import { CategoryPicker } from '@/features/transactions/CategoryPicker';
@@ -51,6 +52,7 @@ export default function PaymentsPage() {
   const accounts = useData((s) => s.data.accounts);
   const [reminder, setReminder] = useState<Recurring | null>(null);
   const [payCard, setPayCard] = useState<{ accountId: string; amountCents: number } | null>(null);
+  const [payVariable, setPayVariable] = useState<Recurring | null>(null);
 
   const out = useMemo(() => f.upcoming.filter((u) => u.direction === 'out'), [f.upcoming]);
   const overdue = f.overdue.filter((u) => u.direction === 'out');
@@ -83,7 +85,11 @@ export default function PaymentsPage() {
       const r = recurring.find((x) => x.id === u.refId);
       if (!r || r.nextDate !== u.date) return null;
       return (
-        <Button size="sm" variant="soft" onClick={() => void payRecurring(r)}>
+        <Button
+          size="sm"
+          variant="soft"
+          onClick={() => (r.variable ? setPayVariable(r) : void payRecurring(r))}
+        >
           Ya lo pagué
         </Button>
       );
@@ -145,7 +151,11 @@ export default function PaymentsPage() {
         </p>
       </div>
       <div className="flex flex-col items-end gap-1">
-        <Money cents={u.amountCents} className="font-semibold text-ink" />
+        <span className="font-semibold text-ink">
+          {u.estimated && <span title="Aproximado: cambia cada vez">~</span>}
+          <Money cents={u.amountCents} />
+        </span>
+        {u.estimated && <span className="text-[0.7rem] text-muted">aprox.</span>}
         {action(u)}
       </div>
     </li>
@@ -253,6 +263,7 @@ export default function PaymentsPage() {
       </Tip>
 
       <ReminderSheet value={reminder} onClose={() => setReminder(null)} />
+      <VariablePaySheet value={payVariable} onClose={() => setPayVariable(null)} />
       <PayCardSheet value={payCard} accounts={accounts} onClose={() => setPayCard(null)} />
     </div>
   );
@@ -300,9 +311,15 @@ function ReminderSheet({ value, onClose }: { value: Recurring | null; onClose: (
           autoFocus
         />
         <MoneyInput
-          label="Monto"
+          label={d.variable ? 'Monto aproximado' : 'Monto'}
           value={t.amountCents}
           onChange={(v) => setT({ amountCents: v })}
+        />
+        <Toggle
+          checked={d.variable}
+          onChange={(v) => setD({ ...d, variable: v })}
+          label="El monto cambia (luz, agua, gas…)"
+          description="Te muestro un aproximado con lo de las últimas veces y al pagarlo me dices cuánto fue."
         />
         <div className="grid grid-cols-2 gap-3">
           <Input
@@ -428,6 +445,56 @@ function PayCardSheet({
           ]}
         />
         <Badge tone="accent">Solo se registra en Fina; el pago lo haces en tu banco.</Badge>
+      </div>
+    </Sheet>
+  );
+}
+
+/** Servicio que cambia de monto: ¿cuánto llegó esta vez? */
+function VariablePaySheet({ value, onClose }: { value: Recurring | null; onClose: () => void }) {
+  const [amount, setAmount] = useState(0);
+  useEffect(() => {
+    if (value) setAmount(value.template.amountCents);
+  }, [value]);
+  const last = value?.history.at(-1);
+  return (
+    <Sheet
+      open={!!value}
+      onClose={onClose}
+      title={value ? `Pagar ${value.name}` : ''}
+      footer={
+        <Button
+          block
+          disabled={!amount}
+          onClick={() => {
+            if (value) void payRecurring(value, todayISO(), amount);
+            onClose();
+          }}
+        >
+          Anotar pago
+        </Button>
+      }
+    >
+      <div className="space-y-3">
+        <MoneyInput label="¿Cuánto llegó esta vez?" value={amount} onChange={setAmount} autoFocus />
+        {value && (
+          <p className="text-sm text-muted">
+            Estimado:{' '}
+            <Money cents={value.template.amountCents} className="font-semibold text-ink" />
+            {last !== undefined && (
+              <>
+                {' '}
+                · la vez pasada: <Money cents={last} />
+              </>
+            )}
+            {last !== undefined && amount > last * 1.25 && (
+              <span className="mt-1 block text-amber-700 dark:text-amber-300">
+                Llegó más alto que la vez pasada. Revisa si hubo un cambio de tarifa o algo que se
+                quedó prendido.
+              </span>
+            )}
+          </p>
+        )}
       </div>
     </Sheet>
   );

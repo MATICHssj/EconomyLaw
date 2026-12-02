@@ -66,6 +66,7 @@ export function DueSoonStrip() {
               >
                 {whenShort(u)}
               </span>
+              {u.estimated && <span className="text-xs text-muted">~</span>}
               <Money
                 cents={u.amountCents}
                 className="w-24 shrink-0 text-right font-semibold text-ink"

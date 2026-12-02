@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Trash2 } from 'lucide-react';
-import { DEDUCTIBLE_CATEGORIES, isFeatureVisible, TX_KINDS, type Transaction } from '@fina/core';
+import { Repeat, Trash2 } from 'lucide-react';
+import {
+  DEDUCTIBLE_CATEGORIES,
+  isFeatureVisible,
+  newId,
+  todayISO,
+  TX_KINDS,
+  type Transaction,
+} from '@fina/core';
 import { deleteTransaction, saveTransaction } from '@/lib/actions';
 import { useData } from '@/stores/data';
 import { useUI } from '@/stores/ui';
@@ -75,6 +82,30 @@ export function EditTransactionSheet() {
             }}
           >
             <Trash2 className="h-5 w-5 text-rose-600" />
+          </Button>
+          <Button
+            variant="secondary"
+            aria-label="Repetir hoy"
+            title="Anotar otra vez lo mismo, con fecha de hoy"
+            onClick={() => {
+              const stamp = new Date().toISOString();
+              void saveTransaction({
+                ...draft,
+                id: newId(),
+                date: todayISO(),
+                createdAt: stamp,
+                updatedAt: stamp,
+                source: 'app',
+                installmentPlanId: undefined,
+                recurringId: undefined,
+                dedupeHash: undefined,
+                duplicateOf: undefined,
+                reconciled: false,
+              });
+              close(null);
+            }}
+          >
+            <Repeat className="h-5 w-5" />
           </Button>
           <Button
             block

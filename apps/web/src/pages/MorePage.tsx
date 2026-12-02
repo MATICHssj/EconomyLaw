@@ -33,7 +33,7 @@ const SECTIONS: Array<{ title: string; tiles: Tile[] }> = [
       { to: '/ingresos', emoji: 'i:salary', label: 'Tus ingresos', feature: 'income' },
       { to: '/viajes', emoji: 'i:luggage', label: 'Viajes', feature: 'trips' },
       { to: '/cuentas', emoji: '🏦', label: 'Cuentas', feature: 'accounts' },
-      { to: '/tarjetas', emoji: '💳', label: 'Tarjetas y MSI', feature: 'creditCards' },
+      { to: '/tarjetas', emoji: '💳', label: 'Tus tarjetas y MSI', feature: 'creditCards' },
       {
         to: '/plazos',
         emoji: 'i:car',

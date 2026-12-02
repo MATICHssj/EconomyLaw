@@ -29,6 +29,7 @@ import {
 } from '@/components/ui';
 import { AccountForm } from './AccountForm';
 import { MoneyAtWorkCard } from './MoneyAtWorkCard';
+import { BestCardToday, OtherCards } from './CardHelpers';
 
 export default function CardsPage() {
   const f = useFinance();
@@ -37,6 +38,7 @@ export default function CardsPage() {
   const cards = accounts.filter((a) => a.type === 'credit' && !a.archived);
   const [cardOpen, setCardOpen] = useState(false);
   const [msiOpen, setMsiOpen] = useState(false);
+  const [otherOpen, setOtherOpen] = useState(false);
   const today = todayISO();
   const load = useMemo(() => monthlyInstallmentLoad(plans, today, 6), [plans, today]);
   const active = plans.map((p) => ({ p, s: planStatus(p, today) })).filter((x) => !x.s.done);
@@ -45,7 +47,7 @@ export default function CardsPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Tarjetas y MSI"
+        title="Tus tarjetas"
         back
         actions={
           <Button size="sm" onClick={() => setCardOpen(true)}>
@@ -53,6 +55,7 @@ export default function CardsPage() {
           </Button>
         }
       />
+      <BestCardToday />
       <MoneyAtWorkCard />
       {cards.length === 0 ? (
         <EmptyState
@@ -194,7 +197,9 @@ export default function CardsPage() {
         el total de golpe.
       </Tip>
 
+      <OtherCards onAdd={() => setOtherOpen(true)} />
       <AccountForm open={cardOpen} onClose={() => setCardOpen(false)} defaultType="credit" />
+      <AccountForm open={otherOpen} onClose={() => setOtherOpen(false)} defaultType="debit" />
       <MsiSheet open={msiOpen} onClose={() => setMsiOpen(false)} />
     </div>
   );

@@ -27,6 +27,26 @@ test('bienvenida → datos de ejemplo → anotar "galleta 30" → aparece en Mov
   await expect(page.getByText('Toda la comida · en total')).toBeVisible();
   await page.goto('./#/viajes');
   await expect(page.getByText('Playa del Carmen')).toBeVisible();
+
+  // Resumen fácil de leer y descarga en Excel (solo lo que gasté, últimos 3 meses).
+  await page.goto('./#/resumen');
+  await page.getByRole('button', { name: 'Últimos 3 meses' }).click();
+  await page.getByRole('radio', { name: 'Lo que gasté' }).click();
+  await expect(page.getByRole('heading', { name: 'En qué se te fue' })).toBeVisible();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Excel' }).click();
+  expect((await download).suggestedFilename()).toMatch(/^fina-resumen-gastos-.*\.xlsx$/);
+
+  // La luz cambia de monto: se paga con lo que de verdad llegó.
+  await page.goto('./#/pagos');
+  const luz = page.getByRole('listitem').filter({ hasText: 'Luz (CFE)' });
+  await expect(luz).toContainText('aprox.');
+  await luz.getByRole('button', { name: 'Ya lo pagué' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Pagar Luz (CFE)' });
+  await sheet.getByLabel('¿Cuánto llegó esta vez?').fill('615');
+  await sheet.getByRole('button', { name: 'Anotar pago' }).click();
+  await page.goto('./#/movimientos');
+  await expect(page.getByText('$615').first()).toBeVisible();
   expect(errors).toEqual([]);
 });
 

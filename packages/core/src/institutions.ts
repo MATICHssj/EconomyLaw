@@ -41,6 +41,9 @@ export const INSTITUTIONS: Institution[] = [
   { id: 'paypal', name: 'PayPal', aliases: ['paypal'], color: '#003087', defaultType: 'wallet', kind: 'wallet' },
   { id: 'edenred', name: 'Vales Edenred', aliases: ['edenred', 'vales', 'vales de despensa', 'ticket car'], color: '#e4032e', defaultType: 'voucher', kind: 'voucher' },
   { id: 'sivale', name: 'Sí Vale', aliases: ['si vale', 'sivale'], color: '#e30613', defaultType: 'voucher', kind: 'voucher' },
+  { id: 'coppel', name: 'Coppel', aliases: ['coppel', 'credito coppel'], color: '#0058a3', defaultType: 'credit', kind: 'retail' },
+  { id: 'palacio', name: 'El Palacio de Hierro', aliases: ['palacio', 'palacio de hierro'], color: '#000000', defaultType: 'credit', kind: 'retail' },
+  { id: 'suburbia', name: 'Suburbia', aliases: ['suburbia'], color: '#e6007e', defaultType: 'credit', kind: 'retail' },
   { id: 'liverpool', name: 'Liverpool', aliases: ['liverpool'], color: '#e10098', defaultType: 'credit', kind: 'retail' },
   { id: 'amex', name: 'American Express', aliases: ['amex', 'american express'], color: '#2e77bb', defaultType: 'credit', kind: 'bank' },
 ];
