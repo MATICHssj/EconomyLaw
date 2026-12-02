@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import {
   addDays,
+  autoChargeShortfalls,
   daysLeftInMonth,
   daysWithoutAntExpenses,
   formatMoney,
@@ -44,6 +45,18 @@ export function useInsights(f: ReturnType<typeof useFinance>): Insight[] {
           to: `/cuentas/${st.accountId}`,
         });
       }
+    }
+
+    // Cargos que se jalan solos (domiciliados): avisa si la cuenta no alcanza.
+    for (const { item, balanceCents } of autoChargeShortfalls(f.upcoming, f.balances, 3)) {
+      out.push({
+        id: `auto-short-${item.id}`,
+        tone: 'bad',
+        emoji: 'i:alert',
+        title: `${item.daysUntil === 0 ? 'Hoy' : item.daysUntil === 1 ? 'Mañana' : `En ${item.daysUntil} días`} se cobra solo ${item.title}`,
+        text: `Son ${formatMoney(item.amountCents)} y en esa cuenta tienes ${formatMoney(Math.max(0, balanceCents))}. Deposita antes para que no te rebote (y no te cobren comisión).`,
+        to: '/pagos',
+      });
     }
 
     // Pagar con tarjeta y dejar el dinero ganando: solo si te alcanza para el pago.

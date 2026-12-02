@@ -40,7 +40,16 @@ const termLabel = (m: number) => (m >= 24 && m % 12 === 0 ? `${m / 12} años` : 
  * Con tarjeta a meses o con crédito (banco, agencia, tienda). Muestra en vivo
  * cuánto pagas cada periodo, cuánto pagas de más y si cabe en tu ingreso.
  */
-export function FinancingSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function FinancingSheet({
+  open,
+  onClose,
+  initialItem = 'car',
+}: {
+  open: boolean;
+  onClose: () => void;
+  /** Con qué empezar: 'computer' para "compré algo a meses". */
+  initialItem?: FinancingItem;
+}) {
   const accounts = useDocs('accounts');
   const profile = useData((s) => s.profile);
   const debts = useDocs('debts');
@@ -96,7 +105,7 @@ export function FinancingSheet({ open, onClose }: { open: boolean; onClose: () =
     setMore(false);
     setCardId(cards[0]?.id ?? '');
     setFromId(payable[0]?.id ?? '');
-    pick('car');
+    pick(initialItem);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 

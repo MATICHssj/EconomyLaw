@@ -159,6 +159,7 @@ export function entryToDocs(entry: ParsedEntry, ctx: UserContext, source: TxSour
       isSubscription: tx.categoryId === 'subscriptions',
       variable: looksVariableBill(entry.merchant ?? entry.description, tx.categoryId),
       history: [],
+      payMethod: 'manual',
       createdAt: stamp,
     };
     tx.recurringId = rec.id;

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  debtOverview,
   financingOwed,
   financingUpcoming,
   moneyAtWork,
@@ -199,6 +200,7 @@ export function useFinance() {
     ].sort((a, b) => a.date.localeCompare(b.date));
     const loansOwed = financingOwed(debts, today);
     const work = moneyAtWork({ accounts, balances, statements, today });
+    const debt = debtOverview({ accounts, balances, plans, debts, loans, today });
     const expiringCards = cardExpiryAlerts(accounts, today);
 
     const payday = profile?.payday ?? { type: 'biweekly' as const, days: [15, 30] };
@@ -236,6 +238,7 @@ export function useFinance() {
       owed,
       loansOwed,
       work,
+      debt,
       monthSummary,
       spentToDate,
       prevSamePoint,

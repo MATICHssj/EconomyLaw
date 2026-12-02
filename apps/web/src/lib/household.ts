@@ -80,7 +80,13 @@ export async function updateHousehold(
   patch: Partial<
     Pick<
       Household,
-      'name' | 'splitMode' | 'weights' | 'memberNames' | 'providerUid' | 'allowanceCents' | 'fundTargets'
+      | 'name'
+      | 'splitMode'
+      | 'weights'
+      | 'memberNames'
+      | 'providerUid'
+      | 'allowanceCents'
+      | 'fundTargets'
     >
   >,
 ): Promise<void> {

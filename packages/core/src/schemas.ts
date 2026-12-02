@@ -155,6 +155,8 @@ export const SettingsSchema = z.object({
   balanceCheckEvery: z.enum(BALANCE_CHECK_OPTIONS).default('weekly'),
   /** Último día en que revisaste tus saldos ('YYYY-MM-DD'). */
   balanceCheckedAt: isoDate.optional(),
+  /** Crear recordatorios solos para lo que se repite (suscripciones, servicios…). */
+  autoReminders: z.boolean().default(true),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 
@@ -336,6 +338,14 @@ export const RecurringSchema = z.object({
   variable: z.boolean().default(false),
   /** Lo que pagaste las últimas veces (para estimar el siguiente). */
   history: z.array(positiveCents).max(6).default([]),
+  /**
+   * Cómo se paga: "auto" se cobra solo (domiciliado o cargo a tarjeta),
+   * "manual" lo pagas tú (transferencia, app, ventanilla), "informal" en
+   * efectivo o a una persona (renta al casero, la señora de la limpieza…).
+   */
+  payMethod: z.enum(['auto', 'manual', 'informal']).default('manual'),
+  /** A quién le pagas (pagos informales). */
+  payee: z.string().max(60).optional(),
   createdAt: z.string(),
 });
 export type Recurring = z.infer<typeof RecurringSchema>;

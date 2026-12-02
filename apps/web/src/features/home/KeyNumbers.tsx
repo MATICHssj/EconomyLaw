@@ -4,6 +4,7 @@ import type { LucideIcon } from 'lucide-react';
 import {
   daysBetween,
   daysLeftInMonth,
+  formatMoney,
   formatMonthKey,
   isFeatureVisible,
   monthEnd,
@@ -105,9 +106,14 @@ export function KeyNumbers() {
     {
       label: 'Debes',
       cents: owed,
-      hint: owed <= 0 ? 'nada, ¡bien!' : owedHint,
+      hint:
+        owed <= 0
+          ? 'nada, ¡bien!'
+          : f.debt.monthlyCents > 0 && !settings.privacyMode
+            ? `pagas ${formatMoney(f.debt.monthlyCents)}/mes`
+            : owedHint,
       icon: CreditCard,
-      to: owedTo,
+      to: owed > 0 ? '/debes' : owedTo,
       tone: 'owed',
     },
   ];

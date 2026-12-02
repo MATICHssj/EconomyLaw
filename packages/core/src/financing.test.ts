@@ -135,3 +135,27 @@ describe('¿con cuál tarjeta pago hoy?', () => {
     expect(r.map((c) => c.accountId)).toEqual(['nu', 'bbva']);
   });
 });
+
+describe('lo que debes, todo junto', () => {
+  it('MSI, plazos, tarjeta (sin MSI) y personas, con cuándo terminas', async () => {
+    const { debtOverview } = await import('./financing');
+    const card = { id: 'nu', name: 'Nu', type: 'credit', archived: false, credit: { cutoffDay: 5, dueDay: 25, limitCents: 0, annualRate: 0.6, minPaymentRate: 0.05 } } as never;
+    const tv = { id: 'tv', description: 'Pantalla', totalCents: 1_200_000, months: 12, paidMonths: 0, accountId: 'nu', startDate: '2026-10-10', annualRate: 0, createdAt: 'x' };
+    const r = debtOverview({
+      accounts: [card],
+      balances: { nu: -1_500_000 },
+      plans: [tv],
+      debts: [{ id: 'auto', name: 'Auto', kind: 'car', balanceCents: 0, annualRate: 0.135, minPaymentCents: 0, createdAt: 'x', archived: false, plan: carPlan() }],
+      loans: [{ id: 'l', person: 'Mi tía', direction: 'borrowed', amountCents: 300_000, paidCents: 100_000, closed: false }],
+      today: '2026-12-02',
+    });
+    const msi = r.items.find((i) => i.kind === 'msi')!;
+    expect(msi).toMatchObject({ name: 'Pantalla', where: 'Nu', monthlyCents: 100_000, paid: 2, total: 12, owedCents: 1_000_000, endDate: '2027-09-10' });
+    expect(r.items.find((i) => i.kind === 'card')).toMatchObject({ owedCents: 500_000 });
+    expect(r.items.find((i) => i.kind === 'person')).toMatchObject({ name: 'Mi tía', owedCents: 200_000 });
+    expect(r.items.find((i) => i.kind === 'plazos')!.monthlyCents).toBeGreaterThan(600_000);
+    expect(r.timeline).toHaveLength(12);
+    expect(r.timeline[0]!.cents).toBeGreaterThan(100_000);
+    expect(r.freeMonth).toBe('2030-01');
+  });
+});

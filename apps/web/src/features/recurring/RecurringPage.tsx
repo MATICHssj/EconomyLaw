@@ -29,6 +29,7 @@ import {
   Sheet,
   Toggle,
 } from '@/components/ui';
+import { PayMethodFields, RecurringExamples } from '@/features/payments/PayMethodFields';
 import { CategoryPicker } from '@/features/transactions/CategoryPicker';
 
 export default function RecurringPage() {
@@ -67,6 +68,7 @@ export default function RecurringPage() {
     isSubscription: false,
     variable: false,
     history: [],
+    payMethod: 'manual',
     createdAt: new Date().toISOString(),
   });
 
@@ -267,6 +269,9 @@ function RecurringSheet({ value, onClose }: { value: Recurring | null; onClose: 
       }
     >
       <div className="space-y-4">
+        {!d.name && d.template.kind !== 'income' && (
+          <RecurringExamples onPick={(fn) => setD(fn(d))} />
+        )}
         <Segmented
           value={d.template.kind === 'income' ? 'income' : 'expense'}
           onChange={(k) =>
@@ -329,12 +334,16 @@ function RecurringSheet({ value, onClose }: { value: Recurring | null; onClose: 
             onChange={(c) => setT({ categoryId: c })}
           />
         </div>
-        <Toggle
-          label="Registrar automáticamente"
-          description="Al llegar la fecha lo anoto yo (útil para renta o quincena fija)."
-          checked={d.autoCreate}
-          onChange={(v) => setD({ ...d, autoCreate: v })}
-        />
+        {d.template.kind === 'income' ? (
+          <Toggle
+            label="Registrar automáticamente"
+            description="Al llegar la fecha lo anoto yo (útil para una quincena fija)."
+            checked={d.autoCreate}
+            onChange={(v) => setD({ ...d, autoCreate: v })}
+          />
+        ) : (
+          <PayMethodFields value={d} onChange={(p) => setD({ ...d, ...p })} />
+        )}
         <Toggle
           label="El monto cambia (luz, agua, gas…)"
           description="Uso el promedio de las últimas 3 veces como aproximado y al pagarlo me dices cuánto fue."

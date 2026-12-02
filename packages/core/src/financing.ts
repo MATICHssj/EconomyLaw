@@ -4,7 +4,8 @@ import { addDays, addMonths, daysBetween, type ISODate } from './dates';
 import type { UpcomingItem } from './recurring';
 import { LIABILITY_TYPES } from './institutions';
 import { splitCents } from './money';
-import type { Account, Debt, FinancingItem, FinancingPlan, LoanFrequency } from './schemas';
+import { installmentSchedule, planStatus } from './installments';
+import type { Account, Debt, FinancingItem, FinancingPlan, InstallmentPlan, LoanFrequency } from './schemas';
 
 /**
  * Compras a plazos: carro, casa, compu, celular, muebles o crédito de tienda.
@@ -460,4 +461,147 @@ export function financingUpcoming(debts: Debt[], today: ISODate, horizonDays = 3
 /** Lo que aún debes de capital en todas tus compras a plazos. */
 export function financingOwed(debts: Debt[], today: ISODate): number {
   return debts.filter((d) => !d.archived && d.plan).reduce((s, d) => s + financingStatus(d.plan!, today).balanceCents, 0);
+}
+
+// ——————————————————— Lo que debes, todo junto ———————————————————
+
+export interface OwedItem {
+  id: string;
+  kind: 'msi' | 'plazos' | 'card' | 'person';
+  name: string;
+  /** Dónde: la tarjeta, el banco, la agencia o la persona. */
+  where?: string;
+  /** Lo que aún debes. */
+  owedCents: number;
+  /** Lo que pagas cada mes (equivalente mensual). */
+  monthlyCents: number;
+  paid?: number;
+  total?: number;
+  nextDate?: ISODate;
+  /** Último pago: cuándo terminas. */
+  endDate?: ISODate;
+  /** Si tiene intereses (o es sin intereses). */
+  annualRate?: number;
+  refId: string;
+}
+
+export interface DebtOverview {
+  items: OwedItem[];
+  totalCents: number;
+  monthlyCents: number;
+  /** Próximos 12 meses: cuánto pagas de MSI y plazos cada mes. */
+  timeline: Array<{ month: string; cents: number }>;
+  /** Mes en que terminas de pagar todo lo que tiene fecha (MSI y plazos). */
+  freeMonth: string | null;
+}
+
+const PERIOD_TO_MONTH: Record<LoanFrequency, number> = { monthly: 1, biweekly: 2, weekly: 52 / 12 };
+
+/**
+ * Todo lo que debes en un solo lugar: cada compra a meses (cuánto falta, cuánto
+ * al mes y cuándo terminas), compras a plazos, lo que traes en tarjetas aparte de
+ * los MSI y lo que le debes a personas. Más una línea de tiempo de 12 meses.
+ */
+export function debtOverview(p: {
+  accounts: Account[];
+  balances: Record<string, number>;
+  plans: InstallmentPlan[];
+  debts: Debt[];
+  loans: Array<{ id: string; person: string; direction: 'lent' | 'borrowed'; amountCents: number; paidCents: number; dueDate?: ISODate | null; closed: boolean }>;
+  today: ISODate;
+}): DebtOverview {
+  const acc = new Map(p.accounts.map((a) => [a.id, a]));
+  const items: OwedItem[] = [];
+  const msiByCard = new Map<string, number>();
+  for (const plan of p.plans) {
+    const st = planStatus(plan, p.today);
+    if (st.done || st.remainingCents <= 0) continue;
+    const sched = installmentSchedule(plan);
+    if (plan.accountId) msiByCard.set(plan.accountId, (msiByCard.get(plan.accountId) ?? 0) + st.remainingCents);
+    items.push({
+      id: `msi_${plan.id}`,
+      kind: 'msi',
+      name: plan.description,
+      where: plan.accountId ? acc.get(plan.accountId)?.name : undefined,
+      owedCents: st.remainingCents,
+      monthlyCents: st.monthlyCents,
+      paid: st.paidCount,
+      total: plan.months,
+      nextDate: st.nextCharge?.date,
+      endDate: sched.at(-1)?.date,
+      annualRate: plan.annualRate,
+      refId: plan.id,
+    });
+  }
+  for (const d of p.debts) {
+    if (d.archived || !d.plan) continue;
+    const st = financingStatus(d.plan, p.today);
+    if (st.done) continue;
+    items.push({
+      id: `fin_${d.id}`,
+      kind: 'plazos',
+      name: d.name,
+      where: d.plan.lender,
+      owedCents: st.balanceCents,
+      monthlyCents: Math.round((st.next?.paymentCents ?? 0) * PERIOD_TO_MONTH[d.plan.frequency]),
+      paid: st.paidCount,
+      total: st.totalCount,
+      nextDate: st.next?.date,
+      endDate: st.rows.at(-1)?.date,
+      annualRate: d.plan.annualRate,
+      refId: d.id,
+    });
+  }
+  for (const a of p.accounts) {
+    if (a.archived || (a.type !== 'credit' && a.type !== 'loan')) continue;
+    const owed = Math.max(0, -(p.balances[a.id] ?? 0));
+    const rest = owed - (msiByCard.get(a.id) ?? 0);
+    if (rest <= 0) continue;
+    items.push({
+      id: `card_${a.id}`,
+      kind: 'card',
+      name: a.type === 'credit' ? `${a.name} (compras normales)` : a.name,
+      owedCents: rest,
+      monthlyCents: 0,
+      annualRate: a.credit?.annualRate,
+      refId: a.id,
+    });
+  }
+  for (const l of p.loans) {
+    if (l.closed || l.direction !== 'borrowed') continue;
+    const owed = Math.max(0, l.amountCents - l.paidCents);
+    if (!owed) continue;
+    items.push({ id: `loan_${l.id}`, kind: 'person', name: l.person, owedCents: owed, monthlyCents: 0, nextDate: l.dueDate ?? undefined, refId: l.id });
+  }
+
+  // Línea de tiempo: lo que pagas cada mes de MSI y plazos.
+  const months = Array.from({ length: 12 }, (_, i) => addMonths(p.today, i).slice(0, 7));
+  const byMonth = new Map(months.map((m) => [m, 0]));
+  let last: string | null = null;
+  for (const plan of p.plans) {
+    const st = planStatus(plan, p.today);
+    for (const c of installmentSchedule(plan).slice(st.paidCount)) {
+      const m = c.date.slice(0, 7);
+      if (byMonth.has(m)) byMonth.set(m, byMonth.get(m)! + c.amountCents);
+      if (!last || m > last) last = m;
+    }
+  }
+  for (const d of p.debts) {
+    if (d.archived || !d.plan) continue;
+    const st = financingStatus(d.plan, p.today);
+    for (const r of st.rows.slice(st.paidCount)) {
+      const m = r.date.slice(0, 7);
+      if (byMonth.has(m)) byMonth.set(m, byMonth.get(m)! + r.paymentCents);
+      if (!last || m > last) last = m;
+    }
+  }
+  const order: Record<OwedItem['kind'], number> = { msi: 0, plazos: 1, card: 2, person: 3 };
+  items.sort((a, b) => order[a.kind] - order[b.kind] || (a.endDate ?? '').localeCompare(b.endDate ?? ''));
+  return {
+    items,
+    totalCents: items.reduce((s, i) => s + i.owedCents, 0),
+    monthlyCents: items.reduce((s, i) => s + i.monthlyCents, 0),
+    timeline: months.map((m) => ({ month: m, cents: byMonth.get(m) ?? 0 })),
+    freeMonth: last ? addMonths(`${last}-01`, 1).slice(0, 7) : null,
+  };
 }

@@ -2,6 +2,7 @@ import {
   ACCOUNT_TYPE_ICONS,
   INSTITUTION_MAP,
   addMonths,
+  formatMoney,
   INCOME_KIND_INFO,
   looksVariableBill,
   recordVariablePayment,
@@ -640,6 +641,7 @@ export function entryToChanges(
       remindDaysBefore: 2,
       variable: looksVariableBill(entry.merchant ?? entry.description, tx.categoryId),
       history: [],
+      payMethod: 'manual',
       autoCreate: false,
       active: true,
       isSubscription: tx.categoryId === 'subscriptions',
@@ -675,16 +677,30 @@ export async function commitEntries(
     return txs;
   }
   const first = txs[0]!;
+  // Compras a meses: deja claro cuánto vas a pagar cada mes y dónde verlo.
+  const plan = all.find((c) => c.col === 'installmentPlans' && c.after)?.after as
+    InstallmentPlan | undefined;
   const msg =
-    txs.length > 1 ? `${txs.length} movimientos guardados` : `Guardado: ${first.description}`;
+    txs.length > 1
+      ? `${txs.length} movimientos guardados`
+      : plan
+        ? `${first.description}: a ${plan.months} meses, ${formatMoney(Math.ceil(plan.totalCents / plan.months))} al mes`
+        : `Guardado: ${first.description}`;
   await commitWithUndo(
     all,
     msg,
     txs.length === 1
-      ? { label: 'Editar', onClick: () => useUI.getState().editTx(first.id) }
+      ? plan
+        ? { label: 'Lo que debo', onClick: () => void navigateTo('/debes') }
+        : { label: 'Editar', onClick: () => useUI.getState().editTx(first.id) }
       : undefined,
   );
   return txs;
+}
+
+/** Ir a una pantalla desde fuera de React (avisos con botón). */
+function navigateTo(path: string) {
+  location.hash = `#${path}`;
 }
 
 // ——————————————————— Editar / borrar movimientos ———————————————————

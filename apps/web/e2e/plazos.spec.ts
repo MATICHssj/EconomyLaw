@@ -31,6 +31,6 @@ test('compra a plazos: simular un auto, guardarlo y marcar un pago', async ({ pa
   await expect(page.getByText('Pago 1 de 48')).toBeVisible();
 
   await page.goto('./');
-  await expect(page.getByRole('region', { name: 'Tu dinero hoy' }).getByRole('link', { name: /Debes/ })).toContainText('en créditos');
+  await expect(page.getByRole('region', { name: 'Tu dinero hoy' }).getByRole('link', { name: /Debes/ })).toContainText(/pagas \$6,7\d\d/);
   expect(errors).toEqual([]);
 });

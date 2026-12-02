@@ -313,6 +313,12 @@ export default function SettingsPage() {
           <p className="text-sm text-income">Notificaciones activadas en este dispositivo.</p>
         )}
         <Toggle
+          label="Recordatorios automáticos"
+          description="Si algo se repite (Netflix, el gimnasio, el internet…), creo el recordatorio solo y te aviso 2 días antes."
+          checked={settings.autoReminders}
+          onChange={(v) => void updateSettings({ autoReminders: v })}
+        />
+        <Toggle
           label="Pagos de tarjeta"
           description={`Aviso ${settings.notifications.cardDueDaysBefore} días antes de la fecha límite`}
           checked={settings.notifications.cardDue}

@@ -214,7 +214,7 @@ export function generateDemoData(today: ISODate, now = new Date().toISOString())
     { id: `${DEMO_PREFIX}debt_coppel`, name: 'Crédito Coppel', kind: 'personal', balanceCents: 640000, annualRate: 0.85, minPaymentCents: 90000, accountId: null, createdAt: now, archived: false },
   ];
 
-  const rec = (r: Omit<Recurring, 'createdAt' | 'active' | 'remindDaysBefore' | 'autoCreate' | 'isSubscription' | 'variable' | 'history'> & Partial<Recurring>): Recurring => ({
+  const rec = (r: Omit<Recurring, 'createdAt' | 'active' | 'remindDaysBefore' | 'autoCreate' | 'isSubscription' | 'variable' | 'history' | 'payMethod'> & Partial<Recurring>): Recurring => ({
     createdAt: now,
     active: true,
     remindDaysBefore: 2,
@@ -222,6 +222,7 @@ export function generateDemoData(today: ISODate, now = new Date().toISOString())
     isSubscription: false,
     variable: false,
     history: [],
+    payMethod: 'manual',
     ...r,
   });
   const nextOn = (day: number) => {
@@ -230,8 +231,8 @@ export function generateDemoData(today: ISODate, now = new Date().toISOString())
     return thisMonth > today ? thisMonth : addMonths(thisMonth, 1);
   };
   const recurring: Recurring[] = [
-    rec({ id: `${DEMO_PREFIX}rec_rent`, name: 'Renta', template: { kind: 'expense', amountCents: 750000, currency: 'MXN', accountId: `${DEMO_PREFIX}bbva`, categoryId: 'housing', description: 'Renta', tags: [] }, frequency: 'monthly', nextDate: nextOn(1), remindDaysBefore: 3 }),
-    rec({ id: `${DEMO_PREFIX}rec_net`, name: 'Internet Totalplay', template: { kind: 'expense', amountCents: 58900, currency: 'MXN', accountId: `${DEMO_PREFIX}bbva`, categoryId: 'utilities', description: 'Internet', merchant: 'Totalplay', tags: [] }, frequency: 'monthly', nextDate: nextOn(3) }),
+    rec({ id: `${DEMO_PREFIX}rec_rent`, name: 'Renta', template: { kind: 'expense', amountCents: 750000, currency: 'MXN', accountId: `${DEMO_PREFIX}bbva`, categoryId: 'housing', description: 'Renta', tags: [] }, frequency: 'monthly', nextDate: nextOn(1), remindDaysBefore: 3, payMethod: 'informal', payee: 'Don Ramiro (casero)' }),
+    rec({ id: `${DEMO_PREFIX}rec_net`, name: 'Internet Totalplay', template: { kind: 'expense', amountCents: 58900, currency: 'MXN', accountId: `${DEMO_PREFIX}bbva`, categoryId: 'utilities', description: 'Internet', merchant: 'Totalplay', tags: [] }, frequency: 'monthly', nextDate: nextOn(3), payMethod: 'auto', autoCreate: true }),
     // La luz de CFE llega cada 2 meses y cambia de monto: se estima con las últimas veces.
     rec({ id: `${DEMO_PREFIX}rec_cfe`, name: 'Luz (CFE)', template: { kind: 'expense', amountCents: 46000, currency: 'MXN', accountId: `${DEMO_PREFIX}bbva`, categoryId: 'utilities', description: 'Luz', merchant: 'CFE', tags: [] }, frequency: 'bimonthly', nextDate: nextOn(12), variable: true, history: [38000, 52000, 48000] }),
     rec({ id: `${DEMO_PREFIX}rec_salary`, name: 'Quincena', template: { kind: 'income', amountCents: quincena, currency: 'MXN', accountId: `${DEMO_PREFIX}bbva`, categoryId: 'salary', description: 'Quincena', tags: [] }, frequency: 'biweekly', nextDate: splitISO(today).day < 15 ? makeISODate(splitISO(today).year, splitISO(today).month, 15) : makeISODate(splitISO(today).year, splitISO(today).month, 31) }),

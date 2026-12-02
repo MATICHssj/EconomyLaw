@@ -38,6 +38,7 @@ import {
 } from '@/components/ui';
 import { CategoryPicker } from '@/features/transactions/CategoryPicker';
 import { PayPlanCard } from './PayPlanCard';
+import { PayMethodFields, RecurringExamples } from './PayMethodFields';
 
 function when(u: UpcomingItem): string {
   if (u.daysUntil < 0) return `Venció hace ${-u.daysUntil} ${u.daysUntil === -1 ? 'día' : 'días'}`;
@@ -84,6 +85,7 @@ export default function PaymentsPage() {
     if (u.type === 'recurring') {
       const r = recurring.find((x) => x.id === u.refId);
       if (!r || r.nextDate !== u.date) return null;
+      if (r.autoCreate) return <span className="text-xs text-muted">se anota solo</span>;
       return (
         <Button
           size="sm"
@@ -148,6 +150,8 @@ export default function PaymentsPage() {
         <p className={cx('text-sm', u.daysUntil < 0 ? 'text-rose-600' : 'text-muted')}>
           {when(u)}
           {u.type === 'installment' && ' · va en tu tarjeta'}
+          {u.payMethod === 'auto' && ' · se cobra solo'}
+          {u.payMethod === 'informal' && ` · en efectivo${u.payee ? ` a ${u.payee}` : ''}`}
         </p>
       </div>
       <div className="flex flex-col items-end gap-1">
@@ -202,6 +206,19 @@ export default function PaymentsPage() {
       )}
 
       <PayPlanCard />
+
+      <Link
+        to="/debes"
+        className="flex items-center justify-between rounded-2xl border border-line bg-surface p-3 text-sm hover:border-accent-300"
+      >
+        <span>
+          <b className="text-ink">Lo que debes</b>{' '}
+          <span className="text-muted">· lo que compraste a meses, a plazos y en tarjetas</span>
+        </span>
+        <span className="font-semibold text-accent-700">
+          <Money cents={f.debt.totalCents} />
+        </span>
+      </Link>
 
       {overdue.length > 0 && (
         <Card className="border-rose-200 dark:border-rose-900">
@@ -302,6 +319,7 @@ function ReminderSheet({ value, onClose }: { value: Recurring | null; onClose: (
       }
     >
       <div className="space-y-4">
+        {!d.name && <RecurringExamples onPick={(fn) => setD(fn(d))} />}
         <Input
           label="¿Qué hay que pagar?"
           value={d.name}
@@ -321,6 +339,7 @@ function ReminderSheet({ value, onClose }: { value: Recurring | null; onClose: (
           label="El monto cambia (luz, agua, gas…)"
           description="Te muestro un aproximado con lo de las últimas veces y al pagarlo me dices cuánto fue."
         />
+        <PayMethodFields value={d} onChange={(p) => setD({ ...d, ...p })} />
         <div className="grid grid-cols-2 gap-3">
           <Input
             label="Fecha límite"

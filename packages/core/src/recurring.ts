@@ -62,6 +62,11 @@ export interface UpcomingItem {
   remindDaysBefore?: number;
   /** Monto aproximado (luz, agua, gas: cambia cada vez). */
   estimated?: boolean;
+  /** Cómo se paga: se cobra solo, lo pagas tú o informal (efectivo / a una persona). */
+  payMethod?: 'auto' | 'manual' | 'informal';
+  payee?: string;
+  /** Cuenta de donde sale (para avisar si no hay saldo en un cargo automático). */
+  accountId?: string | null;
 }
 
 /**
@@ -111,6 +116,9 @@ export function upcomingRecurring(recurrings: Recurring[], today: ISODate, days 
         refId: r.id,
         remindDaysBefore: r.remindDaysBefore,
         estimated: r.variable || undefined,
+        payMethod: r.autoCreate ? 'auto' : r.payMethod,
+        payee: r.payee,
+        accountId: r.template.accountId,
       })),
     )
     .sort((a, b) => a.date.localeCompare(b.date));
@@ -163,4 +171,68 @@ export function recordVariablePayment(r: Pick<Recurring, 'history' | 'template'>
 /** ¿Suena a servicio que cambia de monto? (para sugerirlo al crear el recordatorio) */
 export function looksVariableBill(name: string, categoryId?: string | null): boolean {
   return categoryId === 'utilities' || /\b(luz|cfe|agua|gas|predial|tel[eé]fono|telmex|electricidad|sacmex|siapa|comapa)\b/i.test(name);
+}
+
+export const PAY_METHOD_LABELS: Record<'auto' | 'manual' | 'informal', string> = {
+  auto: 'Se cobra solo',
+  manual: 'Lo pago yo',
+  informal: 'Informal',
+};
+
+/** Ejemplos para crear recordatorios con un toque (el monto lo pones tú). */
+export interface RecurringExample {
+  name: string;
+  categoryId: string;
+  frequency: Recurring['frequency'];
+  payMethod: 'auto' | 'manual' | 'informal';
+  isSubscription?: boolean;
+  variable?: boolean;
+  group: 'Suscripciones' | 'Servicios' | 'Casa y escuela' | 'Créditos y seguros';
+}
+
+export const RECURRING_EXAMPLES: RecurringExample[] = [
+  { name: 'Netflix', categoryId: 'subscriptions', frequency: 'monthly', payMethod: 'auto', isSubscription: true, group: 'Suscripciones' },
+  { name: 'Spotify', categoryId: 'subscriptions', frequency: 'monthly', payMethod: 'auto', isSubscription: true, group: 'Suscripciones' },
+  { name: 'Disney+', categoryId: 'subscriptions', frequency: 'monthly', payMethod: 'auto', isSubscription: true, group: 'Suscripciones' },
+  { name: 'Max', categoryId: 'subscriptions', frequency: 'monthly', payMethod: 'auto', isSubscription: true, group: 'Suscripciones' },
+  { name: 'Prime Video', categoryId: 'subscriptions', frequency: 'monthly', payMethod: 'auto', isSubscription: true, group: 'Suscripciones' },
+  { name: 'YouTube Premium', categoryId: 'subscriptions', frequency: 'monthly', payMethod: 'auto', isSubscription: true, group: 'Suscripciones' },
+  { name: 'iCloud / Google One', categoryId: 'subscriptions', frequency: 'monthly', payMethod: 'auto', isSubscription: true, group: 'Suscripciones' },
+  { name: 'Xbox / PlayStation', categoryId: 'subscriptions', frequency: 'monthly', payMethod: 'auto', isSubscription: true, group: 'Suscripciones' },
+  { name: 'Gimnasio', categoryId: 'sports', frequency: 'monthly', payMethod: 'auto', isSubscription: true, group: 'Suscripciones' },
+  { name: 'Internet', categoryId: 'utilities', frequency: 'monthly', payMethod: 'manual', group: 'Servicios' },
+  { name: 'Plan de celular', categoryId: 'utilities', frequency: 'monthly', payMethod: 'auto', group: 'Servicios' },
+  { name: 'Luz (CFE)', categoryId: 'utilities', frequency: 'bimonthly', payMethod: 'manual', variable: true, group: 'Servicios' },
+  { name: 'Agua', categoryId: 'utilities', frequency: 'monthly', payMethod: 'manual', variable: true, group: 'Servicios' },
+  { name: 'Gas', categoryId: 'utilities', frequency: 'monthly', payMethod: 'informal', variable: true, group: 'Servicios' },
+  { name: 'Renta', categoryId: 'housing', frequency: 'monthly', payMethod: 'informal', group: 'Casa y escuela' },
+  { name: 'Colegiatura', categoryId: 'education', frequency: 'monthly', payMethod: 'manual', group: 'Casa y escuela' },
+  { name: 'Limpieza de la casa', categoryId: 'home', frequency: 'weekly', payMethod: 'informal', group: 'Casa y escuela' },
+  { name: 'Mantenimiento (condominio)', categoryId: 'housing', frequency: 'monthly', payMethod: 'manual', group: 'Casa y escuela' },
+  { name: 'Pago del auto', categoryId: 'car', frequency: 'monthly', payMethod: 'auto', group: 'Créditos y seguros' },
+  { name: 'Seguro del auto', categoryId: 'car', frequency: 'yearly', payMethod: 'manual', group: 'Créditos y seguros' },
+  { name: 'Seguro de gastos médicos', categoryId: 'health', frequency: 'yearly', payMethod: 'manual', group: 'Créditos y seguros' },
+  { name: 'Predial', categoryId: 'taxes', frequency: 'yearly', payMethod: 'manual', group: 'Créditos y seguros' },
+  { name: 'Tenencia / refrendo', categoryId: 'taxes', frequency: 'yearly', payMethod: 'manual', group: 'Créditos y seguros' },
+];
+
+/**
+ * Cargos automáticos de los próximos días que tu cuenta no alcanza a cubrir
+ * (para avisarte antes de que te rebote el cobro).
+ */
+export function autoChargeShortfalls(
+  upcoming: UpcomingItem[],
+  balances: Record<string, number>,
+  days = 3,
+): Array<{ item: UpcomingItem; balanceCents: number }> {
+  const out: Array<{ item: UpcomingItem; balanceCents: number }> = [];
+  const used = new Map<string, number>();
+  for (const u of [...upcoming].sort((a, b) => a.date.localeCompare(b.date))) {
+    if (u.payMethod !== 'auto' || u.direction !== 'out' || !u.accountId || u.daysUntil > days || u.daysUntil < 0) continue;
+    const need = (used.get(u.accountId) ?? 0) + u.amountCents;
+    used.set(u.accountId, need);
+    const bal = balances[u.accountId] ?? 0;
+    if (bal < need) out.push({ item: u, balanceCents: bal });
+  }
+  return out;
 }

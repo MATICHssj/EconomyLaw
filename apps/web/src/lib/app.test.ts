@@ -216,7 +216,11 @@ describe('varios ingresos', () => {
   it('dos sueldos y un negocio: cada depósito se asigna a su fuente', async () => {
     const oxxo = newIncomeSource('salary', { name: 'Sueldo Oxxo', amountCents: 450_000 });
     const cine = newIncomeSource('salary', { name: 'Sueldo Cinépolis', amountCents: 300_000 });
-    const tortas = newIncomeSource('business', { name: 'Tortas', tag: 'tortas', amountCents: 600_000 });
+    const tortas = newIncomeSource('business', {
+      name: 'Tortas',
+      tag: 'tortas',
+      amountCents: 600_000,
+    });
     await saveIncomeSources([oxxo, cine, tortas]);
     await waitFor(() => useData.getState().profile?.incomeSources?.length === 3);
     expect(useData.getState().profile).toMatchObject({
@@ -239,7 +243,13 @@ describe('servicios que cambian de monto', () => {
     const rec = RecurringSchema.parse({
       id: 'luz',
       name: 'Luz (CFE)',
-      template: { kind: 'expense', amountCents: 40_000, accountId: null, categoryId: 'utilities', description: 'Luz' },
+      template: {
+        kind: 'expense',
+        amountCents: 40_000,
+        accountId: null,
+        categoryId: 'utilities',
+        description: 'Luz',
+      },
       frequency: 'bimonthly',
       nextDate: todayISO(),
       variable: true,
@@ -280,14 +290,20 @@ describe('compras a plazos', () => {
     });
     await createFinancing({ name: 'Mi auto', plan, recordDownPayment: true });
     await waitFor(() => debts().length === 1 && txs().length === 1);
-    expect(txs()[0]).toMatchObject({ amountCents: 6_000_000, categoryId: 'car', description: 'Enganche: Mi auto' });
+    expect(txs()[0]).toMatchObject({
+      amountCents: 6_000_000,
+      categoryId: 'car',
+      description: 'Enganche: Mi auto',
+    });
 
     const id = debts()[0]!.id;
     await payFinancing(id);
     await waitFor(() => txs().length === 3);
     const pay = txs().filter((t) => t.description.includes('(1/48)'));
     expect(pay.map((t) => t.categoryId).sort()).toEqual(['car', 'debt_costs']);
-    expect(pay.reduce((sum, t) => sum + t.amountCents, 0)).toBe(financingStatus(plan, today).rows[0]!.paymentCents);
+    expect(pay.reduce((sum, t) => sum + t.amountCents, 0)).toBe(
+      financingStatus(plan, today).rows[0]!.paymentCents,
+    );
     expect(debts()[0]!.plan!.paidCount).toBe(1);
 
     const before = financingStatus(debts()[0]!.plan!, today).interestLeftCents;
@@ -296,7 +312,10 @@ describe('compras a plazos', () => {
     expect(financingStatus(debts()[0]!.plan!, today).interestLeftCents).toBeLessThan(before);
 
     // Domiciliado: el pago que ya venció se anota solo.
-    await saveDoc('debts', { ...debts()[0]!, plan: { ...debts()[0]!.plan!, autopay: true } } as never);
+    await saveDoc('debts', {
+      ...debts()[0]!,
+      plan: { ...debts()[0]!.plan!, autopay: true },
+    } as never);
     await waitFor(() => debts()[0]!.plan!.autopay);
     const n = await processDueFinancing(today);
     expect(n).toBe(1);
@@ -317,8 +336,14 @@ describe('compras a plazos', () => {
       cardAccountId: card.id,
       downFromAccountId: null,
     });
-    await waitFor(() => useData.getState().data.installmentPlans.length === 1 && txs().length === 2);
-    expect(useData.getState().data.installmentPlans[0]).toMatchObject({ months: 12, totalCents: 1_800_000, accountId: card.id });
+    await waitFor(
+      () => useData.getState().data.installmentPlans.length === 1 && txs().length === 2,
+    );
+    expect(useData.getState().data.installmentPlans[0]).toMatchObject({
+      months: 12,
+      totalCents: 1_800_000,
+      accountId: card.id,
+    });
   });
 });
 
@@ -338,7 +363,11 @@ describe('reiniciar desde cero', () => {
 
     await resetEverything({ keepRescue: true });
     await waitFor(() => txs().length === 0 && !s().profile?.onboarded);
-    expect(s().settings).toMatchObject({ theme: 'dark', pinEnabled: true, budgetMethod: 'category' });
+    expect(s().settings).toMatchObject({
+      theme: 'dark',
+      pinEnabled: true,
+      budgetMethod: 'category',
+    });
     expect(localStorage.getItem('fina:lessons')).toBeNull();
 
     const rescue = await getRescue();
@@ -402,6 +431,29 @@ describe('Aprende', () => {
     expect(new Set(ids).size).toBe(ids.length);
     for (const p of Object.values(PATHS)) for (const id of p.lessons) expect(ids).toContain(id);
     const { PERSONA_INFO } = await import('@fina/core');
-    for (const p of Object.values(PERSONA_INFO)) for (const id of p.lessons) expect(ids).toContain(id);
+    for (const p of Object.values(PERSONA_INFO))
+      for (const id of p.lessons) expect(ids).toContain(id);
+  });
+});
+
+describe('recordatorios automáticos', () => {
+  it('lo que se repite se vuelve recordatorio una sola vez', async () => {
+    await freshApp();
+    localStorage.removeItem('fina:auto-reminders');
+    const { processAutoReminders } = await import('@/lib/autoReminders');
+    const today = todayISO();
+    for (const days of [62, 32, 2])
+      await commitEntries(entries(`netflix 299`), { date: addDays(today, -days) });
+    await waitFor(() => txs().length === 3);
+    const names = await processAutoReminders(today);
+    expect(names).toEqual(['Netflix']);
+    await waitFor(() => useData.getState().data.recurring.length === 1);
+    const rec = useData.getState().data.recurring[0]!;
+    expect(rec).toMatchObject({ frequency: 'monthly', remindDaysBefore: 2 });
+    expect(rec.nextDate >= today).toBe(true);
+    // Si lo borras, no se vuelve a crear.
+    await applyChanges([{ space: 'personal', col: 'recurring', before: rec, after: null }]);
+    await waitFor(() => useData.getState().data.recurring.length === 0);
+    expect(await processAutoReminders(today)).toEqual([]);
   });
 });

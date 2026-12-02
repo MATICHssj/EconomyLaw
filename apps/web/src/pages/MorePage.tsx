@@ -31,6 +31,12 @@ const SECTIONS: Array<{ title: string; tiles: Tile[] }> = [
     tiles: [
       { to: '/pagos', emoji: 'i:calendarClock', label: 'Pagos pendientes', feature: 'payments' },
       { to: '/ingresos', emoji: 'i:salary', label: 'Tus ingresos', feature: 'income' },
+      {
+        to: '/debes',
+        emoji: 'i:card',
+        label: 'Lo que debes (meses y plazos)',
+        feature: 'financing',
+      },
       { to: '/viajes', emoji: 'i:luggage', label: 'Viajes', feature: 'trips' },
       { to: '/cuentas', emoji: '🏦', label: 'Cuentas', feature: 'accounts' },
       { to: '/tarjetas', emoji: '💳', label: 'Tus tarjetas y MSI', feature: 'creditCards' },

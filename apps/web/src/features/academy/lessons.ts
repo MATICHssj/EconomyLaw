@@ -652,6 +652,22 @@ const INCOME_LESSONS: Lesson[] = [
     ],
     tryIt: { label: 'Ver mis pagos', to: '/pagos' },
   },
+  {
+    id: 'formas-de-pago',
+    emoji: 'i:repeat',
+    title: 'Domiciliado, transferencia o en efectivo: que no se te pase ninguno',
+    minutes: 2,
+    track: 'app',
+    level: 'basic',
+    body: [
+      'Cada pago fijo en **Pagos** tiene su forma: **se cobra solo** (domiciliado o cargo a tu tarjeta), **lo pago yo** (transferencia, app, ventanilla) o **informal** (en efectivo o a una persona, como la renta al casero).',
+      'Lo que **se cobra solo** lo anoto en su fecha y te aviso si tu cuenta **no alcanza** unos días antes, para que no te rebote ni te cobren comisión.',
+      'Lo que **pagas tú** o es **informal** te lo recuerdo antes y lo marcas con “Ya lo pagué”. En lo informal puedes poner **a quién** le pagas.',
+      'Hay **ejemplos** listos: Netflix, Spotify, gimnasio, luz, agua, renta, colegiatura, pago del auto, seguros… Y si algo se repite en tus movimientos, **creo el recordatorio solo**.',
+      'Todo lo que compraste **a meses** o a plazos lo ves junto en **Más → Lo que debes**: cuánto falta, cuánto al mes y cuándo terminas.',
+    ],
+    tryIt: { label: 'Ver mis pagos', to: '/pagos' },
+  },
 ];
 
 export const LESSONS: Lesson[] = [
