@@ -13,6 +13,9 @@ const EXAMPLES = [
   ['Foto del ticket', 'Leo el total, el comercio y la fecha'],
   ['saldo · hoy · semana · mes', 'Resúmenes al instante'],
   ['presupuesto comida', '¿Cuánto te queda?'],
+  ['debo', 'Lo que debes a meses, a plazos y en tarjetas'],
+  ['pagos', 'Lo que tienes que pagar en los próximos 15 días'],
+  ['+3200 comisiones · vendí 900', 'Ingresos de cada fuente'],
   ['deshacer', 'Borra lo último que mandaste'],
   ['¿cuánto llevo en uber este mes?', 'Preguntas con tus datos reales'],
 ];

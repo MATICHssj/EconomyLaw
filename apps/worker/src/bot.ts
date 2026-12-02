@@ -4,8 +4,12 @@ import {
   buildDefaultCategories,
   computeBalances,
   availableMoney,
+  debtOverview,
+  financingUpcoming,
   formatLongDate,
   formatMoney,
+  formatMonthKey,
+  upcomingRecurring,
   monthKey,
   monthStart,
   startOfWeek,
@@ -15,7 +19,9 @@ import {
   type Account,
   type Budget,
   type Category,
+  type Debt,
   type InstallmentPlan,
+  type Recurring,
   type Loan,
   type Profile,
   type Rule,
@@ -46,7 +52,7 @@ const HELP = `Así me usas 👇
 • *tacos 120, refresco 25* → varios a la vez
 • *cena 900 entre 3* · *tv 12000 a 12 msi con nu*
 • 🎤 Nota de voz o 📸 foto del ticket
-Comandos: *saldo*, *hoy*, *semana*, *mes*, *presupuesto comida*, *cuentas*, *deshacer*, *desvincular*
+Comandos: *saldo*, *debo*, *pagos*, *hoy*, *semana*, *mes*, *presupuesto comida*, *cuentas*, *deshacer*, *desvincular*
 También pregúntame: _¿cuánto llevo en uber este mes?_`;
 
 const LINK_HELP = (appUrl: string) =>
@@ -181,6 +187,39 @@ async function processText(deps: BotDeps, uid: string, to: string, text: string,
     const balances = computeBalances(u.accounts, txs);
     const lines = u.accounts.filter((a) => !a.archived).map((a) => `${a.icon} ${a.name}: ${formatMoney(a.type === 'credit' ? Math.max(0, -(balances[a.id] ?? 0)) : (balances[a.id] ?? 0))}${a.type === 'credit' ? ' (debes)' : ''}`);
     return wa.text(to, `💰 Disponible: *${formatMoney(availableMoney(u.accounts, balances))}*\n${lines.join('\n') || 'Aún no tienes cuentas.'}`);
+  }
+  if (lower === 'debo' || lower === 'que debo' || lower === 'qué debo' || lower === 'deudas') {
+    const [txs, plans, debts] = await Promise.all([
+      store.list<Transaction>(`users/${uid}/transactions`),
+      store.list<InstallmentPlan>(`users/${uid}/installmentPlans`),
+      store.list<Debt>(`users/${uid}/debts`),
+    ]);
+    const d = debtOverview({ accounts: u.accounts, balances: computeBalances(u.accounts, txs), plans, debts, loans: u.loans, today });
+    if (!d.items.length) return wa.text(to, '🎉 No debes nada. ¡Bien!');
+    const month = (iso?: string) => (iso ? formatMonthKey(iso.slice(0, 7)).toLowerCase() : '');
+    const lines = d.items.slice(0, 10).map((i) =>
+      i.kind === 'msi' || i.kind === 'plazos'
+        ? `• ${i.name}: ${formatMoney(i.owedCents)} (${formatMoney(i.monthlyCents)}/mes, ${i.paid} de ${i.total}, terminas en ${month(i.endDate)})`
+        : `• ${i.name}: ${formatMoney(i.owedCents)}`,
+    );
+    return wa.text(
+      to,
+      `🧾 Debes *${formatMoney(d.totalCents)}* y pagas *${formatMoney(d.monthlyCents)}* al mes de meses y plazos.\n${lines.join('\n')}${d.freeMonth ? `\nSi no compras más a meses, quedas libre en ${formatMonthKey(d.freeMonth).toLowerCase()}.` : ''}`,
+    );
+  }
+  if (lower === 'pagos' || lower === 'que pago' || lower === 'qué pago') {
+    const recurring = await store.list<Recurring>(`users/${uid}/recurring`);
+    const debts = await store.list<Debt>(`users/${uid}/debts`);
+    const items = [...upcomingRecurring(recurring, today, 15), ...financingUpcoming(debts, today, 15)]
+      .filter((x) => x.direction === 'out')
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .slice(0, 8);
+    if (!items.length) return wa.text(to, '✅ No tienes pagos en los próximos 15 días.');
+    const when = (n: number) => (n < 0 ? 'vencido' : n === 0 ? 'hoy' : n === 1 ? 'mañana' : `en ${n} días`);
+    return wa.text(
+      to,
+      `🔔 *Próximos pagos*\n${items.map((x) => `• ${x.title}: ${x.estimated ? '~' : ''}${formatMoney(x.amountCents)} (${when(x.daysUntil)}${x.payMethod === 'auto' ? ', se cobra solo' : ''})`).join('\n')}`,
+    );
   }
   const period = ({ hoy: [today, 'Hoy'], semana: [startOfWeek(today), 'Esta semana'], mes: [monthStart(monthKey(today)), 'Este mes'] } as Record<string, [string, string]>)[lower];
   if (period) {

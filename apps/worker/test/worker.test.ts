@@ -223,3 +223,17 @@ describe('correos del banco', () => {
     expect(fromBank).toMatchObject({ duplicateOf: 'manual1', status: 'review' });
   });
 });
+
+describe('comandos debo y pagos', () => {
+  beforeEach(linkUser);
+  it('"debo" resume lo que compraste a meses', async () => {
+    await handleMessage(deps, msg('tv 12000 a 12 msi'));
+    await handleMessage(deps, msg('debo'));
+    expect(wa.last().body).toContain('Debes');
+    expect(wa.last().body).toMatch(/al mes de meses y plazos/);
+  });
+  it('"pagos" dice que no hay pagos próximos', async () => {
+    await handleMessage(deps, msg('pagos'));
+    expect(wa.last().body).toContain('No tienes pagos');
+  });
+});
