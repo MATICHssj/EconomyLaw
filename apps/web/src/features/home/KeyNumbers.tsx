@@ -31,7 +31,6 @@ function checkedLabel(ago: number | null): string {
 export function KeyNumbers() {
   const f = useFinance();
   const settings = useData((s) => s.settings);
-  const level = useData((s) => s.profile?.level ?? 'basic');
   const on = useFeatures();
   const loans = useData((s) => s.data.loans);
   const accounts = useDocs('accounts');

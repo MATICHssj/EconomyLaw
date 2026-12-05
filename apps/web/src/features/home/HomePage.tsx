@@ -55,7 +55,6 @@ export function HomePage() {
   const profile = useData((s) => s.profile);
   const settings = useData((s) => s.settings);
   const updateSettings = useData((s) => s.updateSettings);
-  const level = profile?.level ?? 'basic';
   const on = useFeatures();
   const user = useSession((s) => s.user);
   const txs = useDocs('transactions');

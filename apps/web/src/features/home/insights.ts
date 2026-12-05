@@ -24,7 +24,6 @@ export interface Insight {
 /** Alertas y mensajes con personalidad para la pantalla de Inicio. */
 export function useInsights(f: ReturnType<typeof useFinance>): Insight[] {
   const catMap = useCategoryMap();
-  const level = useData((s) => s.profile?.level ?? 'basic');
   const on = useFeatures();
   const txs = useData((s) => s.data.transactions);
   const income = useData((s) => s.profile?.monthlyIncomeCents);
@@ -164,5 +163,5 @@ export function useInsights(f: ReturnType<typeof useFinance>): Insight[] {
 
     const order = { bad: 0, warn: 1, info: 2, good: 3 };
     return out.sort((a, b) => order[a.tone] - order[b.tone]);
-  }, [f, catMap, level, txs, income]);
+  }, [f, catMap, on, txs, income]);
 }

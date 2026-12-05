@@ -32,7 +32,6 @@ export default function AccountDetailPage() {
   const { id } = useParams();
   const account = useData((s) => s.data.accounts.find((a) => a.id === id));
   const allTxs = useData((s) => s.data.transactions);
-  const level = useData((s) => s.profile?.level ?? 'basic');
   const on = useFeatures();
   const f = useFinance();
   const [editOpen, setEditOpen] = useState(false);

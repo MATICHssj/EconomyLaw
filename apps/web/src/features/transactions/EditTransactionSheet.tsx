@@ -36,7 +36,6 @@ export function EditTransactionSheet() {
   const tx = useData((s) => s.data.transactions.find((t) => t.id === id));
   const allAccounts = useData((s) => s.data.accounts);
   const accounts = allAccounts.filter((a) => !a.archived || a.id === tx?.accountId);
-  const level = useData((s) => s.profile?.level ?? 'basic');
   const on = useFeatures();
   const trips = useData((s) => s.data.trips);
   const { household, uid, partner } = usePartner();

@@ -55,7 +55,6 @@ export default function ReportsPage() {
   const txs = useDocs('transactions');
   const plans = useDocs('installmentPlans');
   const catMap = useCategoryMap();
-  const level = useData((s) => s.profile?.level ?? 'basic');
   const on = useFeatures();
   const privacy = useData((s) => s.settings.privacyMode);
   const expert = on('netWorth');
