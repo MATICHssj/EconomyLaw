@@ -1,5 +1,72 @@
-# Fina
+# Fina · finanzas personales que se anotan en 3 segundos
 
-App de finanzas personales para México: anota un gasto en 3 segundos ("galleta 30") desde la app o por WhatsApp, y crece contigo desde lo básico hasta presupuestos, deudas, inversiones y finanzas en pareja.
+**Fina** es una app de finanzas personales hecha para México: registras un gasto escribiendo *“galleta 30”* (en la app, por voz o por WhatsApp) y la app crece contigo, desde *“solo quiero saber en qué se me va”* hasta presupuestos por sobres, tarjetas con fecha de corte, MSI, deudas, tandas, inversiones, patrimonio, deducibles del SAT y **finanzas en pareja**.
 
-La especificación completa está en [`docs/INSTRUCCIONES-APP-FINANZAS.md`](docs/INSTRUCCIONES-APP-FINANZAS.md).
+> Funciona en el navegador, se instala en iPhone, Android y computadora, trabaja sin internet y toda la infraestructura cabe en planes gratuitos (sin tarjeta de crédito).
+
+## Qué hace
+
+| | |
+|---|---|
+| ✍️ **Captura en 3 segundos** | Una línea de texto: monto, categoría, cuenta y fecha se adivinan solos. Entiende `tv 12000 a 12 msi con nu`, `cena 900 entre 3`, `+15000 quincena`, `le presté 200 a Juan`, `hotel 200 dls #viaje`, faltas de ortografía y varios gastos en un mensaje. Aprende de tus correcciones. |
+| 📊 **Todo de un vistazo** | En Inicio: cuánto **tienes hoy**, cuánto **te entró**, cuánto **gastaste** este mes y cuánto **debes**. Con “Ponte al corriente” le dices a la app cuánto tienes de verdad en cada cuenta (te lo pregunta al abrirla cada semana) y ajusta sin inflar tus gastos. |
+| 🌱 **3 niveles** | Básico, Organizado y Experto: la interfaz muestra solo lo que necesitas. Subir de nivel no pierde nada. |
+| 💬 **WhatsApp** | Texto, notas de voz y fotos de tickets. Comandos (`saldo`, `hoy`, `mes`, `deshacer`…), botones para corregir y preguntas (“¿cuánto llevo en Uber?”). |
+| 🇲🇽 **Hecha para México** | Quincenas, MSI, fecha de corte/pago, “pago para no generar intereses”, tandas, CETES, Afore, vales, OXXO, CFDI y deducciones personales. |
+| ✈️ **Viajes** | Presupuesto por rubro, cuánto apartar por quincena o en cuántos meses lo pagas con tarjeta (MSI o con intereses), itinerario día por día y detección automática de los gastos del viaje. |
+| 🚗 **Compras a plazos** | Auto, casa, compu, celular, muebles o crédito de tienda: enganche, plazo, tasa (con IVA sobre intereses cuando aplica), seguro y comisión. Te dice cuánto pagas cada mes, cuánto pagas de más, si cabe en tu ingreso (regla del 30 %), cuánto ahorras abonando a capital y lleva tus pagos (domiciliados o “Ya lo pagué”). |
+| 📈 **Tu dinero trabajando** | Pon el rendimiento de tus cuentas (cajitas, CETES…) y te dice cuánto gana al mes, si cubres lo que debes en tarjetas (con MSI) y si tienes que mover dinero antes del día de pago. |
+| 💵 **Varios ingresos** | Dos sueldos, sueldo y negocio, beca y trabajo, comisiones, rentas… cada uno con su fecha (o “cuando cae”) y monto fijo o variable (mes normal y mes flojo). Te dice cuál cae primero, cuánto ganó cada negocio (#etiqueta) y te ayuda a repartir cada ingreso (pagos, ahorro y libre al día). |
+| 📑 **Resumen y Excel** | Ajustes → Tus datos: resumen fácil de leer por periodo (este mes, mes pasado, 3 meses, año, fechas) con lo que gastaste, lo que recibiste o todo, y Excel con hojas Resumen, Por mes, Movimientos y Cuentas. Cada mes te muestra “Así te fue”. |
+| 💳 **Todas tus tarjetas** | Crédito (varias), débito, nómina, beca (Bienestar), vales y de tienda. “¿Con cuál tarjeta pago hoy?” (la que te da más días sin intereses) y el mejor día para pagar cada una. |
+| 🧾 **Lo que debes** | Todo junto: cada cosa que compraste a meses (cuánto falta, cuánto al mes y cuándo terminas), compras a plazos, tarjetas y personas, con lo que te toca pagar cada mes y cuándo quedas libre de mensualidades. |
+| 🎚️ **Niveles a tu medida** | Básico, Organizado o Experto como punto de partida, con una pantalla que explica cada nivel (para quién es, cuánto tiempo pide, qué trae y ejemplos). Prende o apaga cualquier función aunque no sea de tu nivel y elige cómo repartir tu dinero: topes por categoría, 50/30/20, 60/20/20, 70/20/10, págate primero (80/20), salir de deudas, base cero o tu propio reparto con tus nombres, porcentajes y categorías. |
+| 🔁 **Pagos formales o informales** | Cada pago fijo dice si se cobra solo (domiciliado), lo pagas tú o es informal (efectivo / a una persona). Ejemplos listos (Netflix, Spotify, gimnasio, luz, renta, colegiatura, pago del auto…) y recordatorios automáticos para lo que se repite. Avisa si un cargo automático no alcanza. |
+| 🔔 **Pagos pendientes** | Siempre a la vista en Inicio (y cuánto de tu dinero “ya tiene dueño”). Servicios que cambian de monto (luz, agua, gas) con aproximado y monto real al pagar. Vencidos, esta semana y este mes: tarjetas, renta, servicios, MSI, tandas y recordatorios de una sola vez (predial, tenencia). “Ya lo pagué” con un toque y avisos en el teléfono. |
+| 📲 **Tarjetas por NFC** | En Android, acerca tu tarjeta y se llenan marca, últimos 4 dígitos y vencimiento (nunca se guarda el número completo). Te avisa cuando está por vencer. |
+| 💑 **Pareja / familia** | Espacio compartido, cuentas personales privadas y “cuentas claras” (50/50 o proporcional al ingreso). |
+| 🎓 **Enseña a usarla** | Rutas “Desde cero”, “Ya me organizo” y “Experto” con guías paso a paso que te llevan a cada pantalla, misiones por nivel y lecciones de 2 minutos (gastos hormiga, 50/30/20, tarjetas, MSI, deudas, CETES, SAT…). |
+| 🛟 **Tus datos a salvo** | Respaldo y restauración con un toque (en el APK se guarda en Drive, WhatsApp o Archivos), aviso de respaldo si usas la app sin cuenta, y “¿Es el mismo gasto?” cuando el banco avisa de algo que ya anotaste. |
+| 🏦 **Bancos sin contraseñas** | Importa CSV/Excel/OFX de 13+ bancos sin duplicar, reenvía correos de “compra aprobada” o (Android) deja que lea solo las notificaciones de tu banco. |
+| 🎒 **Para cada quien** | Estudiante (“me dieron 500 de domingo”, beca, copias, lonche), trabajo con sueldo, por tu cuenta, negocio, hogar o jubilado: cambian ejemplos, preguntas, categorías y lecciones. |
+| 🔒 **Segura** | Reglas de Firestore estrictas y probadas, correo confirmado obligatorio, avisos y códigos de seguridad por correo, PIN/huella, modo discreto, CSP. “Reiniciar desde cero” y “Borrar mi cuenta” con varios candados y copia de rescate por 7 días. |
+
+## Estructura
+
+```
+apps/web          App React + Vite + Tailwind (PWA) y proyecto Android (Capacitor)
+apps/worker       Cloudflare Worker: WhatsApp, cron de recordatorios, correos, push, IA
+packages/core     Modelo de datos y cálculos (saldos, presupuestos, tarjetas, MSI, deudas…)
+packages/parser   Parser de lenguaje natural + asistente "Pregúntale a Fina"
+packages/bank-profiles  Importación de estados de cuenta y lectura de correos bancarios
+firebase          Reglas de seguridad, índices y sus pruebas con el emulador
+docs              Guía del dueño, arquitectura, seguridad y pendientes
+```
+
+## Correr en tu computadora
+
+```bash
+corepack enable          # activa pnpm
+pnpm install
+pnpm dev                 # abre http://localhost:5173 (modo sin cuenta, todo local)
+pnpm check               # revisor + tipos + pruebas (126 pruebas)
+pnpm --filter @fina/firebase test:rules   # reglas de seguridad (requiere Java)
+pnpm --filter @fina/web build && pnpm --filter @fina/web e2e   # recorrido en un celular simulado
+```
+
+Sin configurar nada, la app funciona en **modo local** (los datos viven en el dispositivo). Para cuentas, sincronización, WhatsApp y notificaciones sigue **[docs/GUIA-DUENO.md](docs/GUIA-DUENO.md)**.
+
+## Instalar la beta
+
+- **Página de descarga:** `https://matichssj.github.io/EconomyLaw/descargar/` (en Android baja el APK; en iPhone se agrega a la pantalla de inicio). Se publica al unir a `main` con GitHub Pages activado.
+- **Llave de firma** (para que las actualizaciones se instalen encima): `bash scripts/crear-llave-android.sh`.
+- **Comentarios de la beta:** pon tu correo o WhatsApp de soporte en `apps/web/src/app.public.json`.
+
+## Documentación
+
+- [Plan de fases](docs/PLAN-DE-FASES.md): beta, Google Play, lanzamiento y cómo ganar dinero.
+- [Guía del dueño](docs/GUIA-DUENO.md): cómo activar todo paso a paso, costos ($0) y qué hacer si algo falla.
+- [Arquitectura](docs/ARQUITECTURA.md) · [Seguridad](docs/SEGURIDAD.md) · [Pendientes y mejoras](docs/PENDIENTES.md)
+- [Especificación original](docs/INSTRUCCIONES-APP-FINANZAS.md)
+
+Para cambiar el nombre o los colores de la app: `packages/core/src/brand.ts`.
