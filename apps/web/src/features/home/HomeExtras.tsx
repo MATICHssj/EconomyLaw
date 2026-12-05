@@ -12,6 +12,8 @@ import {
   monthStart,
   newId,
   percent,
+  splitGroupsOf,
+  splitLabel,
   type Transaction,
 } from '@fina/core';
 import { commitWithUndo, currentSpace, defaultAccountId } from '@/lib/actions';
@@ -44,6 +46,13 @@ export function IncomeSplitCard() {
   const txs = useDocs('transactions');
   const accounts = useDocs('accounts');
   const [dismissed, setDismissed] = useState(() => read('fina:split-done'));
+  const settings = useData((s) => s.settings);
+  const splitSavePct =
+    settings.budgetMethod === 'split'
+      ? splitGroupsOf(settings.budgetSplit)
+          .filter((g) => g.kind === 'savings')
+          .reduce((sum, g) => sum + g.pct, 0) || 10
+      : 10;
   const latest = useMemo(
     () =>
       txs
@@ -62,7 +71,12 @@ export function IncomeSplitCard() {
   const savings = accounts.find((a) => !a.archived && a.type === 'savings');
   const amount = latest.amountMxnCents;
   const toPay = Math.min(amount, f.committed);
-  const save = Math.round(Math.max(0, amount - toPay) * 0.1);
+  // Con tu reparto (50/30/20, págate primero…) apartas lo que diga tu grupo de ahorro.
+  const savePct = splitSavePct;
+  const save =
+    settings.budgetMethod === 'split'
+      ? Math.min(Math.max(0, amount - toPay), Math.round((amount * savePct) / 100))
+      : Math.round(Math.max(0, amount - toPay) * 0.1);
   const free = Math.max(0, amount - toPay - save);
   const days = f.nextPayday ? Math.max(1, daysBetween(f.today, f.nextPayday)) : 15;
   const done = () => {
@@ -115,7 +129,11 @@ export function IncomeSplitCard() {
           <Money cents={toPay} className="font-semibold text-ink" />
         </li>
         <li className="flex justify-between gap-2">
-          <span className="text-muted">Para ahorrar (10 %, apártalo primero)</span>
+          <span className="text-muted">
+            Para ahorrar ({savePct} %
+            {settings.budgetMethod === 'split' ? `, según tu ${splitLabel(settings.budgetSplit)}` : ''},
+            apártalo primero)
+          </span>
           <Money cents={save} className="font-semibold text-income" />
         </li>
         <li className="flex justify-between gap-2">

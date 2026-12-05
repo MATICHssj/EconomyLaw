@@ -4,7 +4,12 @@ import { ArrowLeft, Check } from 'lucide-react';
 import {
   ACCOUNT_TYPE_ICONS,
   BRAND,
+  BUDGET_METHOD_INFO,
   INSTITUTIONS,
+  SPLIT_PRESETS,
+  featureOn,
+  presetGroups,
+  withOverride,
   LEVEL_INFO,
   PERSONAS,
   PERSONA_INFO,
@@ -23,11 +28,18 @@ import {
   type Level,
 } from '@fina/core';
 import { parse } from '@fina/parser';
-import { applyChanges, loadDemoData, newAccount, parseContext } from '@/lib/actions';
+import {
+  applyChanges,
+  loadDemoData,
+  newAccount,
+  parseContext,
+  setBudgetMethod,
+} from '@/lib/actions';
 import { IncomeSourcesEditor } from '@/features/income/IncomeSourcesEditor';
 import { useData } from '@/stores/data';
 import { useSession } from '@/stores/session';
-import { Button, Chip, Input, MoneyInput, cx } from '@/components/ui';
+import { Button, Chip, Input, MoneyInput, Sheet, cx } from '@/components/ui';
+import { LevelGuide } from '@/features/levels/LevelGuide';
 import { Logo } from '@/components/Logo';
 import { EntryPreview } from '@/features/capture/EntryPreview';
 
@@ -56,6 +68,9 @@ export function Onboarding() {
   const [step, setStep] = useState(0);
   const [name, setName] = useState(user?.name?.split(' ')[0] ?? '');
   const [level, setLevel] = useState<Level>('basic');
+  const [guideOpen, setGuideOpen] = useState(false);
+  /** Cómo quiere repartir: 'later', 'category', 'zero' o un reparto listo ('50-30-20'…). */
+  const [split, setSplit] = useState('later');
   const [personas, setPersonas] = useState<Persona[]>([]);
   const [sources, setSources] = useState<IncomeSource[]>([]);
   const [sourcesTouched, setSourcesTouched] = useState(false);
@@ -135,6 +150,24 @@ export function Onboarding() {
       );
     // Ya nos dijo cuánto tiene hoy: no se lo volvemos a preguntar al entrar.
     await useData.getState().updateSettings({ balanceCheckedAt: todayISO() });
+    // Su forma de repartir (no todos usan 50/30/20). Si eligió una, prendemos
+    // Presupuesto aunque no sea de su nivel.
+    if (split !== 'later') {
+      let overrides = useData.getState().settings.featureOverrides;
+      if (!featureOn(level, 'budgets', overrides))
+        overrides = withOverride(level, overrides, 'budgets', true);
+      if (split === 'zero' && !featureOn(level, 'zeroBudget', overrides))
+        overrides = withOverride(level, overrides, 'zeroBudget', true);
+      await setBudgetMethod(
+        split === 'category' || split === 'zero'
+          ? { budgetMethod: split, featureOverrides: overrides }
+          : {
+              budgetMethod: 'split',
+              budgetSplit: { preset: split, groups: presetGroups(split) },
+              featureOverrides: overrides,
+            },
+      );
+    }
     if (withDemo) await loadDemoData();
   }
 
@@ -305,6 +338,54 @@ export function Onboarding() {
                 </button>
               ))}
             </div>
+            <Button variant="ghost" block onClick={() => setGuideOpen(true)}>
+              ¿Qué incluye cada nivel? Ver con ejemplos
+            </Button>
+            <div className="space-y-2 rounded-2xl border border-line bg-surface p-3">
+              <p className="font-semibold text-ink">¿Cómo quieres repartir tu dinero?</p>
+              <p className="text-sm text-muted">
+                No todos se guían por 50/30/20. Elige una o déjalo para después; también puedes armar
+                la tuya en Ajustes.
+              </p>
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Forma de repartir">
+                <Chip active={split === 'later'} onClick={() => setSplit('later')}>
+                  Lo veo después
+                </Chip>
+                <Chip active={split === 'category'} onClick={() => setSplit('category')}>
+                  {BUDGET_METHOD_INFO.category.short}
+                </Chip>
+                {SPLIT_PRESETS.map((p) => (
+                  <Chip key={p.id} active={split === p.id} onClick={() => setSplit(p.id)}>
+                    {p.label} · {p.title}
+                  </Chip>
+                ))}
+                <Chip active={split === 'zero'} onClick={() => setSplit('zero')}>
+                  {BUDGET_METHOD_INFO.zero.label}
+                </Chip>
+              </div>
+              <p className="text-sm text-ink" aria-live="polite">
+                {split === 'later'
+                  ? 'Sin presupuesto por ahora: solo verás en qué se te va.'
+                  : split === 'category' || split === 'zero'
+                    ? BUDGET_METHOD_INFO[split].hint
+                    : SPLIT_PRESETS.find((p) => p.id === split)?.forWho}
+              </p>
+            </div>
+            <Sheet
+              open={guideOpen}
+              onClose={() => setGuideOpen(false)}
+              title="¿Qué incluye cada nivel?"
+              focusFirstField={false}
+            >
+              <LevelGuide
+                current={level}
+                initial={level}
+                onUse={(l) => {
+                  setLevel(l);
+                  setGuideOpen(false);
+                }}
+              />
+            </Sheet>
           </div>
         )}
 

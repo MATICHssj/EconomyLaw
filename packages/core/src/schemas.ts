@@ -13,6 +13,39 @@ const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 export const LEVELS = ['basic', 'organized', 'expert'] as const;
 export type Level = (typeof LEVELS)[number];
 
+/**
+ * Cómo repartes tu dinero: topes por categoría, porcentajes (50/30/20, 70/20/10,
+ * los tuyos…) o base cero. Antes los porcentajes se guardaban como '503020'.
+ */
+export const BUDGET_METHODS = ['category', 'split', 'zero'] as const;
+export type BudgetMethod = (typeof BUDGET_METHODS)[number];
+const budgetMethod = z.preprocess(
+  (v) => (v === '503020' ? 'split' : v),
+  z.enum(BUDGET_METHODS),
+);
+
+/** Qué tipo de dinero junta cada grupo del reparto. */
+export const SPLIT_KINDS = ['needs', 'wants', 'savings', 'debts', 'other'] as const;
+export type SplitKind = (typeof SPLIT_KINDS)[number];
+
+export const SplitGroupSchema = z.object({
+  id: z.string().min(1).max(20),
+  /** Nombre que tú le pones: "Necesidades", "Para vivir", "Mi negocio"… */
+  label: z.string().min(1).max(30),
+  pct: z.number().int().min(0).max(100),
+  kind: z.enum(SPLIT_KINDS),
+  /** Categorías que tú mandaste a este grupo (si no, va según el tipo de la categoría). */
+  categoryIds: z.array(z.string()).max(80).default([]),
+});
+export type SplitGroup = z.infer<typeof SplitGroupSchema>;
+
+export const BudgetSplitSchema = z.object({
+  /** '50-30-20', '70-20-10'… o 'custom' si lo armaste tú. */
+  preset: z.string().max(20).default('custom'),
+  groups: z.array(SplitGroupSchema).min(1).max(6),
+});
+export type BudgetSplit = z.infer<typeof BudgetSplitSchema>;
+
 export const TX_KINDS = [
   'expense',
   'income',
@@ -149,7 +182,14 @@ export const SettingsSchema = z.object({
     }),
   quietHours: z.object({ from: z.string(), to: z.string() }).default({ from: '22:00', to: '08:00' }),
   defaultAccountId: z.string().nullable().default(null),
-  budgetMethod: z.enum(['category', '503020', 'zero']).default('category'),
+  budgetMethod: budgetMethod.default('category'),
+  /** Tu forma de repartir por porcentajes. Sin esto se usa 50/30/20. */
+  budgetSplit: BudgetSplitSchema.optional(),
+  /**
+   * Funciones que prendiste o apagaste a mano, aunque no sean de tu nivel.
+   * El nivel es solo el punto de partida.
+   */
+  featureOverrides: z.record(z.string(), z.boolean()).default({}),
   assistantEnabled: z.boolean().default(true),
   /** "Ponte al corriente": cada cuánto revisar saldos al abrir la app. */
   balanceCheckEvery: z.enum(BALANCE_CHECK_OPTIONS).default('weekly'),
@@ -299,9 +339,9 @@ export type BudgetLine = z.infer<typeof BudgetLineSchema>;
 /** id = 'YYYY-MM' */
 export const BudgetSchema = z.object({
   id: z.string(),
-  method: z.enum(['category', '503020', 'zero']).default('category'),
+  method: budgetMethod.default('category'),
   lines: z.record(z.string(), BudgetLineSchema).default({}),
-  /** Para 50/30/20: ingreso base del mes. */
+  /** Para repartir por porcentajes: ingreso base del mes. */
   incomeCents: positiveCents.optional(),
   /** Base cero: dinero aún sin asignar (calculado, se guarda como referencia). */
   toAssignCents: cents.optional(),

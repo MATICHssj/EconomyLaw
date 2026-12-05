@@ -25,6 +25,9 @@ import {
   normalizeText,
   splitCents,
   todayISO,
+  monthKey,
+  type BudgetMethod,
+  type Settings,
   tripForNewExpense,
   COLLECTIONS,
   type Account,
@@ -909,6 +912,19 @@ export async function deleteDoc(
   await commitWithUndo([{ space: prev.space, col, before: cleanAny(prev), after: null }], message);
 }
 
+/**
+ * Cambia tu forma de repartir (topes, porcentajes o base cero) y la aplica
+ * también al presupuesto de este mes si ya existe.
+ */
+export async function setBudgetMethod(
+  patch: Partial<Settings> & { budgetMethod: BudgetMethod },
+): Promise<void> {
+  await useData.getState().updateSettings(patch);
+  const cur = find('budgets', monthKey(todayISO()));
+  if (cur && cur.method !== patch.budgetMethod)
+    await saveDoc('budgets', { ...cur, method: patch.budgetMethod });
+}
+
 // ——————————————————— Recurrentes ———————————————————
 
 /** Registra un pago recurrente (botón "Ya lo pagué") y avanza su siguiente fecha. */
@@ -1070,11 +1086,16 @@ export async function loadDemoData(): Promise<void> {
       const existing = find(col, doc.id);
       // No pisar un presupuesto real del usuario con el de ejemplo.
       if (col === 'budgets' && existing && !isDemoDoc(existing)) continue;
+      // El presupuesto de ejemplo usa la forma de repartir que elegiste.
+      const after =
+        col === 'budgets'
+          ? { ...doc, method: useData.getState().settings.budgetMethod }
+          : doc;
       changes.push({
         space: 'personal',
         col,
         before: existing ? cleanAny(existing) : null,
-        after: doc,
+        after,
       });
     }
   }

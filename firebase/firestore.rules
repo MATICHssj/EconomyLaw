@@ -76,7 +76,7 @@ service cloud.firestore {
       allow create, update: if isOwner(uid)
         && request.resource.data.keys().hasOnly(['profile', 'settings'])
         && (!('profile' in request.resource.data) || request.resource.data.profile.size() <= 20)
-        && (!('settings' in request.resource.data) || request.resource.data.settings.size() <= 20);
+        && (!('settings' in request.resource.data) || request.resource.data.settings.size() <= 30);
       // Borrar la cuenta lo hace el Worker en cascada; el cliente puede borrar su perfil.
       allow delete: if isOwner(uid);
 

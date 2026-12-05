@@ -141,6 +141,20 @@ export default function AcademyPage() {
           })}
         </ol>
       </Card>
+      <Link
+        to="/niveles"
+        className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-3 transition hover:border-accent-300"
+      >
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-50 text-accent-700 dark:bg-accent-950/60 dark:text-accent-200">
+          <EmojiIcon emoji="i:layers" className="h-5 w-5" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold text-ink">¿Qué incluye cada nivel?</span>
+          <span className="block text-sm text-muted">
+            Para quién es cada uno, ejemplos y formas de repartir tu dinero
+          </span>
+        </span>
+      </Link>
       <Card>
         <CardTitle>
           Tus misiones · nivel{' '}

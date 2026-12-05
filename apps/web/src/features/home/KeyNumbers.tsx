@@ -1,3 +1,4 @@
+import { useFeatures } from '@/lib/features';
 import { Link } from 'react-router';
 import { ArrowDownLeft, ArrowUpRight, ChevronRight, CreditCard, RefreshCw } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -6,7 +7,6 @@ import {
   daysLeftInMonth,
   formatMoney,
   formatMonthKey,
-  isFeatureVisible,
   monthEnd,
   monthStart,
   percent,
@@ -32,6 +32,7 @@ export function KeyNumbers() {
   const f = useFinance();
   const settings = useData((s) => s.settings);
   const level = useData((s) => s.profile?.level ?? 'basic');
+  const on = useFeatures();
   const loans = useData((s) => s.data.loans);
   const accounts = useDocs('accounts');
   const openCheck = useUI((s) => s.setBalanceCheck);
@@ -73,7 +74,7 @@ export function KeyNumbers() {
   const diff = f.prevSamePoint.spentCents
     ? percent(f.spentToDate - f.prevSamePoint.spentCents, f.prevSamePoint.spentCents)
     : null;
-  const organized = isFeatureVisible(level, 'budgets');
+  const organized = on('budgets');
   const left = income - spent;
 
   const tiles: Array<{

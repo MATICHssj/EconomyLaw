@@ -1,3 +1,4 @@
+import { useFeatures } from '@/lib/features';
 import { Bug, CalendarDays } from 'lucide-react';
 import { CatIcon, EmojiIcon } from '@/components/icons';
 import { Link } from 'react-router';
@@ -6,7 +7,6 @@ import {
   BRAND,
   formatLongDate,
   formatMoney,
-  isFeatureVisible,
   percent,
   topEntries,
   tripStatus,
@@ -56,6 +56,7 @@ export function HomePage() {
   const settings = useData((s) => s.settings);
   const updateSettings = useData((s) => s.updateSettings);
   const level = profile?.level ?? 'basic';
+  const on = useFeatures();
   const user = useSession((s) => s.user);
   const txs = useDocs('transactions');
   const catMap = useCategoryMap();
@@ -63,7 +64,7 @@ export function HomePage() {
   const { next, progress } = useMissions();
   const insights = useInsights(f);
   const name = (profile?.name || user?.name || '').split(' ')[0];
-  const organized = isFeatureVisible(level, 'budgets');
+  const organized = on('budgets');
   // Android: reprograma los avisos locales (pagos de tarjeta, recurrentes) sin depender del servidor.
   useEffect(() => {
     void scheduleLocalReminders(f, settings.notifications.cardDueDaysBefore).catch(() => {});

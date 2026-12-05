@@ -158,6 +158,8 @@ import {
   UtensilsCrossed,
   Wallet,
   type LucideIcon,
+  Layers,
+  SlidersHorizontal,
 } from 'lucide-react';
 import type { Account, Category, Level, Transaction } from '@fina/core';
 import { useData } from '@/stores/data';
@@ -328,6 +330,8 @@ export const ICONS = {
   chartLine: ChartLine,
   pulse: HeartPulse,
   upload: Upload,
+  layers: Layers,
+  sliders: SlidersHorizontal,
   settings: Settings,
   scale: Scale,
   receipt: Receipt,

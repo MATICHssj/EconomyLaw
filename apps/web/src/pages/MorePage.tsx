@@ -6,12 +6,12 @@ import { GraduationCap, Search } from 'lucide-react';
 import {
   FEATURES,
   LEVEL_INFO,
-  isFeatureVisible,
   normalizeText,
   type FeatureId,
   type Level,
 } from '@fina/core';
 import { useData } from '@/stores/data';
+import { useFeatures } from '@/lib/features';
 import { useSession } from '@/stores/session';
 import { Card, LinkButton, PageHeader } from '@/components/ui';
 import { useMissions } from '@/features/academy/missions';
@@ -94,6 +94,7 @@ const SECTIONS: Array<{ title: string; tiles: Tile[] }> = [
     title: 'Aprende y configura',
     tiles: [
       { to: '/aprende', emoji: '🎓', label: 'Aprende', feature: 'academy' },
+      { to: '/niveles', emoji: 'i:layers', label: 'Niveles y funciones' },
       { to: '/categorias', emoji: '🏷️', label: 'Categorías e íconos' },
       { to: '/ajustes', emoji: '⚙️', label: 'Ajustes' },
       { to: '/instalar', emoji: '📲', label: 'Instalar la app' },
@@ -107,9 +108,8 @@ export default function MorePage() {
   const mode = useSession((s) => s.mode);
   const { progress } = useMissions();
   const LevelIcon = LEVEL_ICONS[level];
-  const hidden = (Object.keys(FEATURES) as FeatureId[]).filter(
-    (f) => !isFeatureVisible(level, f),
-  ).length;
+  const on = useFeatures();
+  const hidden = (Object.keys(FEATURES) as FeatureId[]).filter((f) => !on(f)).length;
   const [q, setQ] = useState('');
   const nq = normalizeText(q);
   // Aprende: la siguiente guía de tu ruta.
@@ -169,7 +169,7 @@ export default function MorePage() {
       {SECTIONS.map((sec) => {
         const tiles = sec.tiles.filter(
           (t) =>
-            (!t.feature || isFeatureVisible(level, t.feature) || nq) &&
+            (!t.feature || on(t.feature) || nq) &&
             (!nq || normalizeText(t.label).includes(nq)),
         );
         if (!tiles.length) return null;
@@ -197,14 +197,19 @@ export default function MorePage() {
       })}
       {hidden > 0 && (
         <Card className="border-dashed text-center">
-          <p className="font-semibold text-ink">Hay {hidden} funciones más esperándote</p>
+          <p className="font-semibold text-ink">Hay {hidden} funciones apagadas</p>
           <p className="mt-1 text-sm text-muted">
-            Presupuestos, tarjetas con fecha de corte, MSI, deudas, tandas, inversiones… Sube de
-            nivel cuando quieras; no pierdes nada.
+            Presupuestos, metas, deudas, tandas, inversiones… Prende solo las que quieras o cambia
+            de nivel. No pierdes nada.
           </p>
-          <LinkButton to="/ajustes#nivel" variant="soft" className="mt-3">
-            Cambiar de nivel
-          </LinkButton>
+          <div className="mt-3 flex flex-wrap justify-center gap-2">
+            <LinkButton to="/ajustes#funciones" variant="soft">
+              Prender funciones
+            </LinkButton>
+            <LinkButton to="/niveles" variant="ghost">
+              ¿Qué incluye cada nivel?
+            </LinkButton>
+          </div>
         </Card>
       )}
       <FeedbackCard />

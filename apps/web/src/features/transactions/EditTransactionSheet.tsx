@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Repeat, Trash2 } from 'lucide-react';
 import {
   DEDUCTIBLE_CATEGORIES,
-  isFeatureVisible,
   newId,
   todayISO,
   TX_KINDS,
@@ -10,6 +9,7 @@ import {
 } from '@fina/core';
 import { deleteTransaction, saveTransaction } from '@/lib/actions';
 import { useData } from '@/stores/data';
+import { useFeatures } from '@/lib/features';
 import { useUI } from '@/stores/ui';
 import { Button, Input, MoneyInput, Select, Sheet, Toggle } from '@/components/ui';
 import { CategoryPicker } from './CategoryPicker';
@@ -37,6 +37,7 @@ export function EditTransactionSheet() {
   const allAccounts = useData((s) => s.data.accounts);
   const accounts = allAccounts.filter((a) => !a.archived || a.id === tx?.accountId);
   const level = useData((s) => s.profile?.level ?? 'basic');
+  const on = useFeatures();
   const trips = useData((s) => s.data.trips);
   const { household, uid, partner } = usePartner();
   const [draft, setDraft] = useState<Transaction | null>(null);
@@ -64,7 +65,7 @@ export function EditTransactionSheet() {
     { value: '', label: '— Sin cuenta —' },
     ...accounts.map((a) => ({ value: a.id, label: a.name })),
   ];
-  const expert = isFeatureVisible(level, 'reconciliation');
+  const expert = on('reconciliation');
 
   return (
     <Sheet

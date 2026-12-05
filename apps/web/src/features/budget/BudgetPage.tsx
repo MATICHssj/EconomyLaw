@@ -1,16 +1,19 @@
 import { CatIcon } from '@/components/icons';
 import { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Copy, Plus, Repeat, Sparkles, Trash2 } from 'lucide-react';
+import { Link } from 'react-router';
+import { ChevronLeft, ChevronRight, Copy, Plus, Repeat, SlidersHorizontal, Sparkles, Trash2 } from 'lucide-react';
 import {
+  BUDGET_METHOD_INFO,
   addMonthsKey,
   budgetProgress,
-  fiftyThirtyTwenty,
   formatMonthKey,
-  isFeatureVisible,
   monthEnd,
   monthKey,
   monthStart,
   summarizePeriod,
+  splitBudget,
+  splitGroupsOf,
+  splitTitle,
   suggestBudgetLines,
   zeroBasedState,
   type Budget,
@@ -19,6 +22,8 @@ import {
 import { saveDoc } from '@/lib/actions';
 import { useCategoryMap, useToday } from '@/lib/finance';
 import { useData, useDocs } from '@/stores/data';
+import { useFeatures } from '@/lib/features';
+import { SplitEditorSheet } from '@/features/levels/SplitEditor';
 import {
   Badge,
   Button,
@@ -49,18 +54,21 @@ export default function BudgetPage() {
   const budgets = useDocs('budgets');
   const categories = useData((s) => s.data.categories);
   const catMap = useCategoryMap();
-  const level = useData((s) => s.profile?.level ?? 'basic');
+  const on = useFeatures();
   const profile = useData((s) => s.profile);
   const settings = useData((s) => s.settings);
   const updateSettings = useData((s) => s.updateSettings);
   const [editing, setEditing] = useState<{ categoryId: string | null; line: BudgetLine } | null>(
     null,
   );
+  const [editingSplit, setEditingSplit] = useState(false);
 
   const budget = budgets.find((b) => b.id === month);
   const prevKey = addMonthsKey(month, -1);
   const prevBudget = budgets.find((b) => b.id === prevKey);
-  const method: Method = budget?.method ?? settings.budgetMethod;
+  // Los meses guardados antes decían '503020'; hoy es "por porcentajes".
+  const rawMethod: string = budget?.method ?? settings.budgetMethod;
+  const method: Method = rawMethod === '503020' ? 'split' : (rawMethod as Method);
 
   const data = useMemo(() => {
     const cur = summarizePeriod(txs, plans, monthStart(month), monthEnd(month));
@@ -78,15 +86,14 @@ export default function BudgetPage() {
           monthEnd(addMonthsKey(month, -i)),
         ).byCategory,
     );
-    const saved = txs
-      .filter(
-        (t) =>
-          t.date >= monthStart(month) &&
-          t.date <= monthEnd(month) &&
-          (t.kind === 'investment' || t.goalId || t.kind === 'debt_payment'),
-      )
+    const inMonth = txs.filter((t) => t.date >= monthStart(month) && t.date <= monthEnd(month));
+    const saved = inMonth
+      .filter((t) => t.kind === 'investment' || (t.goalId && t.kind !== 'debt_payment'))
       .reduce((s, t) => s + t.amountMxnCents, 0);
-    return { cur, lines, history, saved };
+    const debtPaid = inMonth
+      .filter((t) => t.kind === 'debt_payment')
+      .reduce((s, t) => s + t.amountMxnCents, 0);
+    return { cur, lines, history, saved, debtPaid };
   }, [txs, plans, month, prevKey, budget, prevBudget]);
 
   const income = budget?.incomeCents ?? (data.cur.incomeCents || profile?.monthlyIncomeCents || 0);
@@ -142,47 +149,84 @@ export default function BudgetPage() {
         value={method}
         onChange={(m) => void setMethod(m)}
         options={[
-          { value: 'category', label: 'Por categoría' },
-          { value: '503020', label: '50/30/20' },
-          ...(isFeatureVisible(level, 'zeroBudget')
-            ? [{ value: 'zero' as Method, label: 'Base cero' }]
+          { value: 'category', label: BUDGET_METHOD_INFO.category.short },
+          { value: 'split', label: 'Porcentajes' },
+          ...(on('zeroBudget') || method === 'zero'
+            ? [{ value: 'zero' as Method, label: BUDGET_METHOD_INFO.zero.short }]
             : []),
         ]}
       />
+      <p className="-mt-2 px-1 text-xs text-muted">
+        {BUDGET_METHOD_INFO[method].hint}{' '}
+        <Link to="/niveles#repartir" className="font-semibold text-accent-700">
+          Ver todas las formas
+        </Link>
+      </p>
 
-      {method === '503020' && (
+      {method === 'split' && (
         <Card>
-          <CardTitle>Regla 50/30/20</CardTitle>
+          <CardTitle
+            action={
+              <Button size="sm" variant="soft" onClick={() => setEditingSplit(true)}>
+                <SlidersHorizontal className="h-4 w-4" /> Cambiar
+              </Button>
+            }
+          >
+            {splitTitle(settings.budgetSplit)}
+          </CardTitle>
           {income > 0 ? (
             <div className="space-y-4">
-              {fiftyThirtyTwenty(income, data.cur.byCategory, categories, data.saved).groups.map(
-                (g) => (
-                  <div key={g.group}>
-                    <div className="mb-1 flex justify-between text-sm">
+              {splitBudget(income, data.cur.byCategory, categories, splitGroupsOf(settings.budgetSplit), {
+                savedCents: data.saved,
+                debtPaidCents: data.debtPaid,
+              }).groups.map((g) => {
+                const keep = g.kind === 'savings' || g.kind === 'debts';
+                return (
+                  <div key={g.id}>
+                    <div className="mb-1 flex justify-between gap-2 text-sm">
                       <span className="font-medium text-ink">
-                        {g.label} <span className="text-muted">(meta {g.targetPct} %)</span>
+                        {g.label} <span className="text-muted">({g.targetPct} %)</span>
                       </span>
-                      <span className="text-muted">
+                      <span className="text-right text-muted">
                         <Money cents={g.actualCents} className="font-semibold text-ink" /> de{' '}
-                        <Money cents={g.targetCents} /> · {g.actualPct} %
+                        <Money cents={g.targetCents} />
                       </span>
                     </div>
                     <ProgressBar
                       value={g.targetCents ? (g.actualCents / g.targetCents) * 100 : 0}
                       status={g.status === 'ok' ? 'ok' : g.status === 'warn' ? 'warn' : 'over'}
                     />
+                    <p className="mt-0.5 text-xs text-muted">
+                      {keep ? (
+                        g.leftCents > 0 ? (
+                          <>
+                            Te falta apartar <Money cents={g.leftCents} />
+                          </>
+                        ) : (
+                          'Ya cumpliste este mes'
+                        )
+                      ) : g.leftCents >= 0 ? (
+                        <>
+                          Te quedan <Money cents={g.leftCents} />
+                        </>
+                      ) : (
+                        <>
+                          Te pasaste <Money cents={-g.leftCents} />
+                        </>
+                      )}
+                    </p>
                   </div>
-                ),
-              )}
+                );
+              })}
               <p className="text-xs text-muted">
-                Basado en un ingreso de <Money cents={income} />. 50 % para necesidades (renta,
-                súper, servicios), 30 % para gustos y 20 % para ahorro o pagar deudas.
+                Basado en un ingreso de <Money cents={income} />. Puedes cambiar nombres,
+                porcentajes y qué categorías van en cada grupo.
               </p>
             </div>
           ) : (
             <Tip>
-              Para usar 50/30/20 necesito tu ingreso: regístralo (ej. “+15000 quincena”) o ponlo en
-              Ajustes.
+              Para repartir por porcentajes necesito tu ingreso: regístralo (ej. “+15000 quincena”)
+              o ponlo en Tus ingresos.
             </Tip>
           )}
         </Card>
@@ -397,6 +441,7 @@ export default function BudgetPage() {
         </>
       )}
 
+      <SplitEditorSheet open={editingSplit} onClose={() => setEditingSplit(false)} />
       <BudgetLineSheet
         editing={editing}
         onClose={() => setEditing(null)}

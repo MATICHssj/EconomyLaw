@@ -6,11 +6,11 @@ import {
   LIABILITY_TYPES,
   formatLongDate,
   interestIfMinimum,
-  isFeatureVisible,
 } from '@fina/core';
 import { applyChanges, balanceAdjustmentTx, commitWithUndo } from '@/lib/actions';
 import { useFinance } from '@/lib/finance';
 import { useData } from '@/stores/data';
+import { useFeatures } from '@/lib/features';
 import {
   Badge,
   Button,
@@ -33,6 +33,7 @@ export default function AccountDetailPage() {
   const account = useData((s) => s.data.accounts.find((a) => a.id === id));
   const allTxs = useData((s) => s.data.transactions);
   const level = useData((s) => s.profile?.level ?? 'basic');
+  const on = useFeatures();
   const f = useFinance();
   const [editOpen, setEditOpen] = useState(false);
   const [adjustOpen, setAdjustOpen] = useState(false);
@@ -48,7 +49,7 @@ export default function AccountDetailPage() {
   const balance = f.balances[account.id] ?? 0;
   const isCredit = LIABILITY_TYPES.has(account.type);
   const st = f.statements.find((s) => s.accountId === account.id);
-  const expert = isFeatureVisible(level, 'reconciliation');
+  const expert = on('reconciliation');
   const unreconciled = txs.filter((t) => !t.reconciled);
   const reconciledBalance =
     account.openingBalanceCents +

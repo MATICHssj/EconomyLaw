@@ -5,12 +5,12 @@ import {
   daysLeftInMonth,
   daysWithoutAntExpenses,
   formatMoney,
-  isFeatureVisible,
   monthlyEquivalent,
 } from '@fina/core';
 import type { useFinance } from '@/lib/finance';
 import { useCategoryMap } from '@/lib/finance';
 import { useData } from '@/stores/data';
+import { useFeatures } from '@/lib/features';
 
 export interface Insight {
   id: string;
@@ -25,6 +25,7 @@ export interface Insight {
 export function useInsights(f: ReturnType<typeof useFinance>): Insight[] {
   const catMap = useCategoryMap();
   const level = useData((s) => s.profile?.level ?? 'basic');
+  const on = useFeatures();
   const txs = useData((s) => s.data.transactions);
   const income = useData((s) => s.profile?.monthlyIncomeCents);
   return useMemo(() => {
@@ -80,7 +81,7 @@ export function useInsights(f: ReturnType<typeof useFinance>): Insight[] {
         to: '/tarjetas',
       });
 
-    if (isFeatureVisible(level, 'budgets')) {
+    if (on('budgets')) {
       for (const l of f.budgetLines) {
         const c = catMap.get(l.categoryId);
         if (!c) continue;
@@ -117,7 +118,7 @@ export function useInsights(f: ReturnType<typeof useFinance>): Insight[] {
       });
     }
 
-    if (isFeatureVisible(level, 'subscriptions') && f.subscriptions.length > 0) {
+    if (on('subscriptions') && f.subscriptions.length > 0) {
       const total = f.subscriptions.reduce(
         (s, x) => s + monthlyEquivalent(x.amountCents, x.frequency),
         0,

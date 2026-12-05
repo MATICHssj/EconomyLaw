@@ -56,6 +56,7 @@ const FinancingPage = lazy(() => import('@/features/financing/FinancingPage'));
 const IncomePage = lazy(() => import('@/features/income/IncomePage'));
 const SummaryPage = lazy(() => import('@/features/reports/SummaryPage'));
 const OwedPage = lazy(() => import('@/features/financing/OwedPage'));
+const LevelsPage = lazy(() => import('@/features/levels/LevelsPage'));
 const GasPage = lazy(() => import('@/features/tools/GasPage'));
 const SplitBillPage = lazy(() => import('@/features/tools/SplitBillPage'));
 const AguinaldoPage = lazy(() => import('@/features/tools/AguinaldoPage'));
@@ -116,6 +117,7 @@ const router = createHashRouter([
       { path: '/ingresos', element: <IncomePage /> },
       { path: '/resumen', element: <SummaryPage /> },
       { path: '/debes', element: <OwedPage /> },
+      { path: '/niveles', element: <LevelsPage /> },
       { path: '/herramientas/gasolina', element: <GasPage /> },
       { path: '/herramientas/dividir', element: <SplitBillPage /> },
       { path: '/herramientas/aguinaldo', element: <AguinaldoPage /> },

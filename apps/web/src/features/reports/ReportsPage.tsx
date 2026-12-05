@@ -1,3 +1,4 @@
+import { useFeatures } from '@/lib/features';
 import { CatIcon } from '@/components/icons';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
@@ -17,7 +18,6 @@ import {
   addMonthsKey,
   formatMoney,
   formatMonthKey,
-  isFeatureVisible,
   monthEnd,
   monthKey,
   monthStart,
@@ -56,8 +56,9 @@ export default function ReportsPage() {
   const plans = useDocs('installmentPlans');
   const catMap = useCategoryMap();
   const level = useData((s) => s.profile?.level ?? 'basic');
+  const on = useFeatures();
   const privacy = useData((s) => s.settings.privacyMode);
-  const expert = isFeatureVisible(level, 'netWorth');
+  const expert = on('netWorth');
 
   const r = useMemo(() => {
     const cur = summarizePeriod(txs, plans, monthStart(month), monthEnd(month));

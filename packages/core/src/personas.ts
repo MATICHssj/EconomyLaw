@@ -51,7 +51,7 @@ export const PERSONA_INFO: Record<Persona, PersonaInfo> = {
     incomeLabel: '¿Cuánto ganas al mes, más o menos? (opcional)',
     nextMoney: 'hasta tu pago',
     examples: ['galleta 30', 'uber 85', '+15000 quincena', 'súper 1,250', 'netflix 299 cada mes'],
-    lessons: ['503020', 'emergencia', 'plazos', 'tarjeta-rendimiento', 'aguinaldo', 'ptu'],
+    lessons: ['503020', 'formas-de-repartir', 'emergencia', 'plazos', 'tarjeta-rendimiento', 'aguinaldo', 'ptu'],
   },
   freelance: {
     label: 'Trabajo por mi cuenta',
@@ -87,7 +87,7 @@ export const PERSONA_INFO: Record<Persona, PersonaInfo> = {
     incomeLabel: '¿Cuánto te dan al mes para el gasto, más o menos? (opcional)',
     nextMoney: 'hasta que te vuelvan a dar',
     examples: ['me dieron 2000 para el gasto', 'mercado 450', 'tortillas 28', 'gas 520', 'uniforme 380'],
-    lessons: ['gasto-casa', 'hormiga', 'emergencia', 'tandas'],
+    lessons: ['gasto-casa', 'formas-de-repartir', 'hormiga', 'emergencia', 'tandas'],
   },
   retired: {
     label: 'Jubilado o pensionado',

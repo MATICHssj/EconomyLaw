@@ -156,9 +156,12 @@ export const GUIDES: Lesson[] = [
     level: 'organized',
     body: [
       'En **Presupuesto** ponle un tope a **3 categorías** donde más gastas (por ejemplo comida, salidas y transporte). No hace falta hacerlo con todo.',
-      'Te aviso cuando llegues al **80 %**. Si prefieres algo automático, elige **50/30/20** y yo reparto tu ingreso.',
+      'Te aviso cuando llegues al **80 %**. Si prefieres algo automático, reparte por **porcentajes**: 50/30/20, 70/20/10, págate primero (80/20) o los tuyos.',
     ],
-    steps: [{ text: 'Crear mi presupuesto', to: '/presupuesto' }],
+    steps: [
+      { text: 'Crear mi presupuesto', to: '/presupuesto' },
+      { text: 'Elegir mi forma de repartir', to: '/niveles#repartir' },
+    ],
     tryIt: { label: 'Ir a Presupuesto', to: '/presupuesto' },
   },
   {
@@ -318,6 +321,7 @@ export const PATHS: Record<LearnPath, { label: string; tagline: string; lessons:
       'whatsapp-guia',
       'proteger',
       'fraudes',
+      'tu-nivel',
     ],
   },
   organized: {
@@ -330,6 +334,7 @@ export const PATHS: Record<LearnPath, { label: string; tagline: string; lessons:
       'plazos',
       'tarjeta-rendimiento',
       'presupuesto-guia',
+      'formas-de-repartir',
       'pagos-guia',
       'automatico',
       'herramientas-guia',

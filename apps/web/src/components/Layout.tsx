@@ -9,8 +9,7 @@ import {
   Plus,
   RefreshCw,
 } from 'lucide-react';
-import { isFeatureVisible } from '@fina/core';
-import { useData } from '@/stores/data';
+import { useFeatures } from '@/lib/features';
 import { useUI } from '@/stores/ui';
 import { cx } from './ui';
 import { Logo } from './Logo';
@@ -24,9 +23,9 @@ interface NavItem {
 }
 
 function useNavItems(): NavItem[] {
-  const level = useData((s) => s.profile?.level ?? 'basic');
+  const on = useFeatures();
   // Aprende vive en Más; en su lugar, lo que tienes que pagar (útil desde el primer día).
-  const third: NavItem = isFeatureVisible(level, 'budgets')
+  const third: NavItem = on('budgets')
     ? { to: '/presupuesto', label: 'Presupuesto', icon: PiggyBank }
     : { to: '/pagos', label: 'Pagos', icon: CalendarClock };
   return [

@@ -14,6 +14,9 @@ import {
 import {
   ACCENT_PALETTES,
   BALANCE_CHECK_LABELS,
+  BUDGET_METHOD_INFO,
+  overrideSummary,
+  splitTitle,
   BALANCE_CHECK_OPTIONS,
   LEVEL_INFO,
   PERSONAS,
@@ -52,6 +55,7 @@ import {
   CardTitle,
   Chip,
   Input,
+  LinkButton,
   PageHeader,
   Segmented,
   Select,
@@ -64,6 +68,8 @@ import { RestoreBackup } from './RestoreBackup';
 import { DiagnosticsRow } from './DiagnosticsRow';
 import { AccountSecurity, RescueButton } from './AccountSecurity';
 import { DangerSheet, type DangerMode } from './DangerSheet';
+import { FeatureToggles } from '@/features/levels/FeatureToggles';
+import { useScrollToHash } from '@/features/levels/useBudgetMethod';
 
 export default function SettingsPage() {
   const profile = useData((s) => s.profile);
@@ -76,6 +82,9 @@ export default function SettingsPage() {
   const [pin, setPinValue] = useState('');
   const [push, setPush] = useState(pushStatus());
   const level: Level = profile?.level ?? 'basic';
+  const changes = overrideSummary(level, settings.featureOverrides);
+  const [featuresOpen, setFeaturesOpen] = useState(false);
+  useScrollToHash();
   // Dirección única: u + uid en hexadecimal (el Worker la decodifica).
   const emailAddress =
     config.emailDomain && session.user && session.mode === 'firebase'
@@ -179,14 +188,25 @@ export default function SettingsPage() {
         </Link>
       </Card>
 
-      <Card id="nivel" className="space-y-3">
-        <CardTitle>Nivel</CardTitle>
-        <p className="text-sm text-muted">Solo muestra u oculta funciones. Tus datos no cambian.</p>
+      <Card id="nivel" className="scroll-mt-4 space-y-3">
+        <CardTitle
+          action={
+            <Link to="/niveles" className="text-sm font-semibold text-accent-700">
+              ¿Qué incluye cada uno?
+            </Link>
+          }
+        >
+          Nivel
+        </CardTitle>
+        <p className="text-sm text-muted">
+          Es tu punto de partida: solo muestra u oculta funciones. Tus datos no cambian.
+        </p>
         {(['basic', 'organized', 'expert'] as Level[]).map((l) => (
           <button
             key={l}
             type="button"
             onClick={() => void updateProfile({ level: l })}
+            aria-pressed={level === l}
             className={cx(
               'w-full rounded-2xl border-2 p-3 text-left transition',
               level === l
@@ -201,7 +221,37 @@ export default function SettingsPage() {
             <p className="text-sm text-muted">{LEVEL_INFO[l].description}</p>
           </button>
         ))}
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-line p-3">
+          <span className="min-w-0">
+            <span className="block text-sm font-medium text-ink">Funciones a tu gusto</span>
+            <span className="block text-xs text-muted">
+              {changes.added.length || changes.removed.length
+                ? `Prendiste ${changes.added.length} y apagaste ${changes.removed.length} aparte de tu nivel`
+                : 'Prende o apaga cualquier función aunque no sea de tu nivel'}
+            </span>
+          </span>
+          <Button size="sm" variant="soft" onClick={() => setFeaturesOpen(true)}>
+            Elegir
+          </Button>
+        </div>
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-line p-3">
+          <span className="min-w-0">
+            <span className="block text-sm font-medium text-ink">Forma de repartir tu dinero</span>
+            <span className="block text-xs text-muted">
+              {settings.budgetMethod === 'split'
+                ? splitTitle(settings.budgetSplit)
+                : BUDGET_METHOD_INFO[settings.budgetMethod].label}
+              {' · no todos usan 50/30/20'}
+            </span>
+          </span>
+          <LinkButton to="/niveles#repartir" size="sm" variant="soft">
+            Cambiar
+          </LinkButton>
+        </div>
       </Card>
+      <Sheet open={featuresOpen} onClose={() => setFeaturesOpen(false)} title="Funciones a tu gusto" focusFirstField={false}>
+        <FeatureToggles />
+      </Sheet>
 
       <Card className="space-y-4">
         <CardTitle>Apariencia</CardTitle>

@@ -259,7 +259,7 @@ function CategorySheet({ value, onClose }: { value: Category | null; onClose: ()
         </div>
         {d.type === 'expense' && (
           <Select
-            label="Tipo (para 50/30/20)"
+            label="Tipo (para repartir por porcentajes)"
             value={d.group}
             onChange={(e) => setD({ ...d, group: e.target.value as Category['group'] })}
             options={[
