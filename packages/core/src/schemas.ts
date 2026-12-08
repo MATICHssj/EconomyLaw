@@ -234,6 +234,15 @@ export const SettingsSchema = z.object({
   autoReminders: z.boolean().default(true),
   /** Ver lo que te entró y gastaste por mes o por quincena (en Inicio y reportes). */
   periodView: z.enum(['month', 'quincena']).default('month'),
+  /** Inicio a tu gusto: orden y partes ocultas. */
+  home: z
+    .object({
+      order: z.array(z.string().max(30)).max(30).default([]),
+      hidden: z.array(z.string().max(30)).max(30).default([]),
+    })
+    .default({ order: [], hidden: [] }),
+  /** Modo sencillo: letras grandes y solo lo esencial. */
+  simpleMode: z.boolean().default(false),
   /** Ahorro automático: págate primero, alcancía de redondeo y lista de deseos. */
   saving: SavingSettingsSchema.default(SavingSettingsSchema.parse({})),
 });
