@@ -22,6 +22,7 @@ import { AuthScreen } from '@/features/auth/AuthScreen';
 import { VerifyEmailScreen } from '@/features/auth/VerifyEmailScreen';
 import { Onboarding } from '@/features/onboarding/Onboarding';
 import { HomePage } from '@/features/home/HomePage';
+import { useAutoSaveProcessor } from '@/lib/saving';
 import { TransactionsPage } from '@/features/transactions/TransactionsPage';
 
 const BudgetPage = lazy(() => import('@/features/budget/BudgetPage'));
@@ -61,6 +62,10 @@ const GasPage = lazy(() => import('@/features/tools/GasPage'));
 const SplitBillPage = lazy(() => import('@/features/tools/SplitBillPage'));
 const AguinaldoPage = lazy(() => import('@/features/tools/AguinaldoPage'));
 const MsiPage = lazy(() => import('@/features/tools/MsiPage'));
+const AforePage = lazy(() => import('@/features/tools/AforePage'));
+const BuyCheckPage = lazy(() => import('@/features/saving/BuyCheckPage'));
+const WishlistPage = lazy(() => import('@/features/saving/WishlistPage'));
+const AutoSavePage = lazy(() => import('@/features/saving/AutoSavePage'));
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'));
 const InstallPage = lazy(() => import('@/pages/InstallPage'));
 const LegalPage = lazy(() => import('@/pages/LegalPage'));
@@ -122,6 +127,10 @@ const router = createHashRouter([
       { path: '/herramientas/dividir', element: <SplitBillPage /> },
       { path: '/herramientas/aguinaldo', element: <AguinaldoPage /> },
       { path: '/herramientas/msi', element: <MsiPage /> },
+      { path: '/herramientas/afore', element: <AforePage /> },
+      { path: '/herramientas/me-lo-compro', element: <BuyCheckPage /> },
+      { path: '/deseos', element: <WishlistPage /> },
+      { path: '/ahorro', element: <AutoSavePage /> },
       { path: '/ajustes', element: <SettingsPage /> },
       { path: '/instalar', element: <InstallPage /> },
       { path: '/privacidad', element: <LegalPage doc="privacy" /> },
@@ -153,6 +162,7 @@ export function App() {
   useThemeEffect();
   useAutoLock();
   useLaunchParams();
+  useAutoSaveProcessor();
 
   useEffect(() => {
     useSession.getState().init();

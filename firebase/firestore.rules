@@ -54,7 +54,18 @@ service cloud.firestore {
         col != 'loans' || (isCents(d.amountCents) && isCents(d.paidCents))
       ) && (
         col != 'trips' || validTrip(d)
+      ) && (
+        col != 'wishes' || validWish(d)
       );
+    }
+    function validWish(d) {
+      return smallString(d.name, 60)
+        && isCents(d.priceCents)
+        && isISODate(d.addedOn)
+        && isISODate(d.readyOn)
+        && d.status in ['waiting', 'bought', 'skipped']
+        && (!('link' in d) || smallString(d.link, 300))
+        && (!('note' in d) || smallString(d.note, 300));
     }
     function validTrip(d) {
       return smallString(d.name, 60)
@@ -67,7 +78,7 @@ service cloud.firestore {
     }
     function allowedCollection(col) {
       return col in ['accounts', 'transactions', 'categories', 'rules', 'budgets', 'recurring', 'goals', 'debts',
-        'installmentPlans', 'loans', 'splits', 'tandas', 'investments', 'snapshots', 'cfdi', 'trips'];
+        'installmentPlans', 'loans', 'splits', 'tandas', 'investments', 'snapshots', 'cfdi', 'trips', 'wishes'];
     }
 
     // ── Datos personales ──────────────────────────────────────────────────

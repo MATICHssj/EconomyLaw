@@ -71,6 +71,13 @@ describe('fuentes de ingreso', () => {
     expect(nextIncome([ventas, tortas], '2026-12-02')).toBeNull();
   });
 
+  it('el día que te pagan, tu próximo dinero es el siguiente pago', () => {
+    // Viernes 4: hoy cae Cinépolis; el siguiente es el viernes 11 (antes de la quincena del 15).
+    expect(nextIncome([cine], '2026-12-04')?.date).toBe('2026-12-11');
+    // Día 15: la siguiente quincena es el 31.
+    expect(nextIncome([oxxo], '2026-12-15')?.date).toBe('2026-12-31');
+  });
+
   it('reconoce de qué ingreso vino cada depósito', () => {
     const all = [oxxo, cine, ventas, tortas];
     expect(matchIncomeSource(all, tx({ categoryId: 'salary', description: 'Quincena oxxo' }))).toBe(oxxo.id);

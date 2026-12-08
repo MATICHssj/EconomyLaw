@@ -155,6 +155,41 @@ export const ProfileSchema = z.object({
 });
 export type Profile = z.infer<typeof ProfileSchema>;
 
+/** A dónde se manda lo que apartas: una meta (con su cuenta) o una cuenta de ahorro. */
+const SaveTargetSchema = z.object({
+  accountId: z.string().nullable().default(null),
+  goalId: z.string().nullable().default(null),
+});
+export type SaveTarget = z.infer<typeof SaveTargetSchema>;
+
+export const ROUND_UP_STEPS = [10, 20, 50, 100] as const;
+
+export const SavingSettingsSchema = z.object({
+  /** Págate primero: al caer un ingreso, se aparta solo un porcentaje. */
+  payFirst: SaveTargetSchema.extend({
+    enabled: z.boolean().default(false),
+    pct: z.number().int().min(1).max(80).default(10),
+    /** Solo ingresos de este monto o más (para no apartar de cada venta chiquita). */
+    minIncomeCents: z.number().int().min(0).default(100_000),
+    /** Desde cuándo está prendido (no aparta de ingresos viejos). */
+    since: isoDate.optional(),
+  }).default({ enabled: false, pct: 10, minIncomeCents: 100_000, accountId: null, goalId: null }),
+  /** Alcancía de redondeo: cada gasto se redondea y la diferencia se junta. */
+  roundUp: SaveTargetSchema.extend({
+    enabled: z.boolean().default(false),
+    /** Redondear al siguiente múltiplo de estos pesos. */
+    step: z.number().int().min(1).max(1000).default(10),
+    since: isoDate.optional(),
+  }).default({ enabled: false, step: 10, accountId: null, goalId: null }),
+  /** Al empezar el mes: proponer mandar lo que sobró a tu ahorro. */
+  leftover: z.boolean().default(true),
+  /** Días de espera antes de comprar algo de tu lista de deseos. */
+  wishWaitDays: z.number().int().min(0).max(90).default(3),
+  /** Horas que trabajas a la semana (para decir cuántas horas cuesta algo). */
+  workHoursPerWeek: z.number().int().min(1).max(100).default(48),
+});
+export type SavingSettings = z.infer<typeof SavingSettingsSchema>;
+
 export const SettingsSchema = z.object({
   theme: z.enum(['system', 'light', 'dark']).default('system'),
   accent: z.enum(['indigo', 'violet', 'blue', 'emerald']).default('indigo'),
@@ -197,6 +232,8 @@ export const SettingsSchema = z.object({
   balanceCheckedAt: isoDate.optional(),
   /** Crear recordatorios solos para lo que se repite (suscripciones, servicios…). */
   autoReminders: z.boolean().default(true),
+  /** Ahorro automático: págate primero, alcancía de redondeo y lista de deseos. */
+  saving: SavingSettingsSchema.default(SavingSettingsSchema.parse({})),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 
@@ -280,6 +317,10 @@ export const TransactionSchema = z.object({
   investmentId: z.string().optional(),
   /** Viaje al que pertenece el gasto. */
   tripId: z.string().optional(),
+  /** Apartado automático: págate primero, redondeo, lo que sobró o lo que no gastaste. */
+  autoSave: z.enum(['payfirst', 'roundup', 'leftover', 'notspent']).optional(),
+  /** Ingreso del que ya se apartó (págate primero). No se vuelve a apartar aunque deshagas. */
+  paidFirst: z.boolean().optional(),
   /** Llegó del banco y parece el mismo gasto que anotaste a mano (id del tuyo). Pendiente de confirmar. */
   duplicateOf: z.string().optional(),
   /** Modo pareja: quién pagó (uid). Si falta, quien lo anotó. */
@@ -634,6 +675,33 @@ export const TripSchema = z.object({
 });
 export type Trip = z.infer<typeof TripSchema>;
 
+export const WISH_STATUSES = ['waiting', 'bought', 'skipped'] as const;
+export type WishStatus = (typeof WISH_STATUSES)[number];
+
+/**
+ * Lista de deseos con espera: lo anotas, esperas unos días y luego decides.
+ * Lo que decides no comprar cuenta en "Lo que no gasté".
+ */
+export const WishSchema = z.object({
+  id: z.string(),
+  name: z.string().min(1).max(60),
+  priceCents: positiveCents,
+  /** Liga a la tienda (opcional). */
+  link: z.string().max(300).optional(),
+  note: z.string().max(300).optional(),
+  /** Desde cuándo lo quieres ('YYYY-MM-DD'). */
+  addedOn: isoDate,
+  /** A partir de este día ya puedes decidir. */
+  readyOn: isoDate,
+  status: z.enum(WISH_STATUSES).default('waiting'),
+  /** Día en que lo compraste o decidiste no comprarlo. */
+  decidedOn: isoDate.optional(),
+  /** Nació en "¿Me lo compro?" y decidiste que mejor no (sin pasar por la espera). */
+  impulse: z.boolean().default(false),
+  createdAt: z.string(),
+});
+export type Wish = z.infer<typeof WishSchema>;
+
 export const HouseholdSchema = z.object({
   id: z.string(),
   name: z.string().max(60),
@@ -679,6 +747,7 @@ export interface CollectionMap {
   snapshots: Snapshot;
   cfdi: Cfdi;
   trips: Trip;
+  wishes: Wish;
 }
 export type CollectionName = keyof CollectionMap;
 
@@ -699,6 +768,7 @@ export const COLLECTIONS: CollectionName[] = [
   'snapshots',
   'cfdi',
   'trips',
+  'wishes',
 ];
 
 /** Colecciones que se pueden compartir en el espacio del hogar (modo pareja). */

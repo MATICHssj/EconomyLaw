@@ -23,6 +23,7 @@ import {
   type CollectionName,
   type Profile,
   type Settings,
+  WishSchema,
 } from './schemas';
 
 /**
@@ -47,6 +48,7 @@ export const COLLECTION_SCHEMAS: { [K in CollectionName]: z.ZodType<CollectionMa
   snapshots: SnapshotSchema,
   cfdi: CfdiSchema,
   trips: TripSchema,
+  wishes: WishSchema,
 } as { [K in CollectionName]: z.ZodType<CollectionMap[K]> };
 
 export const COLLECTION_LABELS: Record<CollectionName, string> = {
@@ -66,6 +68,7 @@ export const COLLECTION_LABELS: Record<CollectionName, string> = {
   snapshots: 'fotos de patrimonio',
   cfdi: 'facturas',
   trips: 'viajes',
+  wishes: 'lista de deseos',
 };
 
 export interface ParsedBackup {

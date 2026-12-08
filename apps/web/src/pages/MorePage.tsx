@@ -23,6 +23,8 @@ interface Tile {
   emoji: string;
   label: string;
   feature?: FeatureId;
+  /** Otras palabras con las que se puede buscar. */
+  keywords?: string;
 }
 
 const SECTIONS: Array<{ title: string; tiles: Tile[] }> = [
@@ -54,6 +56,20 @@ const SECTIONS: Array<{ title: string; tiles: Tile[] }> = [
         feature: 'recurring',
       },
       { to: '/metas', emoji: '🎯', label: 'Metas de ahorro', feature: 'goals' },
+      {
+        to: '/ahorro',
+        emoji: 'i:piggy',
+        label: 'Ahorro automático',
+        feature: 'autoSave',
+        keywords: 'págate primero alcancía redondeo sobró sobrante',
+      },
+      {
+        to: '/deseos',
+        emoji: 'i:gift',
+        label: 'Lista de deseos',
+        feature: 'wishlist',
+        keywords: 'lo que no gasté esperar antojo compras',
+      },
       { to: '/reportes', emoji: '📊', label: 'Reportes', feature: 'reports' },
       { to: '/calendario', emoji: '🗓️', label: 'Calendario de pagos', feature: 'calendar' },
       { to: '/salud', emoji: '❤️', label: 'Salud financiera', feature: 'health' },
@@ -88,6 +104,18 @@ const SECTIONS: Array<{ title: string; tiles: Tile[] }> = [
       { to: '/herramientas/dividir', emoji: 'i:people', label: 'Dividir la cuenta' },
       { to: '/herramientas/aguinaldo', emoji: 'i:gift', label: 'Mi aguinaldo' },
       { to: '/herramientas/msi', emoji: 'i:card', label: '¿MSI o de contado?' },
+      {
+        to: '/herramientas/me-lo-compro',
+        emoji: 'i:bag',
+        label: '¿Me lo compro?',
+        keywords: 'me alcanza comprar antojo',
+      },
+      {
+        to: '/herramientas/afore',
+        emoji: 'i:sprout',
+        label: 'Mi retiro (Afore)',
+        keywords: 'pensión jubilación retiro afore',
+      },
     ],
   },
   {
@@ -170,7 +198,7 @@ export default function MorePage() {
         const tiles = sec.tiles.filter(
           (t) =>
             (!t.feature || on(t.feature) || nq) &&
-            (!nq || normalizeText(t.label).includes(nq)),
+            (!nq || normalizeText(`${t.label} ${t.keywords ?? ''}`).includes(nq)),
         );
         if (!tiles.length) return null;
         return (

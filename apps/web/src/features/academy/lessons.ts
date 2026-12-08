@@ -219,7 +219,9 @@ const BASE_LESSONS: Lesson[] = [
       'Las **aportaciones voluntarias** se pueden hacer desde $50 en tiendas o en la app, y algunas son **deducibles de impuestos**.',
       'Compara rendimientos netos entre Afores (la CONSAR los publica) y cámbiate si la tuya está entre las últimas.',
       'Pon el saldo de tu Afore en Inversiones para ver tu patrimonio real.',
+      'Con la calculadora **Mi retiro** ves cuánto podrías recibir de pensión y cuánto subiría si ahorras un poco más cada mes.',
     ],
+    tryIt: { label: 'Calcular mi pensión', to: '/herramientas/afore' },
   },
   {
     id: 'tandas',
@@ -708,12 +710,54 @@ const INCOME_LESSONS: Lesson[] = [
   },
 ];
 
+/** Ahorrar sin fuerza de voluntad: esperar antes de comprar y apartar en automático. */
+const SAVING_LESSONS: Lesson[] = [
+  {
+    id: 'tres-dias',
+    emoji: 'i:gift',
+    title: 'Espera 3 días antes de comprar',
+    minutes: 2,
+    track: 'money',
+    level: 'basic',
+    body: [
+      'Muchas compras son de **impulso**: lo ves, te emociona y lo compras. A los días ya no te importa tanto.',
+      'El truco: en vez de comprarlo, anótalo en tu **lista de deseos** y **espera unos días**. Si después todavía lo quieres, cómpralo **sin culpa**.',
+      'Piensa en **horas de trabajo**: unos tenis de $1,800 pueden ser **dos días de tu trabajo**. ¿Los vale?',
+      'Lo que decides no comprar se suma en **Lo que no gasté**. Mándalo a tu ahorro con un toque para que no se pierda en otros gastos.',
+      '¿Lo quieres ya? Usa **¿Me lo compro?**: te digo si te alcanza sin descuidar tus pagos.',
+    ],
+    tryIt: { label: 'Abrir mi lista de deseos', to: '/deseos' },
+    quiz: {
+      q: 'Viste unos audífonos y ya los quieres. ¿Qué te conviene?',
+      options: ['Comprarlos ya, antes de que se acaben', 'Anotarlos y esperar unos días', 'Comprarlos a 12 meses'],
+      answer: 1,
+      why: 'Esperar unos días separa el antojo de lo que de verdad quieres. Si todavía los quieres, los compras sin culpa.',
+    },
+  },
+  {
+    id: 'ahorro-automatico',
+    emoji: 'i:piggy',
+    title: 'Ahorra sin pensarlo',
+    minutes: 2,
+    track: 'money',
+    level: 'organized',
+    body: [
+      'Si ahorras “lo que sobre”, casi nunca sobra. Por eso funciona **pagarte primero**: apartar tu ahorro **en cuanto te cae el dinero**, antes de gastar.',
+      'En **Ahorro automático** eliges cuánto (por ejemplo **10 %**) y a dónde va. Cada vez que registras un ingreso, Fina lo aparta sola y te avisa.',
+      'La **alcancía de redondeo** junta los centavitos: un café de $43 se redondea a $50 y los **$7** van a tu alcancía. Sin sentirlo, se juntan cientos de pesos al mes.',
+      'Y si al terminar el mes **te sobró dinero**, en Inicio te propongo mandarlo a tu ahorro antes de que se vaya en otras cosas.',
+    ],
+    tryIt: { label: 'Prender el ahorro automático', to: '/ahorro' },
+  },
+];
+
 export const LESSONS: Lesson[] = [
   ...GUIDES,
   ...BASE_LESSONS,
   ...PERSONA_LESSONS,
   ...CREDIT_LESSONS,
   ...INCOME_LESSONS,
+  ...SAVING_LESSONS,
 ];
 
 export function completedLessons(): Set<string> {

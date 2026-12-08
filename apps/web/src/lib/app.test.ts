@@ -457,3 +457,69 @@ describe('recordatorios automáticos', () => {
     expect(await processAutoReminders(today)).toEqual([]);
   });
 });
+
+describe('ahorro automático', () => {
+  beforeEach(async () => {
+    await freshApp();
+  });
+
+  async function setupSavings() {
+    await saveDoc('accounts', newAccount({ name: 'Nómina', type: 'debit' }));
+    const savings = newAccount({ name: 'Ahorro', type: 'savings' });
+    await saveDoc('accounts', savings);
+    await waitFor(() => useData.getState().data.accounts.some((a) => a.id === savings.id));
+    return savings;
+  }
+
+  it('págate primero: aparta una sola vez y "Deshacer" no lo vuelve a crear', async () => {
+    const { processPayFirst } = await import('@/lib/saving');
+    const savings = await setupSavings();
+    const s = useData.getState();
+    await s.updateSettings({
+      saving: {
+        ...s.settings.saving,
+        payFirst: { ...s.settings.saving.payFirst, enabled: true, pct: 10, accountId: savings.id, goalId: null, since: addDays(todayISO(), -1) },
+      },
+    });
+    await commitEntries(entries('sueldo 8000'));
+    await waitFor(() => txs().some((t) => t.kind === 'income'));
+    expect(await processPayFirst()).toBe(1);
+    await waitFor(() => txs().some((t) => t.autoSave === 'payfirst'));
+    const pf = txs().find((t) => t.autoSave === 'payfirst')!;
+    expect(pf).toMatchObject({ kind: 'transfer', amountCents: 80000, toAccountId: savings.id });
+    expect(txs().find((t) => t.kind === 'income')?.paidFirst).toBe(true);
+    // Otra vez: no se duplica.
+    expect(await processPayFirst()).toBe(0);
+    await undoLast();
+    await waitFor(() => !txs().some((t) => t.autoSave === 'payfirst'));
+    expect(await processPayFirst()).toBe(0);
+  });
+
+  it('alcancía de redondeo: junta la diferencia y la manda a tu ahorro', async () => {
+    const { moveRoundUp } = await import('@/lib/saving');
+    const { roundUpStatus } = await import('@fina/core');
+    const savings = await setupSavings();
+    const s = useData.getState();
+    const cfg = { ...s.settings.saving.roundUp, enabled: true, step: 10, accountId: savings.id, goalId: null, since: addDays(todayISO(), -1) };
+    await s.updateSettings({ saving: { ...s.settings.saving, roundUp: cfg } });
+    await commitEntries(entries('café 43, taxi 85.50'));
+    await waitFor(() => txs().length === 2);
+    expect(roundUpStatus(txs(), cfg).pendingCents).toBe(700 + 450);
+    await moveRoundUp();
+    await waitFor(() => txs().some((t) => t.autoSave === 'roundup'));
+    expect(roundUpStatus(txs(), cfg).pendingCents).toBe(0);
+  });
+
+  it('lista de deseos: "ya no lo quiero" se suma a lo que no gastaste', async () => {
+    const { newWish, wishSummary } = await import('@fina/core');
+    const { decideWish } = await import('@/features/saving/wishActions');
+    const today = todayISO();
+    const w = newWish({ id: 'w1', name: 'Tenis', priceCents: 180000, today: addDays(today, -4), waitDays: 3 });
+    await saveDoc('wishes', w);
+    await waitFor(() => useData.getState().data.wishes.length === 1);
+    expect(wishSummary(useData.getState().data.wishes, today).ready).toHaveLength(1);
+    await decideWish(w, 'skipped');
+    await waitFor(() => useData.getState().data.wishes[0]?.status === 'skipped');
+    expect(wishSummary(useData.getState().data.wishes, today).notSpentCents).toBe(180000);
+  });
+});

@@ -17,6 +17,12 @@ import {
   type Transaction,
 } from '@fina/core';
 import { commitWithUndo, currentSpace, defaultAccountId } from '@/lib/actions';
+import {
+  defaultSaveTarget,
+  hasSaveTarget,
+  moveToSavings,
+  saveTargetLabel,
+} from '@/lib/saving';
 import { useFinance } from '@/lib/finance';
 import { useData, useDocs } from '@/stores/data';
 import { Button, Card, CardTitle, Money } from '@/components/ui';
@@ -68,13 +74,16 @@ export function IncomeSplitCard() {
     [txs, f.today],
   );
   if (!latest || dismissed === latest.id) return null;
+  // Con "págate primero" automático, el ahorro ya se apartó solo.
+  const autoSaved = txs.find((t) => t.id === `pf_${latest.id}`);
   const savings = accounts.find((a) => !a.archived && a.type === 'savings');
   const amount = latest.amountMxnCents;
   const toPay = Math.min(amount, f.committed);
   // Con tu reparto (50/30/20, págate primero…) apartas lo que diga tu grupo de ahorro.
   const savePct = splitSavePct;
-  const save =
-    settings.budgetMethod === 'split'
+  const save = autoSaved
+    ? autoSaved.amountMxnCents
+    : settings.budgetMethod === 'split'
       ? Math.min(Math.max(0, amount - toPay), Math.round((amount * savePct) / 100))
       : Math.round(Math.max(0, amount - toPay) * 0.1);
   const free = Math.max(0, amount - toPay - save);
@@ -130,9 +139,17 @@ export function IncomeSplitCard() {
         </li>
         <li className="flex justify-between gap-2">
           <span className="text-muted">
-            Para ahorrar ({savePct} %
-            {settings.budgetMethod === 'split' ? `, según tu ${splitLabel(settings.budgetSplit)}` : ''},
-            apártalo primero)
+            {autoSaved ? (
+              'Ya lo apartamos solo (págate primero)'
+            ) : (
+              <>
+                Para ahorrar ({savePct} %
+                {settings.budgetMethod === 'split'
+                  ? `, según tu ${splitLabel(settings.budgetSplit)}`
+                  : ''}
+                , apártalo primero)
+              </>
+            )}
           </span>
           <Money cents={save} className="font-semibold text-income" />
         </li>
@@ -146,7 +163,7 @@ export function IncomeSplitCard() {
         </li>
       </ul>
       <div className="flex gap-2">
-        {savings && save > 0 ? (
+        {autoSaved ? null : savings && save > 0 ? (
           <Button size="sm" variant="soft" onClick={() => void setAside()}>
             <PiggyBank className="h-4 w-4" /> Apartar en {savings.name}
           </Button>
@@ -194,8 +211,28 @@ export function MonthCloseCard() {
       scope: 'all',
     });
   }, [txs, plans, categories, last]);
+  const accounts = useData((s) => s.data.accounts);
+  const goals = useData((s) => s.data.goals);
+  const leftoverOn = useData((s) => s.settings.saving?.leftover ?? true);
   const day = Number(f.today.slice(8));
   if (hidden || day > 6 || (r.incomeCents === 0 && r.spentCents === 0)) return null;
+  // Lo que te sobró: se propone mandarlo a tu ahorro (una vez por mes).
+  const target = defaultSaveTarget(accounts, goals);
+  const leftoverId = `lo_${last}`;
+  const alreadyMoved = txs.some((t) => t.id === leftoverId);
+  const leftover = Math.max(
+    0,
+    Math.min(r.balanceCents, f.hasAccounts ? f.available - f.committed : r.balanceCents),
+  );
+  const showLeftover = leftoverOn && !alreadyMoved && leftover >= 10_000 && hasSaveTarget(target);
+  const sendLeftover = (amountCents: number) =>
+    void moveToSavings({
+      id: leftoverId,
+      amountCents: Math.round(amountCents / 100) * 100,
+      target,
+      kind: 'leftover',
+      description: `Ahorro: lo que me sobró de ${formatMonthKey(last, false).toLowerCase()}`,
+    });
   const diff = prev.spentCents ? percent(r.spentCents - prev.spentCents, prev.spentCents) : null;
   const top = r.spendingByCategory[0];
   const name = formatMonthKey(last, false).toLowerCase();
@@ -247,6 +284,24 @@ export function MonthCloseCard() {
           </>
         )}
       </p>
+      {showLeftover && (
+        <div className="space-y-2 rounded-xl bg-emerald-50 p-3 dark:bg-emerald-950/40">
+          <p className="text-sm text-ink">
+            Te sobraron <Money cents={leftover} className="font-semibold" />. ¿Los mandas a{' '}
+            {saveTargetLabel(target, accounts, goals)} antes de que se gasten?
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" onClick={() => sendLeftover(leftover)}>
+              <span>
+                Todo (<Money cents={leftover} />)
+              </span>
+            </Button>
+            <Button size="sm" variant="soft" onClick={() => sendLeftover(leftover / 2)}>
+              La mitad
+            </Button>
+          </div>
+        </div>
+      )}
       <Link
         to="/resumen?periodo=mes-pasado"
         onClick={close}

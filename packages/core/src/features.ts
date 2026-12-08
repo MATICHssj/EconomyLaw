@@ -44,6 +44,8 @@ export const FEATURES = {
   payments: { level: 'basic', label: 'Pagos pendientes', pro: false },
   financing: { level: 'basic', label: 'Compras a plazos', pro: false },
   income: { level: 'basic', label: 'Tus ingresos', pro: false },
+  wishlist: { level: 'basic', label: 'Lista de deseos', pro: false },
+  autoSave: { level: 'organized', label: 'Ahorro automático', pro: false },
 } as const satisfies Record<string, { level: Level; label: string; pro: boolean }>;
 
 export type FeatureId = keyof typeof FEATURES;
@@ -106,6 +108,7 @@ export const LEVEL_DETAILS: Record<
       'Cuánto llevas gastado en el mes y en qué',
       'Gastos hormiga y resumen de la semana',
       'Pagos pendientes, tus tarjetas, compras a plazos y tus ingresos',
+      'Lista de deseos con espera y lo que no gastaste',
       'Viajes y lecciones cortas en Aprende',
     ],
     examples: [
@@ -123,7 +126,7 @@ export const LEVEL_DETAILS: Record<
       'Cuentas y tarjetas con fecha de corte, fecha de pago y meses sin intereses',
       'Presupuesto con topes por categoría o por porcentajes (50/30/20 o el tuyo)',
       'Recurrentes, suscripciones y calendario de pagos',
-      'Metas de ahorro y fondo de emergencia',
+      'Metas de ahorro, fondo de emergencia y ahorro automático (págate primero, redondeo)',
       'Reportes, salud financiera e importar estados de cuenta',
     ],
     examples: [
@@ -194,6 +197,8 @@ export const FEATURE_HINTS: Record<FeatureId, string> = {
   payments: 'Lo que tienes que pagar pronto.',
   financing: 'Carro, casa o compu a plazos.',
   income: 'Tus sueldos, negocios y lo que te dan.',
+  wishlist: 'Espera unos días antes de comprar y ve lo que no gastaste.',
+  autoSave: 'Págate primero, alcancía de redondeo y lo que te sobró del mes.',
 };
 
 // ── Funciones a tu gusto ─────────────────────────────────────────────────────

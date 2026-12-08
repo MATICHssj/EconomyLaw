@@ -1,5 +1,5 @@
 import { isIncome, isSpending, spendingAmount } from './balances';
-import { addMonths, monthKey, nextPayday, WEEKDAYS_ES, weekday, type ISODate } from './dates';
+import { addDays, addMonths, monthKey, nextPayday, WEEKDAYS_ES, weekday, type ISODate } from './dates';
 import { newId, normalizeText } from './ids';
 
 import type { Persona } from './personas';
@@ -161,7 +161,8 @@ export function nextIncome(sources: IncomeSource[], today: ISODate): { source: I
   let best: { source: IncomeSource; date: ISODate } | null = null;
   for (const s of sources) {
     if (!s.active || s.schedule.type === 'irregular') continue;
-    const d = nextPayday(today, s.schedule);
+    // Desde mañana: el día que te pagan, tu "próximo dinero" es el siguiente pago.
+    const d = nextPayday(addDays(today, 1), s.schedule);
     if (d && d > today && (!best || d < best.date)) best = { source: s, date: d };
   }
   return best;

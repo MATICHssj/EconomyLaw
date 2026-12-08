@@ -29,3 +29,4 @@ export * from './personas';
 export * from './financing';
 export * from './income';
 export * from './report';
+export * from './savings';

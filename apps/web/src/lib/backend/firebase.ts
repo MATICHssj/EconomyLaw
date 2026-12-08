@@ -54,11 +54,19 @@ export class FirebaseBackend implements DataBackend {
       cb([]);
       return () => {};
     }
+    let delivered = false;
     return onSnapshot(
       this.colRef(space, col),
       { includeMetadataChanges: false },
-      (snap) => cb(snap.docs.map((d) => ({ ...(d.data() as AnyDoc), id: d.id }))),
-      (e) => this.onError(e),
+      (snap) => {
+        delivered = true;
+        cb(snap.docs.map((d) => ({ ...(d.data() as AnyDoc), id: d.id })));
+      },
+      (e) => {
+        // Si una colección falla al abrir (p. ej. reglas viejas), la app no se queda cargando.
+        if (!delivered) cb([]);
+        this.onError(e);
+      },
     );
   }
 

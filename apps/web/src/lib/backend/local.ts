@@ -10,7 +10,7 @@ import {
 } from './types';
 
 const DB_NAME = 'fina-local';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 
 type Listener = (docs: AnyDoc[]) => void;
 

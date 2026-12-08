@@ -15,6 +15,7 @@ import type {
   Tanda,
   Transaction,
   Trip,
+  Wish,
 } from './schemas';
 
 /** Todos los documentos de ejemplo empiezan con este prefijo: así se borran con un toque. */
@@ -292,7 +293,27 @@ export function generateDemoData(today: ISODate, now = new Date().toISOString())
     rec({ id: `${DEMO_PREFIX}rec_verif`, name: 'Verificación del auto', template: { kind: 'expense', amountCents: 68000, currency: 'MXN', accountId: `${DEMO_PREFIX}cash`, categoryId: 'car', description: 'Verificación', tags: [] }, frequency: 'once', nextDate: addDays(today, -3), remindDaysBefore: 2 }),
   );
 
+  // Lista de deseos: uno esperando, uno listo para decidir y dos que decidió no comprar.
+  const wish = (id: string, name: string, priceCents: number, addedDaysAgo: number, wait: number, status: Wish['status'] = 'waiting', impulse = false): Wish => ({
+    id: `${DEMO_PREFIX}wish_${id}`,
+    name,
+    priceCents,
+    addedOn: addDays(today, -addedDaysAgo),
+    readyOn: addDays(today, -addedDaysAgo + wait),
+    status,
+    decidedOn: status === 'waiting' ? undefined : addDays(today, -addedDaysAgo + (impulse ? 0 : wait)),
+    impulse,
+    createdAt: now,
+  });
+  const wishes: Wish[] = [
+    wish('tenis', 'Tenis para correr', 189900, 1, 3),
+    wish('bocina', 'Bocina bluetooth', 129900, 4, 3),
+    wish('chamarra', 'Chamarra de piel', 249900, 20, 3, 'skipped'),
+    wish('audifonos', 'Audífonos inalámbricos', 99900, 6, 0, 'skipped', true),
+  ];
+
   return {
+    wishes,
     trips: [trip],
     accounts,
     transactions: txs,

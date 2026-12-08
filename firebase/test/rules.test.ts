@@ -49,6 +49,15 @@ describe('datos personales', () => {
     await assertFails(setDoc(doc(ana, 'users/ana/transactions/t1'), tx('otro-id')));
     await assertFails(setDoc(doc(ana, 'users/ana/secretos/x'), { id: 'x' }));
   });
+  it('lista de deseos: precio en centavos, fechas y estado válidos', async () => {
+    const ana = env.authenticatedContext('ana', { email_verified: true }).firestore();
+    const wish = { id: 'w1', name: 'Tenis', priceCents: 180000, addedOn: '2026-12-01', readyOn: '2026-12-04', status: 'waiting', impulse: false, createdAt: '2026-12-01T10:00:00Z' };
+    await assertSucceeds(setDoc(doc(ana, 'users/ana/wishes/w1'), wish));
+    await assertFails(setDoc(doc(ana, 'users/ana/wishes/w1'), { ...wish, priceCents: 10.5 }));
+    await assertFails(setDoc(doc(ana, 'users/ana/wishes/w1'), { ...wish, status: 'robado' }));
+    await assertFails(setDoc(doc(ana, 'users/ana/wishes/w1'), { ...wish, readyOn: 'luego' }));
+    await assertFails(setDoc(doc(env.authenticatedContext('beto', { email_verified: true }).firestore(), 'users/ana/wishes/w2'), { ...wish, id: 'w2' }));
+  });
   it('viajes: fechas válidas y nombre corto', async () => {
     const ana = env.authenticatedContext('ana', { email_verified: true }).firestore();
     const trip = { id: 'v1', name: 'Cancún', startDate: '2026-04-01', endDate: '2026-04-05', items: [], budget: { food: 250000 } };
