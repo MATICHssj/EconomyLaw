@@ -23,6 +23,7 @@ import { VerifyEmailScreen } from '@/features/auth/VerifyEmailScreen';
 import { Onboarding } from '@/features/onboarding/Onboarding';
 import { HomePage } from '@/features/home/HomePage';
 import { useAutoSaveProcessor } from '@/lib/saving';
+import { useWidget } from '@/lib/widget';
 import { TransactionsPage } from '@/features/transactions/TransactionsPage';
 
 const BudgetPage = lazy(() => import('@/features/budget/BudgetPage'));
@@ -70,6 +71,7 @@ const ChargesPage = lazy(() => import('@/features/control/ChargesPage'));
 const QuincenasPage = lazy(() => import('@/features/reports/QuincenasPage'));
 const WarrantiesPage = lazy(() => import('@/features/control/WarrantiesPage'));
 const TagsPage = lazy(() => import('@/features/control/TagsPage'));
+const HomeLayoutPage = lazy(() => import('@/features/home/HomeLayoutPage'));
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'));
 const InstallPage = lazy(() => import('@/pages/InstallPage'));
 const LegalPage = lazy(() => import('@/pages/LegalPage'));
@@ -129,6 +131,7 @@ const router = createHashRouter([
       { path: '/cobros', element: <ChargesPage /> },
       { path: '/garantias', element: <WarrantiesPage /> },
       { path: '/etiquetas', element: <TagsPage /> },
+      { path: '/inicio-a-tu-gusto', element: <HomeLayoutPage /> },
       { path: '/debes', element: <OwedPage /> },
       { path: '/niveles', element: <LevelsPage /> },
       { path: '/herramientas/gasolina', element: <GasPage /> },
@@ -171,6 +174,7 @@ export function App() {
   useAutoLock();
   useLaunchParams();
   useAutoSaveProcessor();
+  useWidget();
 
   useEffect(() => {
     useSession.getState().init();

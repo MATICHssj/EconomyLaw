@@ -255,6 +255,15 @@ export default function SettingsPage() {
 
       <Card className="space-y-4">
         <CardTitle>Apariencia</CardTitle>
+        <Toggle
+          label="Modo sencillo"
+          description="Letras grandes y en Inicio solo lo esencial: cuánto puedes gastar y 4 botones."
+          checked={settings.simpleMode}
+          onChange={(v) => void updateSettings({ simpleMode: v })}
+        />
+        <LinkButton to="/inicio-a-tu-gusto" variant="soft" size="sm">
+          Acomodar Inicio
+        </LinkButton>
         <Segmented
           value={settings.theme}
           onChange={(v) => void updateSettings({ theme: v })}

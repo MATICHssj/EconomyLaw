@@ -41,7 +41,10 @@ import { KeyNumbers } from './KeyNumbers';
 import { IncomeSplitCard, MonthCloseCard } from './HomeExtras';
 import { RoundUpCard, WishReadyCard } from '@/features/saving/SavingCards';
 import { useInsights } from './insights';
-import { useEffect } from 'react';
+import { Fragment, useEffect, type ReactNode } from 'react';
+import { homeSections, type HomeSectionId } from '@fina/core';
+import { SlidersHorizontal } from 'lucide-react';
+import { SimpleHome } from './SimpleHome';
 import { scheduleLocalReminders } from '@/lib/notifications';
 
 function greeting(): string {
@@ -76,6 +79,295 @@ export function HomePage() {
   const top = topEntries(f.monthSummary.byCategory, 5);
   const topMax = top[0]?.[1] ?? 1;
 
+  if (settings.simpleMode) return <SimpleHome />;
+
+  const sections: Record<HomeSectionId, ReactNode> = {
+    numbers: (
+      <>
+          {(f.txCount > 0 || f.hasAccounts) && <KeyNumbers />}
+      </>
+    ),
+    capture: (
+      <>
+          <QuickCaptureBar />
+          {f.txCount === 0 && (
+            <Card className="bg-gradient-to-br from-accent-600 to-accent-800 text-white">
+              <h2 className="text-xl font-bold">¡Bienvenido a {BRAND.appName}!</h2>
+              <p className="mt-1 text-white/85">
+                Escribe arriba tu primer gasto, por ejemplo <b>“galleta 30”</b>. Yo adivino la
+                categoría, la cuenta y la fecha.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Button variant="secondary" onClick={() => openCapture('café 45')}>
+                  Probar con “café 45”
+                </Button>
+                <Button
+                  variant="ghost"
+                  className="text-white hover:bg-white/10"
+                  onClick={() => void loadDemoData()}
+                >
+                  Ver con datos de ejemplo
+                </Button>
+              </div>
+            </Card>
+          )}
+      </>
+    ),
+    savings: (
+      <>
+          <IncomeSplitCard />
+          <MonthCloseCard />
+          {on('wishlist') && <WishReadyCard />}
+          <RoundUpCard />
+      </>
+    ),
+    perDay: (
+      <>
+          {f.hasAccounts &&
+            f.available > 0 &&
+            f.nextPayday &&
+            (organized || f.monthSummary.incomeCents > 0) && (
+              <Card className="flex items-center gap-4">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                  <CalendarDays className="h-6 w-6" strokeWidth={1.75} aria-hidden />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm text-muted">
+                    Puedes gastar al día{' '}
+                    {f.nextIncome
+                      ? untilNextIncome(f.nextIncome, f.incomeSourcesCount > 1)
+                      : untilNextMoney(profile?.persona, f.nextPayday, profile?.payday)}
+                  </p>
+                  <p className="text-2xl font-bold text-ink">
+                    <Money cents={f.safe.perDayCents} />
+                    <span className="text-base font-medium text-muted"> /día · {f.safe.days} días</span>
+                  </p>
+                  {f.committed > 0 && (
+                    <p className="text-xs text-muted">
+                      Ya apartamos <Money cents={f.committed} /> para tus pagos pendientes.
+                    </p>
+                  )}
+                </div>
+              </Card>
+            )}
+
+          {!f.nextPayday && f.incomeBaseCents > 0 && (
+            <Link to="/ingresos" className="block">
+              <Card className="flex items-center gap-4">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                  <CalendarDays className="h-6 w-6" strokeWidth={1.75} aria-hidden />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm text-muted">Tu ingreso varía: vive con tu base</p>
+                  <p className="text-2xl font-bold text-ink">
+                    <Money cents={Math.round(f.incomeBaseCents / 30)} />
+                    <span className="text-base font-medium text-muted"> /día</span>
+                  </p>
+                  <p className="text-xs text-muted">
+                    Con lo de un mes flojo (<Money cents={f.incomeBaseCents} />
+                    ). Lo que caiga de más, apártalo.
+                  </p>
+                </div>
+              </Card>
+            </Link>
+          )}
+      </>
+    ),
+    alerts: (
+      <>
+          {insights.length > 0 && (
+            <div className="space-y-2">
+              {insights.slice(0, 4).map((i) => (
+                <Link
+                  key={i.id}
+                  to={i.to ?? '#'}
+                  className={cx(
+                    'flex items-center gap-3 rounded-2xl border p-3 transition hover:brightness-[0.98]',
+                    i.tone === 'bad'
+                      ? 'border-rose-200 bg-rose-50 dark:border-rose-900 dark:bg-rose-950/40'
+                      : i.tone === 'warn'
+                        ? 'border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/40'
+                        : i.tone === 'good'
+                          ? 'border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/40'
+                          : 'border-line bg-surface',
+                  )}
+                >
+                  <EmojiIcon emoji={i.emoji} className="h-6 w-6 shrink-0 text-ink/70" />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-ink">{i.title}</p>
+                    {i.text && <p className="text-sm text-muted">{i.text}</p>}
+                  </div>
+                  {i.to && <ArrowRight className="h-4 w-4 shrink-0 text-muted" />}
+                </Link>
+              ))}
+            </div>
+          )}
+          <DuplicatesCard />
+          <BackupReminder />
+      </>
+    ),
+    nextStep: (
+      <>
+          {next && (
+            <Card className="border-accent-200 bg-accent-50/60 dark:border-accent-900 dark:bg-accent-950/30">
+              <div className="flex items-center gap-3">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-accent-100 text-accent-700 dark:bg-accent-900/60 dark:text-accent-200">
+                  <EmojiIcon emoji={next.emoji} className="h-6 w-6" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-semibold tracking-wide text-accent-700 uppercase dark:text-accent-300">
+                    Tu siguiente paso · {Math.round(progress * 100)} %
+                  </p>
+                  <p className="font-semibold text-ink">{next.title}</p>
+                  <p className="text-sm text-muted">{next.text}</p>
+                </div>
+              </div>
+              <div className="mt-3 flex items-center gap-3">
+                <ProgressBar value={progress * 100} className="flex-1" label="Progreso de misiones" />
+                {next.to.includes('capture') ? (
+                  <Button size="sm" onClick={() => openCapture()}>
+                    {next.cta}
+                  </Button>
+                ) : (
+                  <LinkButton to={next.to} size="sm" variant="primary">
+                    {next.cta}
+                  </LinkButton>
+                )}
+              </div>
+            </Card>
+          )}
+      </>
+    ),
+    couple: (
+      <>
+          <CoupleCard />
+      </>
+    ),
+    trip: (
+      <>
+          <TripHomeCard />
+      </>
+    ),
+    topCategories: (
+      <>
+          {top.length > 0 && (
+            <Card>
+              <CardTitle
+                action={
+                  organized ? (
+                    <Link to="/reportes" className="text-sm font-semibold text-accent-600">
+                      Reportes
+                    </Link>
+                  ) : undefined
+                }
+              >
+                ¿En qué se te va?
+              </CardTitle>
+              <ul className="space-y-3">
+                {top.map(([catId, amount]) => {
+                  const c = catMap.get(catId);
+                  return (
+                    <li key={catId}>
+                      <Link
+                        to={`/movimientos?cat=${catId}&from=${f.month}-01&to=${f.today}`}
+                        className="block rounded-lg"
+                        aria-label={`Ver gastos de ${c?.name ?? 'Otros'}`}
+                      >
+                        <div className="mb-1 flex items-center justify-between text-sm">
+                          <span className="flex items-center gap-2 font-medium text-ink">
+                            <CatIcon category={c} size="sm" /> {c?.name ?? 'Otros'}
+                          </span>
+                          <span className="text-muted">
+                            <Money cents={amount} className="font-semibold text-ink" /> ·{' '}
+                            {percent(amount, f.monthSummary.spentCents)} %
+                          </span>
+                        </div>
+                        <div className="h-2 overflow-hidden rounded-full bg-surface-2">
+                          <div
+                            className="h-full rounded-full"
+                            style={{
+                              width: `${(amount / topMax) * 100}%`,
+                              background: c?.color ?? 'var(--a-500)',
+                            }}
+                          />
+                        </div>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Card>
+          )}
+      </>
+    ),
+    ant: (
+      <>
+          {f.ant.count >= 3 && (
+            <Card className="flex items-center gap-4">
+              <div
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300"
+                aria-hidden
+              >
+                <Bug className="h-6 w-6" strokeWidth={1.75} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm text-muted">Tus gastos hormiga del mes</p>
+                <p className="text-xl font-bold text-ink">
+                  <Money cents={f.ant.totalCents} />{' '}
+                  <span className="text-base font-medium text-muted">
+                    = {f.ant.equivalence.qty} {f.ant.equivalence.label}
+                  </span>
+                </p>
+                <p className="text-xs text-muted">
+                  {f.ant.count} compras de menos de $100.{' '}
+                  <Link className="font-semibold text-accent-600" to="/aprende/hormiga">
+                    ¿Cómo bajarlos?
+                  </Link>
+                </p>
+              </div>
+            </Card>
+          )}
+      </>
+    ),
+    recent: (
+      <>
+          {recent.length > 0 && (
+            <Card className="p-2">
+              <CardTitle
+                className="px-2 pt-2"
+                action={
+                  <Link to="/movimientos" className="text-sm font-semibold text-accent-600">
+                    Ver todos
+                  </Link>
+                }
+              >
+                Últimos movimientos
+              </CardTitle>
+              {recent.map((t) => (
+                <TransactionRow key={t.id} tx={t} showDate />
+              ))}
+            </Card>
+          )}
+          {f.reviewCount > 0 && <Badge tone="warn">{f.reviewCount} por revisar</Badge>}
+      </>
+    ),
+    assistant: (
+      <>
+          <Link
+            to="/asistente"
+            className="flex items-center gap-3 rounded-2xl border border-dashed border-line p-4 text-muted transition hover:border-accent-400 hover:text-ink"
+          >
+            <Sparkles className="h-5 w-5 text-accent-500" />
+            <span className="flex-1">
+              Pregúntale a {BRAND.assistantName}: “¿me alcanza para unos tenis de {formatMoney(180000)}
+              ?”
+            </span>
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+      </>
+    ),
+  };
+
   return (
     <div className="space-y-4">
       <header className="flex items-center justify-between pt-1">
@@ -95,252 +387,18 @@ export function HomePage() {
       </header>
 
       <SpaceSwitcher />
-      {(f.txCount > 0 || f.hasAccounts) && <KeyNumbers />}
-      <QuickCaptureBar />
-      <IncomeSplitCard />
-      <MonthCloseCard />
-      {on('wishlist') && <WishReadyCard />}
-      <RoundUpCard />
-
-      {f.txCount === 0 && (
-        <Card className="bg-gradient-to-br from-accent-600 to-accent-800 text-white">
-          <h2 className="text-xl font-bold">¡Bienvenido a {BRAND.appName}!</h2>
-          <p className="mt-1 text-white/85">
-            Escribe arriba tu primer gasto, por ejemplo <b>“galleta 30”</b>. Yo adivino la
-            categoría, la cuenta y la fecha.
-          </p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Button variant="secondary" onClick={() => openCapture('café 45')}>
-              Probar con “café 45”
-            </Button>
-            <Button
-              variant="ghost"
-              className="text-white hover:bg-white/10"
-              onClick={() => void loadDemoData()}
-            >
-              Ver con datos de ejemplo
-            </Button>
-          </div>
-        </Card>
-      )}
-
-      {f.hasAccounts &&
-        f.available > 0 &&
-        f.nextPayday &&
-        (organized || f.monthSummary.incomeCents > 0) && (
-          <Card className="flex items-center gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-              <CalendarDays className="h-6 w-6" strokeWidth={1.75} aria-hidden />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm text-muted">
-                Puedes gastar al día{' '}
-                {f.nextIncome
-                  ? untilNextIncome(f.nextIncome, f.incomeSourcesCount > 1)
-                  : untilNextMoney(profile?.persona, f.nextPayday, profile?.payday)}
-              </p>
-              <p className="text-2xl font-bold text-ink">
-                <Money cents={f.safe.perDayCents} />
-                <span className="text-base font-medium text-muted"> /día · {f.safe.days} días</span>
-              </p>
-              {f.committed > 0 && (
-                <p className="text-xs text-muted">
-                  Ya apartamos <Money cents={f.committed} /> para tus pagos pendientes.
-                </p>
-              )}
-            </div>
-          </Card>
-        )}
-
-      {!f.nextPayday && f.incomeBaseCents > 0 && (
-        <Link to="/ingresos" className="block">
-          <Card className="flex items-center gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-              <CalendarDays className="h-6 w-6" strokeWidth={1.75} aria-hidden />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm text-muted">Tu ingreso varía: vive con tu base</p>
-              <p className="text-2xl font-bold text-ink">
-                <Money cents={Math.round(f.incomeBaseCents / 30)} />
-                <span className="text-base font-medium text-muted"> /día</span>
-              </p>
-              <p className="text-xs text-muted">
-                Con lo de un mes flojo (<Money cents={f.incomeBaseCents} />
-                ). Lo que caiga de más, apártalo.
-              </p>
-            </div>
-          </Card>
-        </Link>
-      )}
-
-      {insights.length > 0 && (
-        <div className="space-y-2">
-          {insights.slice(0, 4).map((i) => (
-            <Link
-              key={i.id}
-              to={i.to ?? '#'}
-              className={cx(
-                'flex items-center gap-3 rounded-2xl border p-3 transition hover:brightness-[0.98]',
-                i.tone === 'bad'
-                  ? 'border-rose-200 bg-rose-50 dark:border-rose-900 dark:bg-rose-950/40'
-                  : i.tone === 'warn'
-                    ? 'border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/40'
-                    : i.tone === 'good'
-                      ? 'border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/40'
-                      : 'border-line bg-surface',
-              )}
-            >
-              <EmojiIcon emoji={i.emoji} className="h-6 w-6 shrink-0 text-ink/70" />
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold text-ink">{i.title}</p>
-                {i.text && <p className="text-sm text-muted">{i.text}</p>}
-              </div>
-              {i.to && <ArrowRight className="h-4 w-4 shrink-0 text-muted" />}
-            </Link>
-          ))}
-        </div>
-      )}
-
-      <CoupleCard />
-
-      {next && (
-        <Card className="border-accent-200 bg-accent-50/60 dark:border-accent-900 dark:bg-accent-950/30">
-          <div className="flex items-center gap-3">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-accent-100 text-accent-700 dark:bg-accent-900/60 dark:text-accent-200">
-              <EmojiIcon emoji={next.emoji} className="h-6 w-6" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold tracking-wide text-accent-700 uppercase dark:text-accent-300">
-                Tu siguiente paso · {Math.round(progress * 100)} %
-              </p>
-              <p className="font-semibold text-ink">{next.title}</p>
-              <p className="text-sm text-muted">{next.text}</p>
-            </div>
-          </div>
-          <div className="mt-3 flex items-center gap-3">
-            <ProgressBar value={progress * 100} className="flex-1" label="Progreso de misiones" />
-            {next.to.includes('capture') ? (
-              <Button size="sm" onClick={() => openCapture()}>
-                {next.cta}
-              </Button>
-            ) : (
-              <LinkButton to={next.to} size="sm" variant="primary">
-                {next.cta}
-              </LinkButton>
-            )}
-          </div>
-        </Card>
-      )}
-
-      <DuplicatesCard />
-      <BackupReminder />
-      <TripHomeCard />
-
-      {top.length > 0 && (
-        <Card>
-          <CardTitle
-            action={
-              organized ? (
-                <Link to="/reportes" className="text-sm font-semibold text-accent-600">
-                  Reportes
-                </Link>
-              ) : undefined
-            }
-          >
-            ¿En qué se te va?
-          </CardTitle>
-          <ul className="space-y-3">
-            {top.map(([catId, amount]) => {
-              const c = catMap.get(catId);
-              return (
-                <li key={catId}>
-                  <Link
-                    to={`/movimientos?cat=${catId}&from=${f.month}-01&to=${f.today}`}
-                    className="block rounded-lg"
-                    aria-label={`Ver gastos de ${c?.name ?? 'Otros'}`}
-                  >
-                    <div className="mb-1 flex items-center justify-between text-sm">
-                      <span className="flex items-center gap-2 font-medium text-ink">
-                        <CatIcon category={c} size="sm" /> {c?.name ?? 'Otros'}
-                      </span>
-                      <span className="text-muted">
-                        <Money cents={amount} className="font-semibold text-ink" /> ·{' '}
-                        {percent(amount, f.monthSummary.spentCents)} %
-                      </span>
-                    </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-surface-2">
-                      <div
-                        className="h-full rounded-full"
-                        style={{
-                          width: `${(amount / topMax) * 100}%`,
-                          background: c?.color ?? 'var(--a-500)',
-                        }}
-                      />
-                    </div>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </Card>
-      )}
-
-      {f.ant.count >= 3 && (
-        <Card className="flex items-center gap-4">
-          <div
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300"
-            aria-hidden
-          >
-            <Bug className="h-6 w-6" strokeWidth={1.75} />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm text-muted">Tus gastos hormiga del mes</p>
-            <p className="text-xl font-bold text-ink">
-              <Money cents={f.ant.totalCents} />{' '}
-              <span className="text-base font-medium text-muted">
-                = {f.ant.equivalence.qty} {f.ant.equivalence.label}
-              </span>
-            </p>
-            <p className="text-xs text-muted">
-              {f.ant.count} compras de menos de $100.{' '}
-              <Link className="font-semibold text-accent-600" to="/aprende/hormiga">
-                ¿Cómo bajarlos?
-              </Link>
-            </p>
-          </div>
-        </Card>
-      )}
-
-      {recent.length > 0 && (
-        <Card className="p-2">
-          <CardTitle
-            className="px-2 pt-2"
-            action={
-              <Link to="/movimientos" className="text-sm font-semibold text-accent-600">
-                Ver todos
-              </Link>
-            }
-          >
-            Últimos movimientos
-          </CardTitle>
-          {recent.map((t) => (
-            <TransactionRow key={t.id} tx={t} showDate />
-          ))}
-        </Card>
-      )}
-
-      {f.reviewCount > 0 && <Badge tone="warn">{f.reviewCount} por revisar</Badge>}
+      {homeSections(settings.home)
+        .filter((x) => !x.hidden)
+        .map((x) => (
+          <Fragment key={x.id}>{sections[x.id]}</Fragment>
+        ))}
 
       <Link
-        to="/asistente"
-        className="flex items-center gap-3 rounded-2xl border border-dashed border-line p-4 text-muted transition hover:border-accent-400 hover:text-ink"
+        to="/inicio-a-tu-gusto"
+        className="mx-auto flex w-fit items-center gap-1.5 rounded-full px-3 py-2 text-sm text-muted transition hover:bg-surface-2 hover:text-ink"
       >
-        <Sparkles className="h-5 w-5 text-accent-500" />
-        <span className="flex-1">
-          Pregúntale a {BRAND.assistantName}: “¿me alcanza para unos tenis de {formatMoney(180000)}
-          ?”
-        </span>
-        <ArrowRight className="h-4 w-4" />
+        <SlidersHorizontal className="h-4 w-4" aria-hidden />
+        Acomodar Inicio
       </Link>
     </div>
   );

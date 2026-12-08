@@ -16,12 +16,15 @@ export function useThemeEffect() {
   const theme = useData((s) => s.settings.theme);
   const accent = useData((s) => s.settings.accent);
   const fontScale = useData((s) => s.settings.fontScale);
+  const simple = useData((s) => s.settings.simpleMode);
   useEffect(() => {
     applyAccent(accent);
   }, [accent]);
   useEffect(() => {
-    document.documentElement.dataset.font = fontScale;
-  }, [fontScale]);
+    // Modo sencillo: al menos letra grande.
+    document.documentElement.dataset.font =
+      simple && (fontScale === 'sm' || fontScale === 'md') ? 'lg' : fontScale;
+  }, [fontScale, simple]);
   useEffect(() => {
     const mq = matchMedia('(prefers-color-scheme: dark)');
     const apply = () =>

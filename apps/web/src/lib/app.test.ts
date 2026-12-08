@@ -572,3 +572,46 @@ describe('control: garantías, etiquetas y cobros raros', () => {
     expect(useData.getState().settings.periodView).toBe('quincena');
   });
 });
+
+describe('Inicio a tu gusto, modo sencillo y widget', () => {
+  beforeEach(async () => {
+    await freshApp();
+  });
+
+  it('el orden y lo escondido de Inicio se guardan en tus ajustes', async () => {
+    const { homeSections, moveHomeSection, toggleHomeSection } = await import('@fina/core');
+    let home = useData.getState().settings.home;
+    home = moveHomeSection(home, 'recent', -1);
+    home = toggleHomeSection(home, 'ant', false);
+    await useData.getState().updateSettings({ home, simpleMode: true });
+    const s = useData.getState().settings;
+    expect(s.simpleMode).toBe(true);
+    const list = homeSections(s.home);
+    expect(list.findIndex((x) => x.id === 'recent') + 1).toBe(list.findIndex((x) => x.id === 'ant'));
+    expect(list.find((x) => x.id === 'ant')?.hidden).toBe(true);
+    expect(list.find((x) => x.id === 'numbers')?.hidden).toBe(false);
+  });
+
+  it('el widget dice cuánto puedes gastar hoy y respeta "ocultar montos"', async () => {
+    const { widgetContent } = await import('@/lib/widget');
+    const { formatMoney } = await import('@fina/core');
+    const base = {
+      hasAccounts: true,
+      available: 500000,
+      nextPayday: '2026-12-15',
+      nextIncome: null,
+      incomeSourcesCount: 0,
+      safe: { perDayCents: 45000 },
+      today: '2026-12-08',
+    } as unknown as Parameters<typeof widgetContent>[0];
+    const c = widgetContent(base, { privacy: false });
+    expect(c).toEqual({
+      title: 'Puedes gastar hoy',
+      amount: formatMoney(45000),
+      subtitle: 'hasta tu pago del 15',
+    });
+    expect(widgetContent(base, { privacy: true }).amount).toBe('$ ••••');
+    expect(widgetContent({ ...base, available: -100 }, { privacy: false }).title).toBe('Tienes');
+    expect(widgetContent({ ...base, hasAccounts: false }, { privacy: false }).title).toBe('Fina');
+  });
+});

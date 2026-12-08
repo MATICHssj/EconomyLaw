@@ -150,6 +150,12 @@ const SECTIONS: Array<{ title: string; tiles: Tile[] }> = [
     tiles: [
       { to: '/aprende', emoji: '🎓', label: 'Aprende', feature: 'academy' },
       { to: '/niveles', emoji: 'i:layers', label: 'Niveles y funciones' },
+      {
+        to: '/inicio-a-tu-gusto',
+        emoji: 'i:sliders',
+        label: 'Inicio a tu gusto',
+        keywords: 'modo sencillo letras grandes acomodar ordenar ocultar widget',
+      },
       { to: '/categorias', emoji: '🏷️', label: 'Categorías e íconos' },
       { to: '/ajustes', emoji: '⚙️', label: 'Ajustes' },
       { to: '/instalar', emoji: '📲', label: 'Instalar la app' },
