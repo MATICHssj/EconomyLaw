@@ -26,9 +26,15 @@ export default function QuincenasPage() {
   const updateSettings = useData((s) => s.updateSettings);
   const catMap = useCategoryMap();
   const today = useToday();
-  const list = useMemo(() => quincenaSummaries(txs, plans, today, 6), [txs, plans, today]);
+  const list = useMemo(() => {
+    const all = quincenaSummaries(txs, plans, today, 6);
+    // Sin las quincenas vacías del principio (antes de que empezaras a anotar).
+    const first = all.findIndex((q) => q.incomeCents > 0 || q.spentCents > 0);
+    return first > 0 && first < all.length - 1 ? all.slice(first) : all;
+  }, [txs, plans, today]);
   const cur = list.at(-1)!;
-  const prev = list.at(-2)!;
+  const prev = list.at(-2);
+  const noIncomeYet = cur.incomeCents === 0;
   const left = cur.incomeCents - cur.spentCents;
   const max = Math.max(1, ...list.map((q) => Math.max(q.spentCents, q.incomeCents)));
   const top = Object.entries(cur.byCategory)
@@ -49,26 +55,39 @@ export default function QuincenasPage() {
         <p className="text-sm text-muted">
           {cur.label} · {cur.short}
         </p>
-        <div className="mt-2 grid grid-cols-3 gap-2 text-center">
-          <div>
-            <p className="text-xs text-muted">Te entró</p>
-            <Money cents={cur.incomeCents} className="block font-bold text-income" />
+        {noIncomeYet ? (
+          <div className="mt-2 grid grid-cols-2 gap-2 text-center">
+            <div>
+              <p className="text-xs text-muted">Llevas gastado</p>
+              <Money cents={cur.spentCents} className="block text-lg font-bold text-ink" />
+            </div>
+            <div>
+              <p className="text-xs text-muted">La quincena pasada</p>
+              <Money cents={prev?.spentCents ?? 0} className="block text-lg font-bold text-muted" />
+            </div>
           </div>
-          <div>
-            <p className="text-xs text-muted">Gastaste</p>
-            <Money cents={cur.spentCents} className="block font-bold text-ink" />
+        ) : (
+          <div className="mt-2 grid grid-cols-3 gap-2 text-center">
+            <div>
+              <p className="text-xs text-muted">Te entró</p>
+              <Money cents={cur.incomeCents} className="block font-bold text-income" />
+            </div>
+            <div>
+              <p className="text-xs text-muted">Gastaste</p>
+              <Money cents={cur.spentCents} className="block font-bold text-ink" />
+            </div>
+            <div>
+              <p className="text-xs text-muted">{left >= 0 ? 'Te queda' : 'Te pasaste'}</p>
+              <Money
+                cents={Math.abs(left)}
+                className={cx(
+                  'block font-bold',
+                  left >= 0 ? 'text-income' : 'text-amber-600 dark:text-amber-400',
+                )}
+              />
+            </div>
           </div>
-          <div>
-            <p className="text-xs text-muted">{left >= 0 ? 'Te queda' : 'Te pasaste'}</p>
-            <Money
-              cents={Math.abs(left)}
-              className={cx(
-                'block font-bold',
-                left >= 0 ? 'text-income' : 'text-amber-600 dark:text-amber-400',
-              )}
-            />
-          </div>
-        </div>
+        )}
         {cur.incomeCents > 0 && (
           <ProgressBar
             className="mt-3"
@@ -86,8 +105,16 @@ export default function QuincenasPage() {
         <p className="mt-2 text-sm text-muted">
           {daysLeft > 0
             ? `Faltan ${daysLeft} ${daysLeft === 1 ? 'día' : 'días'} para que termine esta quincena.`
-            : 'Hoy termina esta quincena.'}{' '}
-          La pasada gastaste <Money cents={prev.spentCents} className="font-semibold text-ink" />.
+            : 'Hoy termina esta quincena.'}
+          {noIncomeYet
+            ? ' Aún no te entra dinero en esta quincena.'
+            : prev && (
+                <>
+                  {' '}
+                  La pasada gastaste{' '}
+                  <Money cents={prev.spentCents} className="font-semibold text-ink" />.
+                </>
+              )}
         </p>
       </Card>
 

@@ -51,7 +51,10 @@ test('control: cobros raros, por quincena, etiquetas y garantías', async ({ pag
   await page.getByText('Licuadora').click();
   const sheet = page.getByRole('dialog', { name: 'Editar movimiento' });
   await expect(sheet.getByText('Ticket y garantía')).toBeVisible();
-  await expect(sheet.getByRole('button', { name: '1 año' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(sheet.getByRole('button', { name: '1 año' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await sheet.getByLabel('Elegir foto del ticket').setInputFiles({
     name: 'ticket.png',
     mimeType: 'image/png',

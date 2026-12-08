@@ -65,7 +65,7 @@ export function useInsights(f: ReturnType<typeof useFinance>): Insight[] {
             soon.length === 1
               ? `Se vence la garantía de ${t.description}`
               : `Se vencen ${soon.length} garantías este mes`,
-          text: `La primera el ${formatLongDate(t.warrantyUntil!)}. Si algo falla, hazla válida antes.`,
+          text: `${soon.length === 1 ? 'Vence' : 'La primera vence'} el ${formatLongDate(t.warrantyUntil!)}. Si algo falla, hazla válida antes.`,
           to: '/garantias',
         });
       }

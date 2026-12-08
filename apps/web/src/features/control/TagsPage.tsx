@@ -37,8 +37,8 @@ export default function TagsPage() {
               title={`#${t.tag}`}
               subtitle={
                 <>
-                  {t.count} {t.count === 1 ? 'gasto' : 'gastos'} · <Money cents={t.totalCents} />{' '}
-                  en total
+                  Total <Money cents={Math.round(t.totalCents / 100) * 100} /> · {t.count}{' '}
+                  {t.count === 1 ? 'gasto' : 'gastos'}
                 </>
               }
               to={`/movimientos?q=${encodeURIComponent(`#${t.tag}`)}`}

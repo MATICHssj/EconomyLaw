@@ -30,7 +30,8 @@ export function LocalPhoto({
       if (u) URL.revokeObjectURL(u);
     };
   }, [refId]);
-  if (url === undefined) return <span className={`block animate-pulse bg-surface-2 ${className ?? ''}`} />;
+  if (url === undefined)
+    return <span className={`block animate-pulse bg-surface-2 ${className ?? ''}`} />;
   if (!url)
     return (
       <span
@@ -88,7 +89,9 @@ export function TicketFields({
   const [busy, setBusy] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
   const photos = attachments.filter((a) => a.startsWith(LOCAL_PREFIX));
-  const months = WARRANTY_OPTIONS.find((o) => warrantyEndDate(date, o.months) === warrantyUntil)?.months;
+  const months = WARRANTY_OPTIONS.find(
+    (o) => warrantyEndDate(date, o.months) === warrantyUntil,
+  )?.months;
 
   async function add(files: FileList | null) {
     const file = files?.[0];

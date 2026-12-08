@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { formatLongDate, warrantyStatus } from '@fina/core';
+import { formatShortDate, warrantyStatus, type ISODate } from '@fina/core';
 import { useToday } from '@/lib/finance';
 import { LOCAL_PREFIX } from '@/lib/files';
 import { useDocs } from '@/stores/data';
@@ -8,6 +8,12 @@ import type { ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { Badge, Card, CardTitle, EmptyState, Money, PageHeader, Tip } from '@/components/ui';
 import { LocalPhoto, PhotoViewer } from './TicketFields';
+
+/** "25 dic" o "25 nov 2027" si es de otro año. */
+const shortDate = (d: ISODate, today: ISODate) =>
+  d.slice(0, 4) === today.slice(0, 4)
+    ? formatShortDate(d)
+    : `${formatShortDate(d)} ${d.slice(0, 4)}`;
 
 /** Un renglón: la foto (se abre en grande) y el resto abre el gasto. */
 function Row({
@@ -71,7 +77,10 @@ export default function WarrantiesPage() {
       .sort((a, b) => a.t.warrantyUntil!.localeCompare(b.t.warrantyUntil!));
     return {
       active: withWarranty.filter((x) => !x.s.expired),
-      expired: withWarranty.filter((x) => x.s.expired).reverse().slice(0, 20),
+      expired: withWarranty
+        .filter((x) => x.s.expired)
+        .reverse()
+        .slice(0, 20),
       tickets: txs
         .filter((t) => !t.warrantyUntil && t.attachments.some((a) => a.startsWith(LOCAL_PREFIX)))
         .sort((a, b) => b.date.localeCompare(a.date))
@@ -104,7 +113,7 @@ export default function WarrantiesPage() {
               attachments={t.attachments}
               onPhoto={setViewing}
               title={t.description}
-              subtitle={`Hasta el ${formatLongDate(t.warrantyUntil!, true)}`}
+              subtitle={`Vence: ${shortDate(t.warrantyUntil!, today)}`}
               onOpen={() => editTx(t.id)}
               right={
                 <span className="block space-y-0.5">
@@ -132,7 +141,7 @@ export default function WarrantiesPage() {
               attachments={t.attachments}
               onPhoto={setViewing}
               title={t.description}
-              subtitle={formatLongDate(t.date, true)}
+              subtitle={shortDate(t.date, today)}
               onOpen={() => editTx(t.id)}
               right={<Money cents={t.amountMxnCents} className="text-sm text-ink" />}
             />
@@ -152,7 +161,7 @@ export default function WarrantiesPage() {
                 attachments={t.attachments}
                 onPhoto={setViewing}
                 title={t.description}
-                subtitle={`Venció el ${formatLongDate(t.warrantyUntil!, true)}`}
+                subtitle={`Venció: ${shortDate(t.warrantyUntil!, today)}`}
                 onOpen={() => editTx(t.id)}
               />
             ))}

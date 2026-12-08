@@ -23,9 +23,9 @@ function NotMineSheet({ open, onClose }: { open: boolean; onClose: () => void })
     <Sheet open={open} onClose={onClose} title="No reconozco este cargo" focusFirstField={false}>
       <ol className="list-decimal space-y-3 pl-5 text-[0.95rem] text-ink">
         <li>
-          <b>Llama a tu banco</b> al número que viene atrás de tu tarjeta (no a uno que te llegue por
-          mensaje) y pide que <b>bloqueen la tarjeta</b>. También puedes apagarla desde la app del
-          banco.
+          <b>Llama a tu banco</b> al número que viene atrás de tu tarjeta (no a uno que te llegue
+          por mensaje) y pide que <b>bloqueen la tarjeta</b>. También puedes apagarla desde la app
+          del banco.
         </li>
         <li>
           Pide una <b>aclaración</b> del cargo. Tienes hasta <b>90 días</b> desde el cargo para
