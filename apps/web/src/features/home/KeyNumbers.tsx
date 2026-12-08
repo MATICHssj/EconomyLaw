@@ -2,7 +2,10 @@ import { useFeatures } from '@/lib/features';
 import { Link } from 'react-router';
 import { ArrowDownLeft, ArrowUpRight, ChevronRight, CreditCard, RefreshCw } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { useMemo } from 'react';
 import {
+  addDays,
+  addQuincenas,
   daysBetween,
   daysLeftInMonth,
   formatMoney,
@@ -10,6 +13,8 @@ import {
   monthEnd,
   monthStart,
   percent,
+  quincenaOf,
+  summarizePeriod,
 } from '@fina/core';
 import { useFinance } from '@/lib/finance';
 import { DueSoonStrip } from '@/features/payments/DueSoon';
@@ -34,12 +39,30 @@ export function KeyNumbers() {
   const on = useFeatures();
   const loans = useData((s) => s.data.loans);
   const accounts = useDocs('accounts');
+  const txs = useDocs('transactions');
+  const plans = useDocs('installmentPlans');
   const openCheck = useUI((s) => s.setBalanceCheck);
+  const byQuincena = settings.periodView === 'quincena';
 
-  const from = monthStart(f.month);
-  const to = monthEnd(f.month);
-  const monthName = formatMonthKey(f.month, false).toLowerCase();
-  const { incomeCents: income, spentCents: spent } = f.monthSummary;
+  // Por quincena: lo de esta quincena y lo de la pasada a estas alturas.
+  const q = useMemo(() => {
+    if (!byQuincena) return null;
+    const cur = quincenaOf(f.today);
+    const prev = addQuincenas(cur, -1);
+    const elapsed = Math.round(daysBetween(cur.from, f.today));
+    const prevPoint = addDays(prev.from, elapsed);
+    return {
+      cur,
+      now: summarizePeriod(txs, plans, cur.from, f.today),
+      prevSpent: summarizePeriod(txs, plans, prev.from, prevPoint > prev.to ? prev.to : prevPoint)
+        .spentCents,
+    };
+  }, [byQuincena, f.today, txs, plans]);
+
+  const from = q ? q.cur.from : monthStart(f.month);
+  const to = q ? q.cur.to : monthEnd(f.month);
+  const monthName = q ? 'esta quincena' : `en ${formatMonthKey(f.month, false).toLowerCase()}`;
+  const { incomeCents: income, spentCents: spent } = q ? q.now : f.monthSummary;
   const savings = accounts
     .filter((a) => !a.archived && (a.type === 'savings' || a.type === 'investment'))
     .reduce((s, a) => s + (f.balances[a.id] ?? 0), 0);
@@ -70,9 +93,13 @@ export function KeyNumbers() {
   const ago = checkedAt ? daysBetween(checkedAt, f.today) : null;
   const negative = f.hasAccounts && f.available < 0;
   const stale = negative || ago === null || ago >= 7;
-  const diff = f.prevSamePoint.spentCents
-    ? percent(f.spentToDate - f.prevSamePoint.spentCents, f.prevSamePoint.spentCents)
-    : null;
+  const diff = q
+    ? q.prevSpent
+      ? percent(spent - q.prevSpent, q.prevSpent)
+      : null
+    : f.prevSamePoint.spentCents
+      ? percent(f.spentToDate - f.prevSamePoint.spentCents, f.prevSamePoint.spentCents)
+      : null;
   const organized = on('budgets');
   const left = income - spent;
 
@@ -87,7 +114,7 @@ export function KeyNumbers() {
     {
       label: 'Te entró',
       cents: income,
-      hint: `en ${monthName}`,
+      hint: monthName,
       icon: ArrowDownLeft,
       to: f.incomeSourcesCount ? '/ingresos' : `/movimientos?tipo=income&from=${from}&to=${to}`,
       tone: 'income',
@@ -98,7 +125,7 @@ export function KeyNumbers() {
       hint:
         diff !== null && Math.abs(diff) >= 3
           ? `${diff < 0 ? '▼' : '▲'} ${Math.abs(diff)} % ${diff < 0 ? 'menos' : 'más'}`
-          : `en ${monthName}`,
+          : monthName,
       icon: ArrowUpRight,
       to: `/movimientos?tipo=expense&from=${from}&to=${to}`,
       tone: 'spent',
@@ -244,7 +271,9 @@ export function KeyNumbers() {
             />
             <span
               title={
-                t.tone === 'spent' ? 'Comparado con el mes pasado a esta misma fecha' : undefined
+                t.tone === 'spent'
+                  ? `Comparado con ${q ? 'la quincena pasada' : 'el mes pasado'} a esta misma altura`
+                  : undefined
               }
               className={cx(
                 'block truncate text-[0.7rem]',

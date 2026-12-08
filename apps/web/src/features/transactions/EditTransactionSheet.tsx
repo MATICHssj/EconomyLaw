@@ -16,6 +16,7 @@ import { CategoryPicker } from './CategoryPicker';
 import { WhoFields } from '@/features/household/WhoFields';
 import { usePartner, type Whose } from '@/features/household/usePartner';
 import type { Space } from '@/lib/backend/types';
+import { TicketFields } from '@/features/control/TicketFields';
 
 const KIND_LABELS: Record<Transaction['kind'], string> = {
   expense: 'Gasto',
@@ -228,6 +229,14 @@ export function EditTransactionSheet() {
                 .filter((t) => !t.archived || t.id === draft.tripId)
                 .map((t) => ({ value: t.id, label: t.name })),
             ]}
+          />
+        )}
+        {draft.kind === 'expense' && on('warranties') && (
+          <TicketFields
+            date={draft.date}
+            attachments={draft.attachments}
+            warrantyUntil={draft.warrantyUntil}
+            onChange={(patch) => setDraft((d) => (d ? { ...d, ...patch } : d))}
           />
         )}
         <Input

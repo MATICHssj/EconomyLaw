@@ -1,4 +1,4 @@
-import { addDays, addMonths, daysInMonth, makeISODate, splitISO, type ISODate } from './dates';
+import { addDays, addMonths, addMonthsKey, daysInMonth, makeISODate, monthKey, splitISO, type ISODate } from './dates';
 import { financingStatus } from './financing';
 import { FinancingPlanSchema } from './schemas';
 import type {
@@ -98,6 +98,8 @@ export function generateDemoData(today: ISODate, now = new Date().toISOString())
 
   const start = addMonths(makeISODate(splitISO(today).year, splitISO(today).month, 1), -2);
   const quincena = 1450000;
+  // Netflix subió de precio en su último cobro (para mostrar "Cobros raros").
+  const netflixUp = splitISO(today).day >= 8 ? monthKey(today) : addMonthsKey(monthKey(today), -1);
 
   for (let d = start; d <= today; d = addDays(d, 1)) {
     const { year, month, day } = splitISO(d);
@@ -109,7 +111,7 @@ export function generateDemoData(today: ISODate, now = new Date().toISOString())
     }
     if (day === 1) tx({ kind: 'expense', amountCents: 750000, date: d, description: 'Renta', categoryId: 'housing', recurringId: `${DEMO_PREFIX}rec_rent` });
     if (day === 3) tx({ kind: 'expense', amountCents: 58900, date: d, description: 'Internet', merchant: 'Totalplay', categoryId: 'utilities', recurringId: `${DEMO_PREFIX}rec_net` });
-    if (day === 8) tx({ kind: 'expense', amountCents: 29900, date: d, description: 'Netflix', merchant: 'Netflix', categoryId: 'subscriptions', accountId: `${DEMO_PREFIX}nu` });
+    if (day === 8) tx({ kind: 'expense', amountCents: monthKey(d) === netflixUp ? 32900 : 29900, date: d, description: 'Netflix', merchant: 'Netflix', categoryId: 'subscriptions', accountId: `${DEMO_PREFIX}nu` });
     if (day === 12) tx({ kind: 'expense', amountCents: 12900, date: d, description: 'Spotify', merchant: 'Spotify', categoryId: 'subscriptions', accountId: `${DEMO_PREFIX}nu` });
     if (day === 20) tx({ kind: 'expense', amountCents: 29900, date: d, description: 'Plan Telcel', merchant: 'Telcel', categoryId: 'utilities', accountId: `${DEMO_PREFIX}bbva` });
     if (day === 18 && month % 2 === 0) tx({ kind: 'expense', amountCents: between(42000, 61000), date: d, description: 'Luz CFE', merchant: 'CFE', categoryId: 'utilities' });
@@ -119,7 +121,7 @@ export function generateDemoData(today: ISODate, now = new Date().toISOString())
     }
     const wd = new Date(`${d}T12:00:00Z`).getUTCDay();
     if (wd === 6) tx({ kind: 'expense', amountCents: between(85000, 145000), date: d, description: 'Súper de la semana', merchant: pick(['Walmart', 'Soriana', 'Chedraui', 'La Comer']), categoryId: 'groceries', accountId: `${DEMO_PREFIX}nu` });
-    if (wd === 2 || wd === 5) tx({ kind: 'expense', amountCents: between(60000, 75000), date: d, description: 'Gasolina', merchant: 'Pemex', categoryId: 'gas', accountId: `${DEMO_PREFIX}nu` });
+    if (wd === 2 || wd === 5) tx({ kind: 'expense', amountCents: between(60000, 75000), date: d, description: 'Gasolina', merchant: 'Pemex', categoryId: 'gas', accountId: `${DEMO_PREFIX}nu`, tags: ['coche'] });
     if (rand() < 0.55) tx({ kind: 'expense', amountCents: between(3500, 6500), date: d, description: pick(['Café', 'Americano', 'Latte']), merchant: pick(['Starbucks', 'Café local', 'Oxxo']), categoryId: 'coffee', accountId: `${DEMO_PREFIX}cash` });
     if (rand() < 0.45) tx({ kind: 'expense', amountCents: between(1500, 4500), date: d, description: pick(['Galletas', 'Refresco', 'Papas', 'Chicles', 'Agua']), merchant: 'OXXO', categoryId: 'snacks', accountId: `${DEMO_PREFIX}cash` });
     if (rand() < 0.35) tx({ kind: 'expense', amountCents: between(9000, 22000), date: d, description: pick(['Tacos', 'Comida corrida', 'Tortas', 'Sushi', 'Pozole']), categoryId: 'food', accountId: pick([`${DEMO_PREFIX}cash`, `${DEMO_PREFIX}bbva`]) });
@@ -305,6 +307,18 @@ export function generateDemoData(today: ISODate, now = new Date().toISOString())
     impulse,
     createdAt: now,
   });
+  // Un cobro de Netflix más viejo: así siempre hay historial para ver que subió.
+  tx({ kind: 'expense', amountCents: 29900, date: addMonths(addDays(start, 7), -1), description: 'Netflix', merchant: 'Netflix', categoryId: 'subscriptions', accountId: `${DEMO_PREFIX}nu` });
+
+  // Por persona o cosa (#firulais) y garantías con ticket.
+  for (let m = 0; m <= 2; m++) {
+    const d = addDays(start, 9 + m * 30);
+    if (d <= today) tx({ kind: 'expense', amountCents: 68000, date: d, description: 'Croquetas', merchant: 'Petco', categoryId: 'pets', tags: ['firulais'] });
+  }
+  tx({ kind: 'expense', amountCents: 45000, date: addDays(start, 20), description: 'Veterinario', categoryId: 'pets', tags: ['firulais'] });
+  tx({ kind: 'expense', amountCents: 189900, date: addDays(today, -12), description: 'Licuadora', merchant: 'Liverpool', categoryId: 'home', accountId: `${DEMO_PREFIX}nu`, warrantyUntil: addMonths(addDays(today, -12), 12) });
+  tx({ kind: 'expense', amountCents: 64900, date: addDays(start, 3), description: 'Plancha', merchant: 'Coppel', categoryId: 'home', warrantyUntil: addDays(today, 18) });
+
   const wishes: Wish[] = [
     wish('tenis', 'Tenis para correr', 189900, 1, 3),
     wish('bocina', 'Bocina bluetooth', 129900, 4, 3),

@@ -39,6 +39,8 @@ service cloud.firestore {
         && (!('note' in d) || smallString(d.note, 500))
         && (!('myShareCents' in d) || isCents(d.myShareCents))
         && (!('tags' in d) || (d.tags is list && d.tags.size() <= 20))
+        && (!('attachments' in d) || (d.attachments is list && d.attachments.size() <= 10))
+        && (!('warrantyUntil' in d) || isISODate(d.warrantyUntil))
         && d.size() <= 40;
     }
     function validDoc(col, d) {

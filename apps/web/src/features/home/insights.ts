@@ -4,9 +4,12 @@ import {
   autoChargeShortfalls,
   daysLeftInMonth,
   daysWithoutAntExpenses,
+  formatLongDate,
   formatMoney,
   monthlyEquivalent,
+  warrantyStatus,
 } from '@fina/core';
+import { useChargeAlerts } from '@/lib/charges';
 import type { useFinance } from '@/lib/finance';
 import { useCategoryMap } from '@/lib/finance';
 import { useData } from '@/stores/data';
@@ -27,9 +30,46 @@ export function useInsights(f: ReturnType<typeof useFinance>): Insight[] {
   const on = useFeatures();
   const txs = useData((s) => s.data.transactions);
   const income = useData((s) => s.profile?.monthlyIncomeCents);
+  const charges = useChargeAlerts();
   return useMemo(() => {
     const out: Insight[] = [];
     const daysLeft = daysLeftInMonth(f.today);
+
+    // Cobros raros: subió de precio, cobro doble o cargo nuevo.
+    if (on('chargeAlerts') && charges.length > 0) {
+      const one = charges.length === 1 ? charges[0]! : null;
+      out.push({
+        id: 'charges',
+        tone: charges.some((c) => c.kind !== 'price_up') ? 'bad' : 'warn',
+        emoji: 'i:alert',
+        title: one ? one.title : `${charges.length} cobros para revisar`,
+        text: one
+          ? one.text
+          : 'Algo subió de precio, se cobró dos veces o es un cargo nuevo. Revísalos.',
+        to: '/cobros',
+      });
+    }
+
+    // Garantías que se vencen en los próximos 30 días.
+    if (on('warranties')) {
+      const soon = txs
+        .filter((t) => t.warrantyUntil && warrantyStatus(t.warrantyUntil, f.today).soon)
+        .sort((a, b) => a.warrantyUntil!.localeCompare(b.warrantyUntil!));
+      if (soon.length > 0) {
+        const t = soon[0]!;
+        out.push({
+          id: `warranty-${t.id}`,
+          tone: 'info',
+          emoji: 'i:receipt',
+          title:
+            soon.length === 1
+              ? `Se vence la garantía de ${t.description}`
+              : `Se vencen ${soon.length} garantías este mes`,
+          text: `La primera el ${formatLongDate(t.warrantyUntil!)}. Si algo falla, hazla válida antes.`,
+          to: '/garantias',
+        });
+      }
+    }
 
     for (const st of f.statements) {
       if (st.remainingToPayCents > 0 && st.daysUntilDue >= 0 && st.daysUntilDue <= 5) {
@@ -163,5 +203,5 @@ export function useInsights(f: ReturnType<typeof useFinance>): Insight[] {
 
     const order = { bad: 0, warn: 1, info: 2, good: 3 };
     return out.sort((a, b) => order[a.tone] - order[b.tone]);
-  }, [f, catMap, on, txs, income]);
+  }, [f, catMap, on, txs, income, charges]);
 }

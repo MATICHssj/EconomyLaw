@@ -49,6 +49,18 @@ describe('datos personales', () => {
     await assertFails(setDoc(doc(ana, 'users/ana/transactions/t1'), tx('otro-id')));
     await assertFails(setDoc(doc(ana, 'users/ana/secretos/x'), { id: 'x' }));
   });
+  it('garantía con fecha válida y pocas fotos por gasto', async () => {
+    const ana = env.authenticatedContext('ana', { email_verified: true }).firestore();
+    const ok = tx('t1', { warrantyUntil: '2027-12-10', attachments: ['local:abc'] });
+    await assertSucceeds(setDoc(doc(ana, 'users/ana/transactions/t1'), ok));
+    await assertFails(setDoc(doc(ana, 'users/ana/transactions/t1'), { ...ok, warrantyUntil: 'un año' }));
+    await assertFails(
+      setDoc(doc(ana, 'users/ana/transactions/t1'), {
+        ...ok,
+        attachments: Array.from({ length: 11 }, (_, i) => `local:${i}`),
+      }),
+    );
+  });
   it('lista de deseos: precio en centavos, fechas y estado válidos', async () => {
     const ana = env.authenticatedContext('ana', { email_verified: true }).firestore();
     const wish = { id: 'w1', name: 'Tenis', priceCents: 180000, addedOn: '2026-12-01', readyOn: '2026-12-04', status: 'waiting', impulse: false, createdAt: '2026-12-01T10:00:00Z' };

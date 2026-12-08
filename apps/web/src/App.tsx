@@ -66,6 +66,10 @@ const AforePage = lazy(() => import('@/features/tools/AforePage'));
 const BuyCheckPage = lazy(() => import('@/features/saving/BuyCheckPage'));
 const WishlistPage = lazy(() => import('@/features/saving/WishlistPage'));
 const AutoSavePage = lazy(() => import('@/features/saving/AutoSavePage'));
+const ChargesPage = lazy(() => import('@/features/control/ChargesPage'));
+const QuincenasPage = lazy(() => import('@/features/reports/QuincenasPage'));
+const WarrantiesPage = lazy(() => import('@/features/control/WarrantiesPage'));
+const TagsPage = lazy(() => import('@/features/control/TagsPage'));
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'));
 const InstallPage = lazy(() => import('@/pages/InstallPage'));
 const LegalPage = lazy(() => import('@/pages/LegalPage'));
@@ -121,6 +125,10 @@ const router = createHashRouter([
       { path: '/plazos', element: <FinancingPage /> },
       { path: '/ingresos', element: <IncomePage /> },
       { path: '/resumen', element: <SummaryPage /> },
+      { path: '/quincenas', element: <QuincenasPage /> },
+      { path: '/cobros', element: <ChargesPage /> },
+      { path: '/garantias', element: <WarrantiesPage /> },
+      { path: '/etiquetas', element: <TagsPage /> },
       { path: '/debes', element: <OwedPage /> },
       { path: '/niveles', element: <LevelsPage /> },
       { path: '/herramientas/gasolina', element: <GasPage /> },

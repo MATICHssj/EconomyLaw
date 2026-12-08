@@ -46,6 +46,9 @@ export const FEATURES = {
   income: { level: 'basic', label: 'Tus ingresos', pro: false },
   wishlist: { level: 'basic', label: 'Lista de deseos', pro: false },
   autoSave: { level: 'organized', label: 'Ahorro automático', pro: false },
+  chargeAlerts: { level: 'basic', label: 'Aviso de cobros raros', pro: false },
+  warranties: { level: 'basic', label: 'Garantías y tickets', pro: false },
+  tags: { level: 'basic', label: 'Gastos por persona o cosa', pro: false },
 } as const satisfies Record<string, { level: Level; label: string; pro: boolean }>;
 
 export type FeatureId = keyof typeof FEATURES;
@@ -199,6 +202,9 @@ export const FEATURE_HINTS: Record<FeatureId, string> = {
   income: 'Tus sueldos, negocios y lo que te dan.',
   wishlist: 'Espera unos días antes de comprar y ve lo que no gastaste.',
   autoSave: 'Págate primero, alcancía de redondeo y lo que te sobró del mes.',
+  chargeAlerts: 'Te aviso si algo subió de precio, te cobraron doble o hay un cargo nuevo.',
+  warranties: 'Foto del ticket y hasta cuándo dura la garantía.',
+  tags: 'Cuánto se va en el coche, la mascota, mamá o cada hijo.',
 };
 
 // ── Funciones a tu gusto ─────────────────────────────────────────────────────

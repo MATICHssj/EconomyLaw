@@ -232,6 +232,8 @@ export const SettingsSchema = z.object({
   balanceCheckedAt: isoDate.optional(),
   /** Crear recordatorios solos para lo que se repite (suscripciones, servicios…). */
   autoReminders: z.boolean().default(true),
+  /** Ver lo que te entró y gastaste por mes o por quincena (en Inicio y reportes). */
+  periodView: z.enum(['month', 'quincena']).default('month'),
   /** Ahorro automático: págate primero, alcancía de redondeo y lista de deseos. */
   saving: SavingSettingsSchema.default(SavingSettingsSchema.parse({})),
 });
@@ -321,6 +323,8 @@ export const TransactionSchema = z.object({
   autoSave: z.enum(['payfirst', 'roundup', 'leftover', 'notspent']).optional(),
   /** Ingreso del que ya se apartó (págate primero). No se vuelve a apartar aunque deshagas. */
   paidFirst: z.boolean().optional(),
+  /** Garantía: hasta qué día dura. */
+  warrantyUntil: isoDate.optional(),
   /** Llegó del banco y parece el mismo gasto que anotaste a mano (id del tuyo). Pendiente de confirmar. */
   duplicateOf: z.string().optional(),
   /** Modo pareja: quién pagó (uid). Si falta, quien lo anotó. */

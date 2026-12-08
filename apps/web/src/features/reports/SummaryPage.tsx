@@ -9,6 +9,8 @@ import {
   monthEnd,
   monthKey,
   monthStart,
+  quincenaOf,
+  addQuincenas,
   todayISO,
   type ReportScope,
 } from '@fina/core';
@@ -30,9 +32,11 @@ import {
   cx,
 } from '@/components/ui';
 
-type Period = 'month' | 'last' | 'three' | 'year' | 'all' | 'custom';
+type Period = 'q' | 'lastq' | 'month' | 'last' | 'three' | 'year' | 'all' | 'custom';
 
 const PERIODS: Array<{ value: Period; label: string }> = [
+  { value: 'q', label: 'Esta quincena' },
+  { value: 'lastq', label: 'Quincena pasada' },
   { value: 'month', label: 'Este mes' },
   { value: 'last', label: 'Mes pasado' },
   { value: 'three', label: 'Últimos 3 meses' },
@@ -52,8 +56,9 @@ export default function SummaryPage() {
   const f = useFinance();
   const today = todayISO();
   const [params] = useSearchParams();
+  const periodView = useData((s) => s.settings.periodView);
   const [period, setPeriod] = useState<Period>(() =>
-    params.get('periodo') === 'mes-pasado' ? 'last' : 'month',
+    params.get('periodo') === 'mes-pasado' ? 'last' : periodView === 'quincena' ? 'q' : 'month',
   );
   const [scope, setScope] = useState<ReportScope>('all');
   const [customFrom, setCustomFrom] = useState(monthStart(monthKey(today)));
@@ -64,6 +69,12 @@ export default function SummaryPage() {
     const m = monthKey(today);
     const first = txs.reduce((min, t) => (t.date < min ? t.date : min), today);
     switch (period) {
+      case 'q':
+        return { from: quincenaOf(today).from, to: today };
+      case 'lastq': {
+        const q = addQuincenas(quincenaOf(today), -1);
+        return { from: q.from, to: q.to };
+      }
       case 'last':
         return { from: monthStart(addMonthsKey(m, -1)), to: monthEnd(addMonthsKey(m, -1)) };
       case 'three':

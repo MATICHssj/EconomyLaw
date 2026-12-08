@@ -339,6 +339,7 @@ export const ICONS = {
   list: ListChecks,
   gem: Gem,
   tag: Tag,
+  bell: Bell,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;

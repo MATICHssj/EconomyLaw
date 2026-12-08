@@ -523,3 +523,52 @@ describe('ahorro automático', () => {
     expect(wishSummary(useData.getState().data.wishes, today).notSpentCents).toBe(180000);
   });
 });
+
+describe('control: garantías, etiquetas y cobros raros', () => {
+  beforeEach(async () => {
+    await freshApp();
+  });
+
+  it('foto del ticket y garantía: la foto se queda en este teléfono', async () => {
+    const { saveLocalFile, getLocalFile, clearLocalFiles } = await import('@/lib/files');
+    const { warrantyEndDate, warrantyStatus } = await import('@fina/core');
+    const ref = await saveLocalFile(new Blob(['foto'], { type: 'image/png' }));
+    expect(ref).toMatch(/^local:/);
+    await commitEntries(entries('licuadora 1899'));
+    await waitFor(() => txs().length === 1);
+    const t = txs()[0]!;
+    const until = warrantyEndDate(t.date, 12);
+    await saveDoc('transactions', { ...t, attachments: [ref], warrantyUntil: until });
+    await waitFor(() => txs()[0]?.warrantyUntil === until);
+    expect(txs()[0]!.attachments).toEqual([ref]);
+    expect(warrantyStatus(until, todayISO()).expired).toBe(false);
+    const blob = await getLocalFile(ref);
+    expect(blob?.type).toBe('image/png');
+    expect(await blob?.text()).toBe('foto');
+    await clearLocalFiles();
+    expect(await getLocalFile(ref)).toBeNull();
+  });
+
+  it('"gasolina 500 #coche" se suma en Por persona o cosa', async () => {
+    const { tagSummaries } = await import('@fina/core');
+    await commitEntries(entries('gasolina 500 #coche\ncroquetas 300 #firulais\ngasolina 450 #coche'));
+    await waitFor(() => txs().length === 3);
+    const s = tagSummaries(txs(), todayISO());
+    expect(s[0]).toMatchObject({ tag: 'coche', monthCents: 95000, count: 2 });
+    expect(s[1]).toMatchObject({ tag: 'firulais', monthCents: 30000 });
+  });
+
+  it('"Sí lo reconozco" esconde el aviso y se puede deshacer', async () => {
+    const { useChargesOk } = await import('@/lib/charges');
+    useChargesOk.getState().ok('tiny:abc');
+    expect(JSON.parse(localStorage.getItem('fina:charges-ok') ?? '[]')).toContain('tiny:abc');
+    useChargesOk.getState().undo('tiny:abc');
+    expect(useChargesOk.getState().ids).not.toContain('tiny:abc');
+  });
+
+  it('ver por quincena se guarda en tus ajustes', async () => {
+    expect(useData.getState().settings.periodView).toBe('month');
+    await useData.getState().updateSettings({ periodView: 'quincena' });
+    expect(useData.getState().settings.periodView).toBe('quincena');
+  });
+});

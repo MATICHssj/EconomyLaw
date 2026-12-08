@@ -12,6 +12,8 @@ import {
   CATEGORY_FAMILIES,
   isSpending,
   normalizeText,
+  quincenaOf,
+  addQuincenas,
   spendingAmount,
   type Transaction,
 } from '@fina/core';
@@ -46,7 +48,7 @@ export function TransactionsPage() {
   const today = useToday();
   const openCapture = useUI((s) => s.openCapture);
   const [params] = useSearchParams();
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(params.get('q') ?? '');
   const [kind, setKind] = useState<KindFilter>(() => kindParam(params.get('tipo')));
   const [accountId, setAccountId] = useState('');
   const [categoryId, setCategoryId] = useState(params.get('cat') ?? '');
@@ -57,6 +59,7 @@ export function TransactionsPage() {
   useEffect(() => {
     const cat = params.get('cat');
     if (params.get('tipo')) setKind(kindParam(params.get('tipo')));
+    if (params.get('q') !== null) setQ(params.get('q') ?? '');
     if (cat === null && !params.get('from')) return;
     setCategoryId(cat ?? '');
     setFrom(params.get('from') ?? '');
@@ -107,7 +110,11 @@ export function TransactionsPage() {
   const activeFilters = [accountId, categoryId, from, to].filter(Boolean).length;
   const thisMonth = monthKey(today);
   const lastMonth = addMonthsKey(thisMonth, -1);
+  const thisQ = quincenaOf(today);
+  const lastQ = addQuincenas(thisQ, -1);
   const periods = [
+    { label: 'Esta quincena', from: thisQ.from, to: thisQ.to },
+    { label: 'Quincena pasada', from: lastQ.from, to: lastQ.to },
     { label: 'Este mes', from: monthStart(thisMonth), to: monthEnd(thisMonth) },
     {
       label: formatMonthKey(lastMonth, false),

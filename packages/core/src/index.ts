@@ -30,3 +30,4 @@ export * from './financing';
 export * from './income';
 export * from './report';
 export * from './savings';
+export * from './control';

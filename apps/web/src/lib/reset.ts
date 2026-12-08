@@ -4,6 +4,7 @@ import { config, hasWorker } from '@/config';
 import { workerFetch } from '@/lib/api';
 import { deviceLabel } from '@/lib/device';
 import { clearPin } from '@/lib/security';
+import { clearLocalFiles } from '@/lib/files';
 import { useData } from '@/stores/data';
 import { useSession } from '@/stores/session';
 
@@ -36,6 +37,7 @@ const LOCAL_PROGRESS = [
   'fina:last-backup',
   'fina:backup-snooze',
   'fina:car',
+  'fina:charges-ok',
 ];
 
 export interface Rescue {
@@ -144,6 +146,7 @@ export async function deleteAccount(opts: { code?: string }): Promise<void> {
     }
   }
   await clearRescue();
+  await clearLocalFiles();
   clearPin();
   clearLocalProgress();
   await session.signOut();
