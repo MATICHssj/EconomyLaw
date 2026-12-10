@@ -207,18 +207,21 @@ export default function PaymentsPage() {
 
       <PayPlanCard />
 
-      <Link
-        to="/debes"
-        className="flex items-center justify-between rounded-2xl border border-line bg-surface p-3 text-sm hover:border-accent-300"
-      >
-        <span>
-          <b className="text-ink">Lo que debes</b>{' '}
-          <span className="text-muted">· lo que compraste a meses, a plazos y en tarjetas</span>
-        </span>
-        <span className="font-semibold text-accent-700">
-          <Money cents={f.debt.totalCents} />
-        </span>
-      </Link>
+      {/* Si no debes nada, no hace falta el atajo (también está en Más). */}
+      {f.debt.totalCents > 0 && (
+        <Link
+          to="/debes"
+          className="flex items-center justify-between rounded-2xl border border-line bg-surface p-3 text-sm hover:border-accent-300"
+        >
+          <span>
+            <b className="text-ink">Lo que debes</b>{' '}
+            <span className="text-muted">· lo que compraste a meses, a plazos y en tarjetas</span>
+          </span>
+          <span className="font-semibold text-accent-700">
+            <Money cents={f.debt.totalCents} />
+          </span>
+        </Link>
+      )}
 
       {overdue.length > 0 && (
         <Card className="border-rose-200 dark:border-rose-900">

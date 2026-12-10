@@ -168,7 +168,8 @@ export function CaptureForm({
           onPaidByPartner={setPaidByPartner}
         />
       )}
-      <div className="sticky bottom-0 -mx-5 border-t border-line bg-surface px-5 pt-3 pb-1">
+      {/* -bottom-4 compensa el pb-4 de la hoja: el botón queda pegado al borde sin que se asome nada debajo. */}
+      <div className="sticky -bottom-4 -mx-5 border-t border-line bg-surface px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <Button block size="lg" disabled={!amount || saving} onClick={() => void save()}>
           <Send className="h-5 w-5" /> Guardar
         </Button>
