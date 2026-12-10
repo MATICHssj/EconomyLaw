@@ -72,7 +72,7 @@ export function generateDemoData(today: ISODate, now = new Date().toISOString())
       // Vence pronto: para mostrar el aviso de tarjeta por vencer.
       card: { brand: 'mastercard', last4: '4821', expiry: addDays(today, 15).slice(0, 7), nfc: false },
     }),
-    acc({ id: `${DEMO_PREFIX}mp`, name: 'Mercado Pago', type: 'wallet', institution: 'mercadopago', openingBalanceCents: 45000, color: '#00b1ea', icon: '📱', aliases: ['mp', 'mercado pago'] }),
+    acc({ id: `${DEMO_PREFIX}mp`, name: 'Mercado Pago', type: 'wallet', institution: 'mercadopago', openingBalanceCents: 400000, color: '#00b1ea', icon: '📱', aliases: ['mp', 'mercado pago'] }),
     acc({ id: `${DEMO_PREFIX}savings`, name: 'Ahorro Nu (cajitas)', type: 'savings', institution: 'nu', openingBalanceCents: 1800000, color: '#059669', icon: '🐷', yieldRate: 0.11 }),
   ];
 

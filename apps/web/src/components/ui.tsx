@@ -158,34 +158,35 @@ export function PageHeader({
   const { pathname } = useLocation();
   const help = lessonForPath(pathname);
   return (
-    <header className="mb-4 flex items-start gap-2 pt-2">
-      {back && (
-        <IconButton
-          label="Regresar"
-          onClick={() => (typeof back === 'string' ? nav(back) : nav(-1))}
-          className="-ml-2 mt-0.5"
-        >
-          <ChevronLeft className="h-6 w-6" />
-        </IconButton>
-      )}
-      <div className="min-w-0 flex-1">
-        <h1 className="text-2xl font-bold tracking-tight text-ink">{title}</h1>
-        {subtitle && <p className="mt-0.5 text-sm text-muted">{subtitle}</p>}
+    <header className="mb-4 pt-2">
+      <div className="flex items-start gap-2">
+        {back && (
+          <IconButton
+            label="Regresar"
+            onClick={() => (typeof back === 'string' ? nav(back) : nav(-1))}
+            className="-ml-2 mt-0.5"
+          >
+            <ChevronLeft className="h-6 w-6" />
+          </IconButton>
+        )}
+        <h1 className="min-w-0 flex-1 pt-1 text-2xl font-bold tracking-tight text-ink">{title}</h1>
+        {(actions || help) && (
+          <div className="flex shrink-0 items-center gap-1">
+            {actions}
+            {help && (
+              <IconButton
+                label={`¿Cómo funciona? ${help.title}`}
+                onClick={() => nav(`/aprende/${help.id}`)}
+                className="text-muted"
+              >
+                <CircleHelp className="h-5 w-5" />
+              </IconButton>
+            )}
+          </div>
+        )}
       </div>
-      {(actions || help) && (
-        <div className="flex shrink-0 items-center gap-1">
-          {actions}
-          {help && (
-            <IconButton
-              label={`¿Cómo funciona? ${help.title}`}
-              onClick={() => nav(`/aprende/${help.id}`)}
-              className="text-muted"
-            >
-              <CircleHelp className="h-5 w-5" />
-            </IconButton>
-          )}
-        </div>
-      )}
+      {/* La descripción usa todo el ancho para no quedar apretada junto a los botones. */}
+      {subtitle && <p className={cx('mt-0.5 text-sm text-muted', back && 'pl-10')}>{subtitle}</p>}
     </header>
   );
 }

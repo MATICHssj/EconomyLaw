@@ -77,17 +77,20 @@ export function EditTransactionSheet() {
           <Button
             variant="secondary"
             aria-label="Borrar movimiento"
+            className="h-12! flex-col gap-0! px-3! text-xs!"
             onClick={() => {
               void deleteTransaction(draft.id);
               close(null);
             }}
           >
-            <Trash2 className="h-5 w-5 text-rose-600" />
+            <Trash2 className="h-5 w-5 text-rose-600" aria-hidden />
+            Borrar
           </Button>
           <Button
             variant="secondary"
             aria-label="Repetir hoy"
             title="Anotar otra vez lo mismo, con fecha de hoy"
+            className="h-12! flex-col gap-0! px-3! text-xs!"
             onClick={() => {
               const stamp = new Date().toISOString();
               void saveTransaction({
@@ -106,10 +109,12 @@ export function EditTransactionSheet() {
               close(null);
             }}
           >
-            <Repeat className="h-5 w-5" />
+            <Repeat className="h-5 w-5" aria-hidden />
+            Repetir
           </Button>
           <Button
             block
+            className="h-12!"
             onClick={() => {
               void saveTransaction(draft);
               close(null);

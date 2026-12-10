@@ -79,3 +79,29 @@ test('más fácil: buscar ajustes, pantallas que abren arriba, ayuda y lo que m�
 
   expect(errors).toEqual([]);
 });
+
+test('Inicio: solo 2 avisos a la vista, ver más y ocultar uno', async ({ page }) => {
+  await start(page, true);
+  const hideButtons = page.getByRole('button', { name: /^Ocultar este aviso/ });
+  await expect(hideButtons).toHaveCount(2);
+  const more = page.getByRole('button', { name: /^Ver \d+ avisos? más$/ });
+  await expect(more).toBeVisible();
+  const extra = Number((await more.textContent())?.match(/\d+/)?.[0]);
+  await more.click();
+  await expect(hideButtons).toHaveCount(2 + extra);
+  await page.getByRole('button', { name: 'Ver menos avisos' }).click();
+  await expect(hideButtons).toHaveCount(2);
+
+  const first = hideButtons.first();
+  const title = (await first.getAttribute('aria-label'))!.replace('Ocultar este aviso: ', '');
+  await first.click();
+  await expect(page.getByText('Aviso oculto por 7 días')).toBeVisible();
+  await expect(page.getByRole('button', { name: `Ocultar este aviso: ${title}` })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Deshacer' }).click();
+  await expect(page.getByRole('button', { name: `Ocultar este aviso: ${title}` })).toHaveCount(1);
+
+  // Con datos de ejemplo no queda una cuenta "Efectivo" vacía repetida.
+  await page.goto('./#/cuentas');
+  await expect(page.getByText('Mercado Pago', { exact: true })).toBeVisible();
+  await expect(page.getByText('Efectivo', { exact: true })).toHaveCount(2); // nombre y tipo
+});

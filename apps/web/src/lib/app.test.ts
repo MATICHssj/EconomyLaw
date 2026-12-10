@@ -661,3 +661,29 @@ describe('recibo de nómina', () => {
     expect(useData.getState().data.payslips).toHaveLength(2);
   });
 });
+
+describe('avisos de Inicio', () => {
+  it('ocultar un aviso 7 días, deshacer y que vuelva solo', async () => {
+    const { useHiddenInsights, visibleInsights, HIDE_DAYS } = await import('@/features/home/hiddenInsights');
+    const today = '2026-12-10';
+    const list = [
+      { id: 'over-income', tone: 'bad' as const, emoji: '🚨', title: 'Gastas más de lo que te entra' },
+      { id: 'subs', tone: 'info' as const, emoji: '🔁', title: 'Tus suscripciones' },
+    ];
+    const store = useHiddenInsights.getState();
+    store.hide('subs', addDays(today, HIDE_DAYS), today);
+    let hidden = useHiddenInsights.getState().hidden;
+    expect(visibleInsights(list, hidden, today).map((i) => i.id)).toEqual(['over-income']);
+    expect(visibleInsights(list, hidden, addDays(today, 6)).map((i) => i.id)).toEqual(['over-income']);
+    // Al séptimo día vuelve a aparecer.
+    expect(visibleInsights(list, hidden, addDays(today, 7))).toHaveLength(2);
+    expect(JSON.parse(localStorage.getItem('fina:insights-hidden') ?? '{}')).toEqual({ subs: '2026-12-17' });
+    store.unhide('subs');
+    hidden = useHiddenInsights.getState().hidden;
+    expect(visibleInsights(list, hidden, today)).toHaveLength(2);
+    // Los que ya vencieron se limpian al ocultar otro.
+    store.hide('old', '2026-12-01', today);
+    store.hide('subs', '2026-12-17', today);
+    expect(Object.keys(useHiddenInsights.getState().hidden)).toEqual(['subs']);
+  });
+});

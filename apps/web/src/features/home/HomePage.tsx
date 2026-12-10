@@ -2,8 +2,9 @@ import { useFeatures } from '@/lib/features';
 import { Bug, CalendarDays } from 'lucide-react';
 import { CatIcon, EmojiIcon } from '@/components/icons';
 import { Link } from 'react-router';
-import { ArrowRight, Eye, EyeOff, Sparkles } from 'lucide-react';
+import { ArrowRight, ChevronDown, Eye, EyeOff, Sparkles, X } from 'lucide-react';
 import {
+  addDays,
   BRAND,
   formatLongDate,
   formatMoney,
@@ -17,7 +18,7 @@ import {
 import { useCategoryMap, useFinance } from '@/lib/finance';
 import { useData, useDocs } from '@/stores/data';
 import { useSession } from '@/stores/session';
-import { useUI } from '@/stores/ui';
+import { toast, useUI } from '@/stores/ui';
 import { loadDemoData } from '@/lib/actions';
 import {
   Badge,
@@ -40,8 +41,9 @@ import { DuplicatesCard } from '@/components/DuplicatesCard';
 import { KeyNumbers } from './KeyNumbers';
 import { IncomeSplitCard, MonthCloseCard } from './HomeExtras';
 import { RoundUpCard, WishReadyCard } from '@/features/saving/SavingCards';
-import { useInsights } from './insights';
-import { Fragment, useEffect, type ReactNode } from 'react';
+import { useInsights, type Insight } from './insights';
+import { ALERTS_SHOWN, HIDE_DAYS, useHiddenInsights, visibleInsights } from './hiddenInsights';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { homeSections, type HomeSectionId } from '@fina/core';
 import { SlidersHorizontal } from 'lucide-react';
 import { SimpleHome } from './SimpleHome';
@@ -65,7 +67,9 @@ export function HomePage() {
   const catMap = useCategoryMap();
   const openCapture = useUI((s) => s.openCapture);
   const { next, progress } = useMissions();
-  const insights = useInsights(f);
+  const hiddenAlerts = useHiddenInsights((s) => s.hidden);
+  const insights = visibleInsights(useInsights(f), hiddenAlerts, f.today);
+  const [allAlerts, setAllAlerts] = useState(false);
   const name = (profile?.name || user?.name || '').split(' ')[0];
   const organized = on('budgets');
   // Android: reprograma los avisos locales (pagos de tarjeta, recurrentes) sin depender del servidor.
@@ -177,29 +181,22 @@ export function HomePage() {
       <>
           {insights.length > 0 && (
             <div className="space-y-2">
-              {insights.slice(0, 4).map((i) => (
-                <Link
-                  key={i.id}
-                  to={i.to ?? '#'}
-                  className={cx(
-                    'flex items-center gap-3 rounded-2xl border p-3 transition hover:brightness-[0.98]',
-                    i.tone === 'bad'
-                      ? 'border-rose-200 bg-rose-50 dark:border-rose-900 dark:bg-rose-950/40'
-                      : i.tone === 'warn'
-                        ? 'border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/40'
-                        : i.tone === 'good'
-                          ? 'border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/40'
-                          : 'border-line bg-surface',
-                  )}
-                >
-                  <EmojiIcon emoji={i.emoji} className="h-6 w-6 shrink-0 text-ink/70" />
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-ink">{i.title}</p>
-                    {i.text && <p className="text-sm text-muted">{i.text}</p>}
-                  </div>
-                  {i.to && <ArrowRight className="h-4 w-4 shrink-0 text-muted" />}
-                </Link>
+              {(allAlerts ? insights : insights.slice(0, ALERTS_SHOWN)).map((i) => (
+                <InsightCard key={i.id} insight={i} today={f.today} />
               ))}
+              {insights.length > ALERTS_SHOWN && (
+                <button
+                  type="button"
+                  aria-expanded={allAlerts}
+                  onClick={() => setAllAlerts((v) => !v)}
+                  className="flex w-full items-center justify-center gap-1 rounded-xl py-2 text-sm font-semibold text-muted hover:text-ink"
+                >
+                  {allAlerts
+                    ? 'Ver menos avisos'
+                    : `Ver ${insights.length - ALERTS_SHOWN} ${insights.length - ALERTS_SHOWN === 1 ? 'aviso' : 'avisos'} más`}
+                  <ChevronDown className={cx('h-4 w-4 transition', allAlerts && 'rotate-180')} aria-hidden />
+                </button>
+              )}
             </div>
           )}
           <DuplicatesCard />
@@ -406,6 +403,58 @@ export function HomePage() {
 }
 
 /** Viaje en curso o el próximo (dentro de 60 días) con lo esencial. */
+/** Un aviso de Inicio: lleva a donde se arregla y se puede ocultar unos días con la X. */
+function InsightCard({ insight: i, today }: { insight: Insight; today: string }) {
+  const body = (
+    <>
+      <EmojiIcon emoji={i.emoji} className="h-6 w-6 shrink-0 text-ink/70" />
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold text-ink">{i.title}</p>
+        {i.text && <p className="text-sm text-muted">{i.text}</p>}
+      </div>
+      {i.to && <ArrowRight className="h-4 w-4 shrink-0 text-muted" />}
+    </>
+  );
+  const inner = 'flex min-w-0 flex-1 items-center gap-3 py-3 pl-3';
+  return (
+    <div
+      className={cx(
+        'flex items-center rounded-2xl border transition hover:brightness-[0.98]',
+        i.tone === 'bad'
+          ? 'border-rose-200 bg-rose-50 dark:border-rose-900 dark:bg-rose-950/40'
+          : i.tone === 'warn'
+            ? 'border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/40'
+            : i.tone === 'good'
+              ? 'border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/40'
+              : 'border-line bg-surface',
+      )}
+    >
+      {i.to ? (
+        <Link to={i.to} className={inner}>
+          {body}
+        </Link>
+      ) : (
+        <div className={inner}>{body}</div>
+      )}
+      <button
+        type="button"
+        aria-label={`Ocultar este aviso: ${i.title}`}
+        title={`Ocultar ${HIDE_DAYS} días`}
+        onClick={() => {
+          const store = useHiddenInsights.getState();
+          store.hide(i.id, addDays(today, HIDE_DAYS), today);
+          toast(`Aviso oculto por ${HIDE_DAYS} días`, 'success', [
+            { label: 'Deshacer', onClick: () => store.unhide(i.id) },
+          ]);
+        }}
+        className="m-1 grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted hover:bg-black/5 hover:text-ink dark:hover:bg-white/10"
+      >
+        <X className="h-4 w-4" aria-hidden />
+      </button>
+    </div>
+  );
+}
+
 function TripHomeCard() {
   const trips = useData((s) => s.data.trips);
   const transactions = useData((s) => s.data.transactions);

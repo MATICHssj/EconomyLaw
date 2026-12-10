@@ -88,7 +88,8 @@ export function Onboarding() {
       level === 'basic'
         ? [['cash', { selected: true, balance: accounts.cash?.balance ?? 0 }] as const]
         : Object.entries(accounts).filter(([, v]) => v.selected);
-    const accDocs = selected.map(([id, v]) => {
+    // Con datos de ejemplo no creamos cuentas en $0: el ejemplo ya trae las suyas y saldrían repetidas.
+    const accDocs = selected.filter(([, v]) => !withDemo || v.balance !== 0).map(([id, v]) => {
       const inst = INSTITUTIONS.find((i) => i.id === id)!;
       const quick = QUICK_ACCOUNTS.find((q) => q.id === id)!;
       return newAccount({

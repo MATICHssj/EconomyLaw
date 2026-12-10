@@ -39,6 +39,7 @@ const LOCAL_PROGRESS = [
   'fina:car',
   'fina:charges-ok',
   'fina:visits',
+  'fina:insights-hidden',
 ];
 
 export interface Rescue {

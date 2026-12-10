@@ -8,6 +8,7 @@ import { toast, useUI } from '@/stores/ui';
 import { EmojiIcon } from '@/components/icons';
 import { Money, cx } from '@/components/ui';
 import { useInsights } from './insights';
+import { useHiddenInsights, visibleInsights } from './hiddenInsights';
 
 function greeting(): string {
   const h = new Date().getHours();
@@ -62,7 +63,8 @@ export function SimpleHome() {
   const updateSettings = useData((s) => s.updateSettings);
   const openCapture = useUI((s) => s.openCapture);
   const openCheck = useUI((s) => s.setBalanceCheck);
-  const insights = useInsights(f)
+  const hiddenAlerts = useHiddenInsights((s) => s.hidden);
+  const insights = visibleInsights(useInsights(f), hiddenAlerts, f.today)
     .filter((i) => i.tone === 'bad')
     .slice(0, 2);
   const name = (profile?.name ?? '').split(' ')[0];
