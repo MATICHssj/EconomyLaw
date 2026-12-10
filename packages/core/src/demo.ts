@@ -10,6 +10,7 @@ import type {
   InstallmentPlan,
   Investment,
   Loan,
+  Payslip,
   Recurring,
   Split,
   Tanda,
@@ -101,11 +102,12 @@ export function generateDemoData(today: ISODate, now = new Date().toISOString())
   // Netflix subió de precio en su último cobro (para mostrar "Cobros raros").
   const netflixUp = splitISO(today).day >= 8 ? monthKey(today) : addMonthsKey(monthKey(today), -1);
 
+  const quincenas: Transaction[] = [];
   for (let d = start; d <= today; d = addDays(d, 1)) {
     const { year, month, day } = splitISO(d);
     const last = daysInMonth(year, month);
     if (day === 15 || day === last) {
-      tx({ kind: 'income', amountCents: quincena, date: d, description: 'Quincena', categoryId: 'salary', merchant: 'Nómina' });
+      quincenas.push(tx({ kind: 'income', amountCents: quincena, date: d, description: 'Quincena', categoryId: 'salary', merchant: 'Nómina' }));
       tx({ kind: 'transfer', amountCents: 150000, date: d, description: 'Ahorro de quincena', accountId: `${DEMO_PREFIX}bbva`, toAccountId: `${DEMO_PREFIX}savings` });
       tx({ kind: 'transfer', amountCents: 200000, date: d, description: 'Retiro cajero', accountId: `${DEMO_PREFIX}bbva`, toAccountId: `${DEMO_PREFIX}cash` });
     }
@@ -326,7 +328,40 @@ export function generateDemoData(today: ISODate, now = new Date().toISOString())
     wish('audifonos', 'Audífonos inalámbricos', 99900, 6, 0, 'skipped', true),
   ];
 
+  // Recibos de nómina de cada quincena (el último trae horas extra y un descuento de Fonacot).
+  const payslips: Payslip[] = quincenas.map((q, i) => {
+    const last = i === quincenas.length - 1;
+    const { day } = splitISO(q.date);
+    const perceptions = [{ code: '001', label: 'Sueldo', cents: 1740000 }, ...(last ? [{ code: '019', label: 'Horas extra', cents: 45000 }] : [])];
+    const deductions = [
+      { code: '002', label: 'ISR (impuesto)', cents: 252000 },
+      { code: '001', label: 'IMSS (seguro social)', cents: 38000 },
+      ...(last ? [{ code: '011', label: 'Crédito Fonacot', cents: 45000 }] : []),
+    ];
+    const gross = perceptions.reduce((t, l) => t + l.cents, 0);
+    return {
+      id: `${DEMO_PREFIX}payslip_${q.date}`,
+      employer: 'Empresa Ejemplo SA de CV',
+      paidOn: q.date,
+      periodStart: day <= 15 ? addDays(q.date, -14) : addDays(q.date, -(day - 16)),
+      periodEnd: q.date,
+      days: 15,
+      grossCents: gross,
+      otherPaymentsCents: 0,
+      isrCents: 252000,
+      imssCents: 38000,
+      otherDeductionsCents: last ? 45000 : 0,
+      netCents: quincena,
+      perceptions,
+      deductions,
+      otherPayments: [],
+      txId: q.id,
+      createdAt: now,
+    };
+  });
+
   return {
+    payslips,
     wishes,
     trips: [trip],
     accounts,

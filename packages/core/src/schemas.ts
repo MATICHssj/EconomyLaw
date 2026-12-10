@@ -610,6 +610,45 @@ export const CfdiSchema = z.object({
 });
 export type Cfdi = z.infer<typeof CfdiSchema>;
 
+// ——————————————————— Recibos de nómina ———————————————————
+
+/** Un renglón del recibo: percepción, deducción u otro pago (código del catálogo del SAT). */
+export const PayslipLineSchema = z.object({
+  code: z.string().max(10),
+  label: z.string().max(100),
+  cents: positiveCents,
+});
+export type PayslipLine = z.infer<typeof PayslipLineSchema>;
+
+/**
+ * Recibo de nómina (CFDI de nómina). El id es el UUID fiscal, así no se repite.
+ * No guarda RFC, CURP ni número de seguro social.
+ */
+export const PayslipSchema = z.object({
+  id: z.string(),
+  employer: z.string().max(120),
+  paidOn: isoDate,
+  periodStart: isoDate.optional(),
+  periodEnd: isoDate.optional(),
+  days: z.number().nonnegative().optional(),
+  /** Lo que ganaste antes de descuentos (percepciones). */
+  grossCents: positiveCents,
+  /** Otros pagos (p. ej. subsidio para el empleo). */
+  otherPaymentsCents: positiveCents.default(0),
+  isrCents: positiveCents.default(0),
+  imssCents: positiveCents.default(0),
+  otherDeductionsCents: positiveCents.default(0),
+  /** Lo que te depositaron. */
+  netCents: positiveCents,
+  perceptions: z.array(PayslipLineSchema).max(30).default([]),
+  deductions: z.array(PayslipLineSchema).max(30).default([]),
+  otherPayments: z.array(PayslipLineSchema).max(10).default([]),
+  /** El depósito con el que se juntó. */
+  txId: z.string().nullable().optional(),
+  createdAt: z.string(),
+});
+export type Payslip = z.infer<typeof PayslipSchema>;
+
 // ——————————————————— Viajes ———————————————————
 
 export const TRIP_BUCKETS = [
@@ -761,6 +800,7 @@ export interface CollectionMap {
   cfdi: Cfdi;
   trips: Trip;
   wishes: Wish;
+  payslips: Payslip;
 }
 export type CollectionName = keyof CollectionMap;
 
@@ -782,6 +822,7 @@ export const COLLECTIONS: CollectionName[] = [
   'cfdi',
   'trips',
   'wishes',
+  'payslips',
 ];
 
 /** Colecciones que se pueden compartir en el espacio del hogar (modo pareja). */

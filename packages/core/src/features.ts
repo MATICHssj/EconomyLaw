@@ -49,6 +49,7 @@ export const FEATURES = {
   chargeAlerts: { level: 'basic', label: 'Aviso de cobros raros', pro: false },
   warranties: { level: 'basic', label: 'Garantías y tickets', pro: false },
   tags: { level: 'basic', label: 'Gastos por persona o cosa', pro: false },
+  payroll: { level: 'basic', label: 'Recibo de nómina', pro: false },
 } as const satisfies Record<string, { level: Level; label: string; pro: boolean }>;
 
 export type FeatureId = keyof typeof FEATURES;
@@ -110,7 +111,7 @@ export const LEVEL_DETAILS: Record<
       'Anotar en una línea, con formulario, por voz o por WhatsApp',
       'Cuánto llevas gastado en el mes y en qué',
       'Gastos hormiga y resumen de la semana',
-      'Pagos pendientes, tus tarjetas, compras a plazos y tus ingresos',
+      'Pagos pendientes, tus tarjetas, compras a plazos, tus ingresos y tu recibo de nómina',
       'Lista de deseos con espera y lo que no gastaste',
       'Viajes y lecciones cortas en Aprende',
     ],
@@ -205,6 +206,7 @@ export const FEATURE_HINTS: Record<FeatureId, string> = {
   chargeAlerts: 'Te aviso si algo subió de precio, te cobraron doble o hay un cargo nuevo.',
   warranties: 'Foto del ticket y hasta cuándo dura la garantía.',
   tags: 'Cuánto se va en el coche, la mascota, mamá o cada hijo.',
+  payroll: 'Sube el XML de tu recibo: qué te descuentan, qué cambió y tu año.',
 };
 
 // ── Funciones a tu gusto ─────────────────────────────────────────────────────

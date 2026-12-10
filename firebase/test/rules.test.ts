@@ -70,6 +70,16 @@ describe('datos personales', () => {
     await assertFails(setDoc(doc(ana, 'users/ana/wishes/w1'), { ...wish, readyOn: 'luego' }));
     await assertFails(setDoc(doc(env.authenticatedContext('beto', { email_verified: true }).firestore(), 'users/ana/wishes/w2'), { ...wish, id: 'w2' }));
   });
+  it('recibos de nómina: montos en centavos, fecha y listas cortas', async () => {
+    const ana = env.authenticatedContext('ana', { email_verified: true }).firestore();
+    const line = { code: '001', label: 'Sueldo', cents: 900000 };
+    const slip = { id: 'U1', employer: 'Empresa', paidOn: '2026-11-30', grossCents: 900000, isrCents: 75000, imssCents: 21245, otherDeductionsCents: 0, otherPaymentsCents: 0, netCents: 803755, perceptions: [line], deductions: [], otherPayments: [], txId: null, createdAt: '2026-11-30T10:00:00Z' };
+    await assertSucceeds(setDoc(doc(ana, 'users/ana/payslips/U1'), slip));
+    await assertFails(setDoc(doc(ana, 'users/ana/payslips/U1'), { ...slip, netCents: 10.5 }));
+    await assertFails(setDoc(doc(ana, 'users/ana/payslips/U1'), { ...slip, paidOn: 'ayer' }));
+    await assertFails(setDoc(doc(ana, 'users/ana/payslips/U1'), { ...slip, perceptions: Array.from({ length: 31 }, () => line) }));
+    await assertFails(setDoc(doc(env.authenticatedContext('beto', { email_verified: true }).firestore(), 'users/ana/payslips/U2'), { ...slip, id: 'U2' }));
+  });
   it('viajes: fechas válidas y nombre corto', async () => {
     const ana = env.authenticatedContext('ana', { email_verified: true }).firestore();
     const trip = { id: 'v1', name: 'Cancún', startDate: '2026-04-01', endDate: '2026-04-05', items: [], budget: { food: 250000 } };

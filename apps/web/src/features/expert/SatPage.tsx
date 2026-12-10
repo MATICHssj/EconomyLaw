@@ -39,10 +39,16 @@ export default function SatPage() {
     const xmls = await readCfdiFiles(files);
     const changes = [];
     let skipped = 0;
+    let payroll = 0;
     for (const xml of xmls) {
       const c = parseCfdiXml(xml);
       if (!c) {
         skipped++;
+        continue;
+      }
+      // Los recibos de nómina van en su propia pantalla.
+      if (c.tipoComprobante === 'N') {
+        payroll++;
         continue;
       }
       const d = cfdiDeductibility(c);
@@ -76,7 +82,7 @@ export default function SatPage() {
     }
     await applyChanges(changes);
     toast(
-      `${changes.filter((c) => c.col === 'cfdi').length} facturas leídas${skipped ? ` (${skipped} no eran CFDI)` : ''}`,
+      `${changes.filter((c) => c.col === 'cfdi').length} facturas leídas${skipped ? ` (${skipped} no eran CFDI)` : ''}${payroll ? `. ${payroll === 1 ? 'Un recibo de nómina va' : `${payroll} recibos de nómina van`} en Más → Recibo de nómina` : ''}`,
       'success',
     );
   }

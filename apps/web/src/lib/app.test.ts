@@ -615,3 +615,49 @@ describe('Inicio a tu gusto, modo sencillo y widget', () => {
     expect(widgetContent({ ...base, hasAccounts: false }, { privacy: false }).title).toBe('Fina');
   });
 });
+
+describe('recibo de nómina', () => {
+  beforeEach(async () => {
+    await freshApp();
+  });
+
+  const xmlFor = async (date: string, uuid = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d') => {
+    const { default: raw } = await import('../../../../packages/core/test-fixtures/nomina-cfdi40.xml?raw');
+    return raw.replaceAll('2026-11-30', date).replace(/UUID="[^"]+"/, `UUID="${uuid}"`);
+  };
+
+  it('se junta con el depósito que ya anotaste y no se repite', async () => {
+    const { importPayslips } = await import('@/lib/payroll');
+    await commitEntries(entries('me pagaron 8087.55'));
+    await waitFor(() => txs().length === 1);
+    const r = await importPayslips([await xmlFor(todayISO())]);
+    expect(r).toMatchObject({ repeated: 0, notPayroll: 0, createdDeposits: 0, mismatched: [] });
+    await waitFor(() => useData.getState().data.payslips.length === 1);
+    expect(useData.getState().data.payslips[0]!.txId).toBe(txs()[0]!.id);
+    const again = await importPayslips([await xmlFor(todayISO()), '<cfdi:Comprobante Total="5"/>']);
+    expect(again).toMatchObject({ repeated: 1, notPayroll: 1 });
+    expect(txs()).toHaveLength(1);
+  });
+
+  it('si anotaste otro monto, se puede usar el del recibo', async () => {
+    const { importPayslips, fixDepositAmount } = await import('@/lib/payroll');
+    await commitEntries(entries('me pagaron 8100'));
+    await waitFor(() => txs().length === 1);
+    const r = await importPayslips([await xmlFor(todayISO())]);
+    expect(r.mismatched).toHaveLength(1);
+    await fixDepositAmount(txs()[0]!, r.mismatched[0]!.payslip.netCents);
+    await waitFor(() => txs()[0]?.amountCents === 808755);
+  });
+
+  it('sin depósito: anota el ingreso; un recibo viejo no cambia tu saldo', async () => {
+    const { importPayslips } = await import('@/lib/payroll');
+    const r = await importPayslips([
+      await xmlFor(todayISO()),
+      await xmlFor('2025-06-15', '11111111-2222-4333-8444-555555555555'),
+    ]);
+    expect(r).toMatchObject({ createdDeposits: 1, oldOnes: 1 });
+    await waitFor(() => txs().length === 1);
+    expect(txs()[0]).toMatchObject({ kind: 'income', amountCents: 808755, categoryId: 'salary', description: 'Sueldo' });
+    expect(useData.getState().data.payslips).toHaveLength(2);
+  });
+});

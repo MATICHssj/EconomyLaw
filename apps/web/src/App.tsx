@@ -70,6 +70,7 @@ const AutoSavePage = lazy(() => import('@/features/saving/AutoSavePage'));
 const ChargesPage = lazy(() => import('@/features/control/ChargesPage'));
 const QuincenasPage = lazy(() => import('@/features/reports/QuincenasPage'));
 const WarrantiesPage = lazy(() => import('@/features/control/WarrantiesPage'));
+const PayrollPage = lazy(() => import('@/features/payroll/PayrollPage'));
 const TagsPage = lazy(() => import('@/features/control/TagsPage'));
 const HomeLayoutPage = lazy(() => import('@/features/home/HomeLayoutPage'));
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'));
@@ -130,6 +131,7 @@ const router = createHashRouter([
       { path: '/quincenas', element: <QuincenasPage /> },
       { path: '/cobros', element: <ChargesPage /> },
       { path: '/garantias', element: <WarrantiesPage /> },
+      { path: '/nomina', element: <PayrollPage /> },
       { path: '/etiquetas', element: <TagsPage /> },
       { path: '/inicio-a-tu-gusto', element: <HomeLayoutPage /> },
       { path: '/debes', element: <OwedPage /> },

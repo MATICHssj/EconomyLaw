@@ -112,7 +112,7 @@ export function clean<T extends object>(doc: T): Omit<T, 'space'> {
 }
 
 /** Igual que clean() pero tipado como documento genérico (para cambios de cualquier colección). */
-function cleanAny(doc: object): AnyDoc {
+export function cleanAny(doc: object): AnyDoc {
   return clean(doc) as unknown as AnyDoc;
 }
 

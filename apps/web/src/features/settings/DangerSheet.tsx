@@ -28,6 +28,7 @@ const ONE: Partial<Record<CollectionName, string>> = {
   investments: 'inversión',
   cfdi: 'factura',
   trips: 'viaje',
+  payslips: 'recibo de nómina',
 };
 
 const COPY: Record<

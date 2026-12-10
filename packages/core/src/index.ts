@@ -32,3 +32,4 @@ export * from './report';
 export * from './savings';
 export * from './control';
 export * from './home';
+export * from './payroll';

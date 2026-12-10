@@ -749,6 +749,21 @@ const SAVING_LESSONS: Lesson[] = [
     ],
     tryIt: { label: 'Prender el ahorro automático', to: '/ahorro' },
   },
+  {
+    id: 'recibo-nomina',
+    emoji: 'i:payslip',
+    title: 'Cómo leer tu recibo de nómina',
+    minutes: 2,
+    track: 'money',
+    level: 'basic',
+    body: [
+      'Tu recibo tiene dos partes: **lo que ganaste** (sueldo, horas extra, premios) y **lo que te descontaron**. La resta es lo que te depositan.',
+      'El **ISR** es el impuesto sobre tu sueldo: tu empresa se lo paga al SAT por ti. El **IMSS** es tu parte del seguro social: doctor, incapacidades, guardería y una parte va a tu Afore.',
+      'Si tienes crédito **Infonavit** o **Fonacot**, el abono también sale de aquí. Si un día te llega menos, casi siempre es por un descuento nuevo o porque no vinieron horas extra.',
+      'Sube el **XML** del recibo (te lo manda tu empresa o lo bajas del SAT) y Fina te explica cada renglón, te dice **qué cambió** y suma lo de todo el año.',
+    ],
+    tryIt: { label: 'Subir mi recibo', to: '/nomina' },
+  },
 ];
 
 export const LESSONS: Lesson[] = [

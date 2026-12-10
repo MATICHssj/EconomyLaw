@@ -38,14 +38,16 @@ export interface ParsedCfdi {
   conceptos: string[];
 }
 
-function attrs(tag: string): Record<string, string> {
+/** Atributos de una etiqueta XML (sin prefijo: "cfdi:Total" → "Total"). */
+export function xmlAttrs(tag: string): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const m of tag.matchAll(/([\w:]+)\s*=\s*"([^"]*)"/g)) {
+  for (const m of tag.matchAll(/([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) {
     const key = m[1]!.includes(':') ? m[1]!.split(':').pop()! : m[1]!;
-    out[key] = decodeXml(m[2]!);
+    out[key] = decodeXml(m[2] ?? m[3] ?? '');
   }
   return out;
 }
+const attrs = xmlAttrs;
 
 function decodeXml(s: string): string {
   return s
@@ -56,19 +58,20 @@ function decodeXml(s: string): string {
     .replace(/&amp;/g, '&');
 }
 
-function findTag(xml: string, localName: string): string | null {
+/** La primera etiqueta con ese nombre (sin importar el prefijo). */
+export function findXmlTag(xml: string, localName: string): string | null {
   const re = new RegExp(`<(?:[\\w]+:)?${localName}\\b[^>]*>`, 'i');
   return xml.match(re)?.[0] ?? null;
 }
 
 /** Lee un CFDI 3.3/4.0 (XML) sin dependencias. Devuelve null si no es un CFDI válido. */
 export function parseCfdiXml(xml: string): ParsedCfdi | null {
-  const comp = findTag(xml, 'Comprobante');
+  const comp = findXmlTag(xml, 'Comprobante');
   if (!comp) return null;
   const c = attrs(comp);
-  const e = attrs(findTag(xml, 'Emisor') ?? '');
-  const r = attrs(findTag(xml, 'Receptor') ?? '');
-  const t = attrs(findTag(xml, 'TimbreFiscalDigital') ?? '');
+  const e = attrs(findXmlTag(xml, 'Emisor') ?? '');
+  const r = attrs(findXmlTag(xml, 'Receptor') ?? '');
+  const t = attrs(findXmlTag(xml, 'TimbreFiscalDigital') ?? '');
   const conceptos = [...xml.matchAll(/<(?:\w+:)?Concepto\b[^>]*>/gi)].map((m) => attrs(m[0]).Descripcion ?? '').filter(Boolean);
   const total = Number(c.Total ?? c.total);
   if (!Number.isFinite(total)) return null;

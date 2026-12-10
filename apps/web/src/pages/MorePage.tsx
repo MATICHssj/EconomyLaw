@@ -34,6 +34,13 @@ const SECTIONS: Array<{ title: string; tiles: Tile[] }> = [
       { to: '/pagos', emoji: 'i:calendarClock', label: 'Pagos pendientes', feature: 'payments' },
       { to: '/ingresos', emoji: 'i:salary', label: 'Tus ingresos', feature: 'income' },
       {
+        to: '/nomina',
+        emoji: 'i:payslip',
+        label: 'Recibo de nómina',
+        feature: 'payroll',
+        keywords: 'xml cfdi isr imss sueldo descuentos aguinaldo',
+      },
+      {
         to: '/debes',
         emoji: 'i:card',
         label: 'Lo que debes (meses y plazos)',
