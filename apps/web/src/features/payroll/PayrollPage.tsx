@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Upload } from 'lucide-react';
 import {
-  PAYSLIP_HINTS,
   comparePayslips,
   formatShortDate,
   payslipLineHint,
@@ -368,7 +367,6 @@ function PayslipDetail({ p }: { p: Payslip }) {
         <Lines title="Otros pagos" kind="other" lines={p.otherPayments} sign="+" />
       )}
       <Lines title="Lo que te descontaron" kind="deduction" lines={p.deductions} sign="−" />
-      <p className="text-xs text-muted">{PAYSLIP_HINTS.gross}</p>
     </div>
   );
 }
