@@ -96,7 +96,7 @@ export function SimpleHome() {
               Tienes <Money cents={f.available} className="font-semibold text-ink" /> en total
             </p>
           </>
-        ) : f.hasAccounts ? (
+        ) : f.hasAccounts && !(f.available === 0 && f.txCount === 0) ? (
           <>
             <p className="text-lg text-muted">Tienes</p>
             <Money

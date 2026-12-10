@@ -91,7 +91,9 @@ export function KeyNumbers() {
           : '/tarjetas';
   const checkedAt = settings.balanceCheckedAt;
   const ago = checkedAt ? daysBetween(checkedAt, f.today) : null;
-  const negative = f.hasAccounts && f.available < 0;
+  // Cuenta en $0 y sin movimientos: todavía no nos dice cuánto tiene.
+  const known = f.hasAccounts && !(f.available === 0 && f.txCount === 0);
+  const negative = known && f.available < 0;
   const stale = negative || ago === null || ago >= 7;
   const diff = q
     ? q.prevSpent
@@ -151,7 +153,7 @@ export function KeyNumbers() {
       className="overflow-hidden rounded-3xl border border-line bg-surface shadow-sm"
     >
       <div className="flex items-start gap-3 p-4 pb-3">
-        {f.hasAccounts ? (
+        {known ? (
           <Link to="/cuentas" className="min-w-0 flex-1">
             <p className="text-sm font-medium text-muted">Tienes hoy</p>
             <Money
@@ -206,10 +208,10 @@ export function KeyNumbers() {
           )}
         >
           <RefreshCw className="h-3.5 w-3.5" aria-hidden />
-          {f.hasAccounts ? 'Actualizar' : 'Empezar'}
+          {known ? 'Actualizar' : 'Empezar'}
         </button>
       </div>
-      {f.hasAccounts && (
+      {known && (
         <button
           type="button"
           onClick={() => openCheck(true)}

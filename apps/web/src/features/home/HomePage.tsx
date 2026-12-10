@@ -208,7 +208,8 @@ export function HomePage() {
     ),
     nextStep: (
       <>
-          {next && (
+          {/* Sin movimientos, la bienvenida ya dice cuál es el primer paso. */}
+          {next && f.txCount > 0 && (
             <Card className="border-accent-200 bg-accent-50/60 dark:border-accent-900 dark:bg-accent-950/30">
               <div className="flex items-center gap-3">
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-accent-100 text-accent-700 dark:bg-accent-900/60 dark:text-accent-200">

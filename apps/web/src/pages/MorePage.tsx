@@ -1,15 +1,9 @@
 import { EmojiIcon, LEVEL_ICONS } from '@/components/icons';
 import { FeedbackCard } from '@/components/FeedbackCard';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { GraduationCap, Search } from 'lucide-react';
-import {
-  FEATURES,
-  LEVEL_INFO,
-  normalizeText,
-  type FeatureId,
-  type Level,
-} from '@fina/core';
+import { ArrowRight, GraduationCap, Search, Settings } from 'lucide-react';
+import { FEATURES, LEVEL_INFO, normalizeText, type FeatureId, type Level } from '@fina/core';
 import { useData } from '@/stores/data';
 import { useFeatures } from '@/lib/features';
 import { useSession } from '@/stores/session';
@@ -17,6 +11,7 @@ import { Card, LinkButton, PageHeader } from '@/components/ui';
 import { useMissions } from '@/features/academy/missions';
 import { LESSONS, completedLessons } from '@/features/academy/lessons';
 import { PATHS, savedPath } from '@/features/academy/guides';
+import { getVisits } from '@/lib/navigation';
 
 interface Tile {
   to: string;
@@ -26,6 +21,67 @@ interface Tile {
   /** Otras palabras con las que se puede buscar. */
   keywords?: string;
 }
+
+/** Opciones de Ajustes que la gente busca por su nombre. */
+const SETTINGS_SHORTCUTS: Array<{ label: string; to: string; keywords: string }> = [
+  {
+    label: 'Modo sencillo',
+    to: '/inicio-a-tu-gusto',
+    keywords: 'letras grandes facil botones simple',
+  },
+  { label: 'Tamaño de letra', to: '/ajustes#apariencia', keywords: 'letra grande chica leer ver' },
+  {
+    label: 'Tema claro u oscuro',
+    to: '/ajustes#apariencia',
+    keywords: 'oscuro noche color colores',
+  },
+  {
+    label: 'Bloqueo con PIN',
+    to: '/ajustes#seguridad',
+    keywords: 'pin contraseña candado bloquear seguridad',
+  },
+  {
+    label: 'Ocultar montos (modo discreto)',
+    to: '/ajustes#seguridad',
+    keywords: 'privacidad esconder ocultar discreto',
+  },
+  {
+    label: 'Notificaciones y avisos',
+    to: '/ajustes#notificaciones',
+    keywords: 'avisos recordatorios alertas silencio',
+  },
+  {
+    label: 'Respaldo y Excel',
+    to: '/ajustes#datos',
+    keywords: 'copia respaldo backup exportar excel restaurar',
+  },
+  {
+    label: 'Reiniciar o borrar mis datos',
+    to: '/ajustes#reiniciar',
+    keywords: 'borrar reiniciar cero eliminar cuenta',
+  },
+  { label: 'Cambiar de nivel', to: '/ajustes#nivel', keywords: 'nivel basico organizado experto' },
+  {
+    label: 'Prender o apagar funciones',
+    to: '/ajustes#funciones',
+    keywords: 'funciones apagar prender activar',
+  },
+  {
+    label: 'Tu nombre y qué te describe',
+    to: '/ajustes#perfil',
+    keywords: 'nombre perfil estudiante trabajo negocio',
+  },
+  {
+    label: 'Tu cuenta y contraseña',
+    to: '/ajustes#cuenta',
+    keywords: 'correo contraseña sesion salir cuenta',
+  },
+  {
+    label: 'Ponte al corriente (saldos)',
+    to: '/ajustes#saldos',
+    keywords: 'saldo cuanto tengo actualizar',
+  },
+];
 
 const SECTIONS: Array<{ title: string; tiles: Tile[] }> = [
   {
@@ -185,6 +241,26 @@ export default function MorePage() {
   const path = PATHS[savedPath(level)];
   const pathDone = path.lessons.filter((id) => done.has(id)).length;
   const next = LESSONS.find((l) => l.id === path.lessons.find((id) => !done.has(id)));
+  const allTiles = SECTIONS.flatMap((sec) => sec.tiles);
+  // Lo que más abres (al menos 2 veces), sin buscar.
+  const frequent = useMemo(() => {
+    const v = getVisits();
+    return allTiles
+      .filter((t) => (v[t.to] ?? 0) >= 2 && (!t.feature || on(t.feature)))
+      .sort((a, b) => (v[b.to] ?? 0) - (v[a.to] ?? 0))
+      .slice(0, 6);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const settingsHits = nq
+    ? SETTINGS_SHORTCUTS.filter((x) => normalizeText(`${x.label} ${x.keywords}`).includes(nq))
+    : [];
+  const lessonHits = nq
+    ? LESSONS.filter((l) => normalizeText(l.title).includes(nq)).slice(0, 4)
+    : [];
+  const tileHits = nq
+    ? allTiles.filter((t) => normalizeText(`${t.label} ${t.keywords ?? ''}`).includes(nq))
+    : [];
+  const nothing = nq && !tileHits.length && !settingsHits.length && !lessonHits.length;
 
   return (
     <div className="space-y-5">
@@ -234,6 +310,59 @@ export default function MorePage() {
           className="min-w-0 flex-1 bg-transparent py-3 text-ink outline-none placeholder:text-muted/70"
         />
       </label>
+      {!nq && frequent.length >= 2 && (
+        <section>
+          <h2 className="mb-2 px-1 text-sm font-semibold tracking-wide text-muted uppercase">
+            Lo que más usas
+          </h2>
+          <TileGrid tiles={frequent} />
+        </section>
+      )}
+      {nothing && (
+        <p className="px-1 text-center text-muted">
+          No encontré “{q.trim()}”. Prueba con otra palabra, como “tarjeta”, “ahorro” o “letra”.
+        </p>
+      )}
+      {settingsHits.length > 0 && (
+        <section>
+          <h2 className="mb-2 px-1 text-sm font-semibold tracking-wide text-muted uppercase">
+            En Ajustes
+          </h2>
+          <Card className="p-1">
+            {settingsHits.map((x) => (
+              <Link
+                key={x.label}
+                to={x.to}
+                className="flex items-center gap-3 rounded-xl px-3 py-3 hover:bg-surface-2"
+              >
+                <Settings className="h-5 w-5 shrink-0 text-muted" aria-hidden />
+                <span className="min-w-0 flex-1 font-medium text-ink">{x.label}</span>
+                <ArrowRight className="h-4 w-4 text-muted" aria-hidden />
+              </Link>
+            ))}
+          </Card>
+        </section>
+      )}
+      {lessonHits.length > 0 && (
+        <section>
+          <h2 className="mb-2 px-1 text-sm font-semibold tracking-wide text-muted uppercase">
+            En Aprende
+          </h2>
+          <Card className="p-1">
+            {lessonHits.map((l) => (
+              <Link
+                key={l.id}
+                to={`/aprende/${l.id}`}
+                className="flex items-center gap-3 rounded-xl px-3 py-3 hover:bg-surface-2"
+              >
+                <GraduationCap className="h-5 w-5 shrink-0 text-muted" aria-hidden />
+                <span className="min-w-0 flex-1 font-medium text-ink">{l.title}</span>
+                <ArrowRight className="h-4 w-4 text-muted" aria-hidden />
+              </Link>
+            ))}
+          </Card>
+        </section>
+      )}
       {SECTIONS.map((sec) => {
         const tiles = sec.tiles.filter(
           (t) =>
@@ -246,20 +375,7 @@ export default function MorePage() {
             <h2 className="mb-2 px-1 text-sm font-semibold tracking-wide text-muted uppercase">
               {sec.title}
             </h2>
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-              {tiles.map((t) => (
-                <Link
-                  key={t.to}
-                  to={t.to}
-                  className="flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface p-3 text-center transition hover:border-accent-300 hover:bg-surface-2"
-                >
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent-50 text-accent-700 dark:bg-accent-950/60 dark:text-accent-200">
-                    <EmojiIcon emoji={t.emoji} className="h-[1.35rem] w-[1.35rem]" />
-                  </span>
-                  <span className="text-xs leading-tight font-medium text-ink">{t.label}</span>
-                </Link>
-              ))}
-            </div>
+            <TileGrid tiles={tiles} />
           </section>
         );
       })}
@@ -281,6 +397,25 @@ export default function MorePage() {
         </Card>
       )}
       <FeedbackCard />
+    </div>
+  );
+}
+
+function TileGrid({ tiles }: { tiles: Tile[] }) {
+  return (
+    <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+      {tiles.map((t) => (
+        <Link
+          key={t.to}
+          to={t.to}
+          className="flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface p-3 text-center transition hover:border-accent-300 hover:bg-surface-2"
+        >
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent-50 text-accent-700 dark:bg-accent-950/60 dark:text-accent-200">
+            <EmojiIcon emoji={t.emoji} className="h-[1.35rem] w-[1.35rem]" />
+          </span>
+          <span className="text-xs leading-tight font-medium text-ink">{t.label}</span>
+        </Link>
+      ))}
     </div>
   );
 }

@@ -15,6 +15,7 @@ import { cx } from './ui';
 import { Logo } from './Logo';
 import { QuickCaptureBar } from '@/features/capture/QuickCaptureBar';
 import { SwipeTabs } from './SwipeTabs';
+import { useScrollManagement } from '@/lib/navigation';
 
 interface NavItem {
   to: string;
@@ -43,6 +44,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const openCapture = useUI((s) => s.openCapture);
   const swUpdate = useUI((s) => s.swUpdate);
   const loc = useLocation();
+  useScrollManagement();
   const showDesktopCapture = loc.pathname !== '/';
 
   return (

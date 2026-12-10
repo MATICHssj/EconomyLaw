@@ -1,6 +1,6 @@
 import { EmojiIcon, LEVEL_ICONS } from '@/components/icons';
 import { useState } from 'react';
-import { ArrowLeft, Check } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown } from 'lucide-react';
 import {
   ACCOUNT_TYPE_ICONS,
   BRAND,
@@ -341,36 +341,59 @@ export function Onboarding() {
             <Button variant="ghost" block onClick={() => setGuideOpen(true)}>
               ¿Qué incluye cada nivel? Ver con ejemplos
             </Button>
-            <div className="space-y-2 rounded-2xl border border-line bg-surface p-3">
-              <p className="font-semibold text-ink">¿Cómo quieres repartir tu dinero?</p>
-              <p className="text-sm text-muted">
-                No todos se guían por 50/30/20. Elige una o déjalo para después; también puedes armar
-                la tuya en Ajustes.
-              </p>
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Forma de repartir">
-                <Chip active={split === 'later'} onClick={() => setSplit('later')}>
-                  Lo veo después
-                </Chip>
-                <Chip active={split === 'category'} onClick={() => setSplit('category')}>
-                  {BUDGET_METHOD_INFO.category.short}
-                </Chip>
-                {SPLIT_PRESETS.map((p) => (
-                  <Chip key={p.id} active={split === p.id} onClick={() => setSplit(p.id)}>
-                    {p.label} · {p.title}
+            {/* Opcional: cerrado para no llenar de opciones el primer día. */}
+            <details className="group rounded-2xl border border-line bg-surface p-3">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-2">
+                <span className="min-w-0">
+                  <span className="block font-semibold text-ink">
+                    ¿Cómo quieres repartir tu dinero?
+                  </span>
+                  <span className="block text-sm text-muted">
+                    Opcional ·{' '}
+                    {split === 'later'
+                      ? 'lo veo después'
+                      : split === 'category'
+                        ? BUDGET_METHOD_INFO.category.short
+                        : split === 'zero'
+                          ? BUDGET_METHOD_INFO.zero.label
+                          : `${SPLIT_PRESETS.find((p) => p.id === split)?.label ?? ''} · ${SPLIT_PRESETS.find((p) => p.id === split)?.title ?? ''}`}
+                  </span>
+                </span>
+                <ChevronDown
+                  className="h-5 w-5 shrink-0 text-muted transition group-open:rotate-180"
+                  aria-hidden
+                />
+              </summary>
+              <div className="mt-2 space-y-2">
+                <p className="text-sm text-muted">
+                  No todos se guían por 50/30/20. Elige una o déjalo para después; también puedes armar
+                  la tuya en Ajustes.
+                </p>
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Forma de repartir">
+                  <Chip active={split === 'later'} onClick={() => setSplit('later')}>
+                    Lo veo después
                   </Chip>
-                ))}
-                <Chip active={split === 'zero'} onClick={() => setSplit('zero')}>
-                  {BUDGET_METHOD_INFO.zero.label}
-                </Chip>
+                  <Chip active={split === 'category'} onClick={() => setSplit('category')}>
+                    {BUDGET_METHOD_INFO.category.short}
+                  </Chip>
+                  {SPLIT_PRESETS.map((p) => (
+                    <Chip key={p.id} active={split === p.id} onClick={() => setSplit(p.id)}>
+                      {p.label} · {p.title}
+                    </Chip>
+                  ))}
+                  <Chip active={split === 'zero'} onClick={() => setSplit('zero')}>
+                    {BUDGET_METHOD_INFO.zero.label}
+                  </Chip>
+                </div>
+                <p className="text-sm text-ink" aria-live="polite">
+                  {split === 'later'
+                    ? 'Sin presupuesto por ahora: solo verás en qué se te va.'
+                    : split === 'category' || split === 'zero'
+                      ? BUDGET_METHOD_INFO[split].hint
+                      : SPLIT_PRESETS.find((p) => p.id === split)?.forWho}
+                </p>
               </div>
-              <p className="text-sm text-ink" aria-live="polite">
-                {split === 'later'
-                  ? 'Sin presupuesto por ahora: solo verás en qué se te va.'
-                  : split === 'category' || split === 'zero'
-                    ? BUDGET_METHOD_INFO[split].hint
-                    : SPLIT_PRESETS.find((p) => p.id === split)?.forWho}
-              </p>
-            </div>
+            </details>
             <Sheet
               open={guideOpen}
               onClose={() => setGuideOpen(false)}

@@ -36,6 +36,7 @@ export function widgetContent(
   f: Pick<
     Finance,
     | 'hasAccounts'
+    | 'txCount'
     | 'available'
     | 'nextPayday'
     | 'nextIncome'
@@ -58,7 +59,8 @@ export function widgetContent(
         ? untilNextIncome(f.nextIncome, f.incomeSourcesCount > 1)
         : untilNextMoney(opts.persona, f.nextPayday, opts.payday),
     };
-  if (f.hasAccounts)
+  // Cuenta en $0 y sin movimientos: aún no sabemos cuánto tiene.
+  if (f.hasAccounts && !(f.available === 0 && f.txCount === 0))
     return {
       title: 'Tienes',
       amount: money(f.available),

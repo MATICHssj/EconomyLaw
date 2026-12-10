@@ -22,7 +22,8 @@ test('cada quien arma su nivel: explicación, su forma de repartir y funciones s
   await page.keyboard.press('Escape');
   await expect(guide).toBeHidden();
 
-  // No todos usan 50/30/20: elige "págate primero".
+  // No todos usan 50/30/20: elige "págate primero" (es opcional y viene cerrado).
+  await page.getByText('¿Cómo quieres repartir tu dinero?').click();
   await page.getByRole('button', { name: /80\/20 · Págate primero/ }).click();
   await expect(page.getByText(/apartas el 20 % en cuanto te cae/)).toBeVisible();
   for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Continuar' }).click();

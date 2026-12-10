@@ -97,7 +97,7 @@ export default function SettingsPage() {
     <div className="space-y-4">
       <PageHeader title="Ajustes" back />
 
-      <Card className="space-y-3">
+      <Card id="cuenta" className="scroll-mt-4 space-y-3">
         <CardTitle>Cuenta</CardTitle>
         {session.mode === 'local' ? (
           <>
@@ -141,7 +141,7 @@ export default function SettingsPage() {
         </Button>
       </Card>
 
-      <Card className="space-y-3">
+      <Card id="perfil" className="scroll-mt-4 space-y-3">
         <CardTitle>Perfil</CardTitle>
         <Input
           label="Nombre"
@@ -221,7 +221,10 @@ export default function SettingsPage() {
             <p className="text-sm text-muted">{LEVEL_INFO[l].description}</p>
           </button>
         ))}
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-line p-3">
+        <div
+          id="funciones"
+          className="flex scroll-mt-4 items-center justify-between gap-3 rounded-2xl border border-line p-3"
+        >
           <span className="min-w-0">
             <span className="block text-sm font-medium text-ink">Funciones a tu gusto</span>
             <span className="block text-xs text-muted">
@@ -249,11 +252,16 @@ export default function SettingsPage() {
           </LinkButton>
         </div>
       </Card>
-      <Sheet open={featuresOpen} onClose={() => setFeaturesOpen(false)} title="Funciones a tu gusto" focusFirstField={false}>
+      <Sheet
+        open={featuresOpen}
+        onClose={() => setFeaturesOpen(false)}
+        title="Funciones a tu gusto"
+        focusFirstField={false}
+      >
         <FeatureToggles />
       </Sheet>
 
-      <Card className="space-y-4">
+      <Card id="apariencia" className="scroll-mt-4 space-y-4">
         <CardTitle>Apariencia</CardTitle>
         <Toggle
           label="Modo sencillo"
@@ -323,7 +331,7 @@ export default function SettingsPage() {
         </div>
       </Card>
 
-      <Card id="saldos" className="space-y-3">
+      <Card id="saldos" className="scroll-mt-4 space-y-3">
         <CardTitle>Ponte al corriente</CardTitle>
         <p className="text-sm text-muted">
           Al abrir la app te pregunto cuánto tienes hoy en tus cuentas, para que lo que ves siempre
@@ -345,7 +353,7 @@ export default function SettingsPage() {
         </Button>
       </Card>
 
-      <Card className="space-y-2">
+      <Card id="notificaciones" className="scroll-mt-4 space-y-2">
         <CardTitle>Notificaciones</CardTitle>
         {push !== 'granted' ? (
           <Button
@@ -431,7 +439,7 @@ export default function SettingsPage() {
 
       <BankNotificationsCard />
 
-      <Card className="space-y-2">
+      <Card id="seguridad" className="scroll-mt-4 space-y-2">
         <CardTitle>Seguridad y privacidad</CardTitle>
         <Toggle
           label="Modo discreto"
@@ -501,7 +509,7 @@ export default function SettingsPage() {
         </Card>
       )}
 
-      <Card className="space-y-2">
+      <Card id="datos" className="scroll-mt-4 space-y-2">
         <CardTitle>Tus datos</CardTitle>
         <Link
           to="/resumen"
@@ -539,7 +547,7 @@ export default function SettingsPage() {
           Editar categorías →
         </Link>
         <RescueButton />
-        <div className="space-y-2 border-t border-line pt-3">
+        <div id="reiniciar" className="scroll-mt-4 space-y-2 border-t border-line pt-3">
           <p className="text-sm font-medium text-ink">Empezar de nuevo</p>
           <Button
             variant="secondary"

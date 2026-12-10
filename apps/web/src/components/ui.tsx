@@ -10,8 +10,9 @@ import {
   type SelectHTMLAttributes,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useNavigate } from 'react-router';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router';
+import { ChevronLeft, ChevronRight, CircleHelp, X } from 'lucide-react';
+import { lessonForPath } from '@/features/academy/help';
 import { formatMoney } from '@fina/core';
 import { useData } from '@/stores/data';
 import { useUI } from '@/stores/ui';
@@ -154,6 +155,8 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   const nav = useNavigate();
+  const { pathname } = useLocation();
+  const help = lessonForPath(pathname);
   return (
     <header className="mb-4 flex items-start gap-2 pt-2">
       {back && (
@@ -169,7 +172,20 @@ export function PageHeader({
         <h1 className="text-2xl font-bold tracking-tight text-ink">{title}</h1>
         {subtitle && <p className="mt-0.5 text-sm text-muted">{subtitle}</p>}
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
+      {(actions || help) && (
+        <div className="flex shrink-0 items-center gap-1">
+          {actions}
+          {help && (
+            <IconButton
+              label={`¿Cómo funciona? ${help.title}`}
+              onClick={() => nav(`/aprende/${help.id}`)}
+              className="text-muted"
+            >
+              <CircleHelp className="h-5 w-5" />
+            </IconButton>
+          )}
+        </div>
+      )}
     </header>
   );
 }

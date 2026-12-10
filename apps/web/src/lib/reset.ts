@@ -38,6 +38,7 @@ const LOCAL_PROGRESS = [
   'fina:backup-snooze',
   'fina:car',
   'fina:charges-ok',
+  'fina:visits',
 ];
 
 export interface Rescue {
