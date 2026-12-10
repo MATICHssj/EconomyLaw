@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Fina</string>
+    <string name="title_activity_main">Fina</string>
+    <string name="package_name">mx.fina.app</string>
+    <string name="custom_url_scheme">mx.fina.app</string>
+    <string name="widget_description">Cuánto puedes gastar hoy y un botón para anotar</string>
+    <string name="widget_add">Anotar un gasto</string>
+</resources>

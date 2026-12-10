@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:nomina12="http://www.sat.gob.mx/nomina12" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="4.0" Serie="N" Folio="2412" Fecha="2026-11-30T09:15:00" SubTotal="9400.00" Descuento="1312.45" Moneda="MXN" Total="8087.55" TipoDeComprobante="N" Exportacion="01" MetodoPago="PUE" LugarExpedicion="06600">
+  <cfdi:Emisor Rfc="EEJ010101AB1" Nombre="EMPRESA EJEMPLO &amp; ASOCIADOS" RegimenFiscal="601"/>
+  <cfdi:Receptor Rfc="XAXX010101000" Nombre="PERSONA DE PRUEBA" DomicilioFiscalReceptor="06600" RegimenFiscalReceptor="605" UsoCFDI="CN01"/>
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="84111505" Cantidad="1" ClaveUnidad="ACT" Descripcion="Pago de nómina" ValorUnitario="9400.00" Importe="9400.00" Descuento="1312.45" ObjetoImp="01"/>
+  </cfdi:Conceptos>
+  <cfdi:Complemento>
+    <nomina12:Nomina Version="1.2" TipoNomina="O" FechaPago="2026-11-30" FechaInicialPago="2026-11-16" FechaFinalPago="2026-11-30" NumDiasPagados="15.000" TotalPercepciones="9400.00" TotalDeducciones="1312.45">
+      <nomina12:Emisor RegistroPatronal="Y0000000000"/>
+      <nomina12:Receptor Curp="XAXX010101HDFXXX00" NumSeguridadSocial="00000000000" TipoContrato="01" TipoRegimen="02" NumEmpleado="77" PeriodicidadPago="04" ClaveEntFed="CMX"/>
+      <nomina12:Percepciones TotalSueldos="9400.00" TotalGravado="9150.00" TotalExento="250.00">
+        <nomina12:Percepcion TipoPercepcion="001" Clave="P001" Concepto="Sueldo" ImporteGravado="9000.00" ImporteExento="0.00"/>
+        <nomina12:Percepcion TipoPercepcion="019" Clave="P019" Concepto="Tiempo extra doble" ImporteGravado="150.00" ImporteExento="250.00">
+          <nomina12:HorasExtra Dias="1" TipoHoras="01" HorasExtra="4" ImportePagado="400.00"/>
+        </nomina12:Percepcion>
+      </nomina12:Percepciones>
+      <nomina12:Deducciones TotalOtrasDeducciones="562.45" TotalImpuestosRetenidos="750.00">
+        <nomina12:Deduccion TipoDeduccion="001" Clave="D001" Concepto="Cuota IMSS" Importe="212.45"/>
+        <nomina12:Deduccion TipoDeduccion="002" Clave="D002" Concepto="I.S.R." Importe="750.00"/>
+        <nomina12:Deduccion TipoDeduccion="011" Clave="D011" Concepto="Abono FONACOT" Importe="350.00"/>
+      </nomina12:Deducciones>
+    </nomina12:Nomina>
+    <tfd:TimbreFiscalDigital Version="1.1" UUID="a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d" FechaTimbrado="2026-11-30T10:00:00" RfcProvCertif="SAT970701NN3" SelloCFD="x" NoCertificadoSAT="00001000000000000000" SelloSAT="y"/>
+  </cfdi:Complemento>
+</cfdi:Comprobante>
