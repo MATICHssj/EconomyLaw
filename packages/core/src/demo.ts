@@ -10,6 +10,9 @@ import type {
   InstallmentPlan,
   Investment,
   Loan,
+  PaySplit,
+  PaySplitItem,
+  PaySplitLine,
   Payslip,
   Recurring,
   Split,
@@ -26,6 +29,15 @@ export const DEMO_PREFIX = 'demo_';
 export function isDemoDoc(doc: { id: string; demo?: boolean }): boolean {
   return doc.id.startsWith(DEMO_PREFIX) || doc.demo === true;
 }
+
+/** Reparto de ejemplo: ahorro, lo de mamá, gastos de la quincena, gasolina y viajes. */
+export const DEMO_PAY_SPLIT_PLAN: [PaySplitItem, PaySplitItem, PaySplitItem, PaySplitItem, PaySplitItem] = [
+  { id: 'demo_ahorro', name: 'Ahorro', kind: 'save', mode: 'fixed', amountCents: 150000, pct: 0, categoryId: null, accountId: `${DEMO_PREFIX}savings`, goalId: null },
+  { id: 'demo_mama', name: 'Para mi mamá', kind: 'give', mode: 'fixed', amountCents: 150000, pct: 0, categoryId: 'family_support', accountId: null, goalId: null },
+  { id: 'demo_gastos', name: 'Gastos de la quincena', kind: 'spend', mode: 'rest', amountCents: 0, pct: 0, categoryId: null, accountId: null, goalId: null },
+  { id: 'demo_gasolina', name: 'Gasolina', kind: 'spend', mode: 'fixed', amountCents: 280000, pct: 0, categoryId: 'gas', accountId: null, goalId: null },
+  { id: 'demo_viajes', name: 'Viajes', kind: 'save', mode: 'fixed', amountCents: 50000, pct: 0, categoryId: null, accountId: null, goalId: `${DEMO_PREFIX}goal_oaxaca` },
+];
 
 /** Generador pseudoaleatorio con semilla (mismos datos siempre). */
 function rng(seed: number) {
@@ -103,12 +115,13 @@ export function generateDemoData(today: ISODate, now = new Date().toISOString())
   const netflixUp = splitISO(today).day >= 8 ? monthKey(today) : addMonthsKey(monthKey(today), -1);
 
   const quincenas: Transaction[] = [];
+  const savingsMoves: Transaction[] = [];
   for (let d = start; d <= today; d = addDays(d, 1)) {
     const { year, month, day } = splitISO(d);
     const last = daysInMonth(year, month);
     if (day === 15 || day === last) {
       quincenas.push(tx({ kind: 'income', amountCents: quincena, date: d, description: 'Quincena', categoryId: 'salary', merchant: 'Nómina' }));
-      tx({ kind: 'transfer', amountCents: 150000, date: d, description: 'Ahorro de quincena', accountId: `${DEMO_PREFIX}bbva`, toAccountId: `${DEMO_PREFIX}savings` });
+      savingsMoves.push(tx({ kind: 'transfer', amountCents: 150000, date: d, description: 'Ahorro de quincena', accountId: `${DEMO_PREFIX}bbva`, toAccountId: `${DEMO_PREFIX}savings` }));
       tx({ kind: 'transfer', amountCents: 200000, date: d, description: 'Retiro cajero', accountId: `${DEMO_PREFIX}bbva`, toAccountId: `${DEMO_PREFIX}cash` });
     }
     if (day === 1) tx({ kind: 'expense', amountCents: 750000, date: d, description: 'Renta', categoryId: 'housing', recurringId: `${DEMO_PREFIX}rec_rent` });
@@ -360,7 +373,40 @@ export function generateDemoData(today: ISODate, now = new Date().toISOString())
     };
   });
 
+  // Reparte tu quincena: cada pago se divide en conceptos (va al final para no mover los demás datos).
+  const lastMidMonth = [...quincenas].reverse().find((q) => splitISO(q.date).day === 15)?.date;
+  const paySplits: PaySplit[] = quincenas.map((q, i) => {
+    const splitId = `${DEMO_PREFIX}paysplit_${q.date}`;
+    const saving = savingsMoves[i]!;
+    saving.autoSave = 'paysplit';
+    saving.paySplitId = splitId;
+    const forMom = tx({ kind: 'expense', amountCents: 150000, date: q.date, description: 'Para mi mamá', categoryId: 'family_support', tags: ['mamá'], paySplitId: splitId });
+    const trip = tx({ kind: 'transfer', amountCents: 50000, date: q.date, description: 'Viajes', toAccountId: null, goalId: `${DEMO_PREFIX}goal_oaxaca`, autoSave: 'paysplit', paySplitId: splitId });
+    const line = (item: PaySplitItem, amountCents: number, txId?: string): PaySplitLine => ({
+      itemId: item.id,
+      name: item.name,
+      kind: item.kind,
+      amountCents,
+      categoryId: item.categoryId,
+      accountId: item.accountId,
+      goalId: item.goalId,
+      ...(txId ? { txId } : {}),
+      ...(item.mode === 'rest' ? { rest: true } : {}),
+    });
+    const [save, mom, rest, gas, travel] = DEMO_PAY_SPLIT_PLAN;
+    const lines: PaySplitLine[] = [line(save, 150000, saving.id), line(mom, 150000, forMom.id), line(gas, gas.amountCents), line(travel, 50000, trip.id)];
+    // Una vez abonó a la tarjeta (un "otro" de esa quincena).
+    if (q.date === lastMidMonth) {
+      const card = tx({ kind: 'debt_payment', amountCents: 100000, date: q.date, description: 'Abono a la tarjeta', toAccountId: `${DEMO_PREFIX}nu`, paySplitId: splitId });
+      lines.push({ name: 'Abono a la tarjeta', kind: 'card', amountCents: 100000, categoryId: null, accountId: `${DEMO_PREFIX}nu`, goalId: null, txId: card.id });
+    }
+    const used = lines.reduce((sum, l) => sum + l.amountCents, 0);
+    lines.splice(2, 0, line(rest, quincena - used));
+    return { id: splitId, date: q.date, incomeCents: quincena, incomeTxId: q.id, accountId: `${DEMO_PREFIX}bbva`, lines, createdAt: now };
+  });
+
   return {
+    paySplits,
     payslips,
     wishes,
     trips: [trip],

@@ -60,6 +60,8 @@ service cloud.firestore {
         col != 'wishes' || validWish(d)
       ) && (
         col != 'payslips' || validPayslip(d)
+      ) && (
+        col != 'paySplits' || validPaySplit(d)
       );
     }
     function validPayslip(d) {
@@ -70,6 +72,12 @@ service cloud.firestore {
         && (!('perceptions' in d) || (d.perceptions is list && d.perceptions.size() <= 30))
         && (!('deductions' in d) || (d.deductions is list && d.deductions.size() <= 30))
         && (!('otherPayments' in d) || (d.otherPayments is list && d.otherPayments.size() <= 10));
+    }
+    function validPaySplit(d) {
+      return isISODate(d.date)
+        && isCents(d.incomeCents)
+        && d.lines is list
+        && d.lines.size() <= 30;
     }
     function validWish(d) {
       return smallString(d.name, 60)
@@ -91,7 +99,7 @@ service cloud.firestore {
     }
     function allowedCollection(col) {
       return col in ['accounts', 'transactions', 'categories', 'rules', 'budgets', 'recurring', 'goals', 'debts',
-        'installmentPlans', 'loans', 'splits', 'tandas', 'investments', 'snapshots', 'cfdi', 'trips', 'wishes', 'payslips'];
+        'installmentPlans', 'loans', 'splits', 'tandas', 'investments', 'snapshots', 'cfdi', 'trips', 'wishes', 'payslips', 'paySplits'];
     }
 
     // ── Datos personales ──────────────────────────────────────────────────

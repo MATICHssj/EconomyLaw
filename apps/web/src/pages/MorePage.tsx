@@ -90,6 +90,13 @@ const SECTIONS: Array<{ title: string; tiles: Tile[] }> = [
       { to: '/pagos', emoji: 'i:calendarClock', label: 'Pagos pendientes', feature: 'payments' },
       { to: '/ingresos', emoji: 'i:salary', label: 'Tus ingresos', feature: 'income' },
       {
+        to: '/reparto',
+        emoji: 'i:chartPie',
+        label: 'Reparte tu quincena',
+        feature: 'paySplit',
+        keywords: 'repartir dividir conceptos sobres quincena pago mamá ahorro inversión viajes otros',
+      },
+      {
         to: '/nomina',
         emoji: 'i:payslip',
         label: 'Recibo de nómina',

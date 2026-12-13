@@ -113,6 +113,7 @@ export const EXTRA_CATEGORIES: Record<string, ExtraCategory> = {
   commissions: { id: 'commissions', name: 'Comisiones', emoji: '📈', color: '#0891b2', type: 'income', group: 'income', parentId: null },
   rent_income: { id: 'rent_income', name: 'Rentas que cobro', emoji: '🏘️', color: '#0d9488', type: 'income', group: 'income', parentId: null },
   school_supplies: { id: 'school_supplies', name: 'Útiles y copias', emoji: '✏️', color: '#7c3aed', type: 'expense', group: 'needs', parentId: 'education' },
+  family_support: { id: 'family_support', name: 'Apoyo a mi familia', emoji: '👪', color: '#0e7490', type: 'expense', group: 'needs', parentId: null },
   school_food: { id: 'school_food', name: 'Lonche y cafetería', emoji: '🥪', color: '#ea580c', type: 'expense', group: 'wants', parentId: 'food' },
 };
 

@@ -221,6 +221,7 @@ export const ICONS = {
   pension: CalendarClock,
   school_supplies: Backpack,
   school_food: Sandwich,
+  family_support: Users,
   // Genéricos
   cash: Banknote,
   card: CreditCard,

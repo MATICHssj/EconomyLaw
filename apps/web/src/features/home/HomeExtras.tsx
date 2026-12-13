@@ -24,6 +24,7 @@ import {
   saveTargetLabel,
 } from '@/lib/saving';
 import { useFinance } from '@/lib/finance';
+import { useFeatures } from '@/lib/features';
 import { useData, useDocs } from '@/stores/data';
 import { Button, Card, CardTitle, Money } from '@/components/ui';
 
@@ -49,6 +50,7 @@ const write = (k: string, v: string) => {
  */
 export function IncomeSplitCard() {
   const f = useFinance();
+  const on = useFeatures();
   const txs = useDocs('transactions');
   const accounts = useDocs('accounts');
   const [dismissed, setDismissed] = useState(() => read('fina:split-done'));
@@ -176,6 +178,11 @@ export function IncomeSplitCard() {
           Ya lo repartí
         </Button>
       </div>
+      {on('paySplit') && (
+        <Link to="/reparto" className="block text-sm font-semibold text-accent-700">
+          ¿Lo divides en conceptos (ahorro, lo de mamá, gastos…)? Arma tu reparto
+        </Link>
+      )}
     </Card>
   );
 }

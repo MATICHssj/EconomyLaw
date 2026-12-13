@@ -80,6 +80,16 @@ describe('datos personales', () => {
     await assertFails(setDoc(doc(ana, 'users/ana/payslips/U1'), { ...slip, perceptions: Array.from({ length: 31 }, () => line) }));
     await assertFails(setDoc(doc(env.authenticatedContext('beto', { email_verified: true }).firestore(), 'users/ana/payslips/U2'), { ...slip, id: 'U2' }));
   });
+  it('reparto de quincena: fecha, monto y renglones limitados', async () => {
+    const ana = env.authenticatedContext('ana', { email_verified: true }).firestore();
+    const line = { name: 'Para mi mamá', kind: 'give', amountCents: 150000, categoryId: 'family_support', accountId: null, goalId: null };
+    const split = { id: 'r1', date: '2026-12-15', incomeCents: 1450000, accountId: 'bbva', lines: [line], createdAt: '2026-12-15T10:00:00Z' };
+    await assertSucceeds(setDoc(doc(ana, 'users/ana/paySplits/r1'), split));
+    await assertFails(setDoc(doc(ana, 'users/ana/paySplits/r1'), { ...split, incomeCents: -5 }));
+    await assertFails(setDoc(doc(ana, 'users/ana/paySplits/r1'), { ...split, date: 'quincena' }));
+    await assertFails(setDoc(doc(ana, 'users/ana/paySplits/r1'), { ...split, lines: Array.from({ length: 31 }, () => line) }));
+    await assertFails(setDoc(doc(env.authenticatedContext('beto', { email_verified: true }).firestore(), 'users/ana/paySplits/r2'), { ...split, id: 'r2' }));
+  });
   it('viajes: fechas válidas y nombre corto', async () => {
     const ana = env.authenticatedContext('ana', { email_verified: true }).firestore();
     const trip = { id: 'v1', name: 'Cancún', startDate: '2026-04-01', endDate: '2026-04-05', items: [], budget: { food: 250000 } };

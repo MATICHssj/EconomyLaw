@@ -36,6 +36,7 @@ import {
   processDueFinancing,
 } from '@/lib/financing';
 import { getRescue, resetEverything } from '@/lib/reset';
+import type { DraftLine } from '@/lib/paysplit';
 import { backupDue, markBackupDone, snoozeBackup } from '@/lib/exporter';
 import { getErrors, recordError, sanitize, clearErrors } from '@/lib/errorLog';
 import { useData } from '@/stores/data';
@@ -685,5 +686,96 @@ describe('avisos de Inicio', () => {
     store.hide('old', '2026-12-01', today);
     store.hide('subs', '2026-12-17', today);
     expect(Object.keys(useHiddenInsights.getState().hidden)).toEqual(['subs']);
+  });
+});
+
+describe('reparte tu quincena', () => {
+  beforeEach(async () => {
+    await freshApp();
+  });
+
+  async function setup() {
+    const payroll = newAccount({ name: 'Nómina', type: 'debit' });
+    const card = newAccount({ name: 'Nu', type: 'credit' });
+    await saveDoc('accounts', payroll);
+    await saveDoc('accounts', card);
+    const onix = {
+      id: 'g-onix',
+      name: 'Onix',
+      emoji: 'i:car',
+      targetCents: 0,
+      savedCents: 0,
+      accountId: null,
+      type: 'normal' as const,
+      createdAt: '2026-01-01',
+      archived: false,
+    };
+    await saveDoc('goals', onix);
+    await waitFor(() => useData.getState().data.accounts.length === 2 && useData.getState().data.goals.length === 1);
+    return { payroll, card };
+  }
+
+  const goal = () => useData.getState().data.goals.find((g) => g.id === 'g-onix')!;
+  const line = (p: Partial<DraftLine> & Pick<DraftLine, 'name' | 'kind'>): DraftLine => ({
+    key: p.name,
+    amountCents: 0,
+    categoryId: null,
+    accountId: null,
+    goalId: null,
+    ...p,
+  });
+
+  it('ahorro, lo de mamá, abono a la tarjeta y lo que sobra; se puede deshacer o borrar', async () => {
+    const { commitPaySplit, deletePaySplit } = await import('@/lib/paysplit');
+    const { payroll, card } = await setup();
+    await commitEntries(entries('me pagaron 14500'));
+    await waitFor(() => txs().length === 1);
+    const income = txs()[0]!;
+    const lines = [
+      line({ name: 'Ahorro', kind: 'save', amountCents: 145000, accountId: null, goalId: 'g-onix' }),
+      line({ name: 'Lo de mi mamá', kind: 'give', amountCents: 150000, categoryId: 'family_support' }),
+      line({ name: 'Gastos de la quincena', kind: 'spend', rest: true }),
+      line({ name: 'Abono a la tarjeta', kind: 'card', amountCents: 200000, accountId: card.id }),
+      // Un "otro" de esta vez para el mismo carro: se suma a la meta.
+      line({ name: 'Servicio del carro', kind: 'save', amountCents: 50000, goalId: 'g-onix' }),
+      line({ name: 'Viajes', kind: 'save', amountCents: 80000, off: true }),
+    ];
+    const split = await commitPaySplit({ lines, incomeCents: 1450000, incomeTxId: income.id, fromAccountId: payroll.id });
+    await waitFor(() => txs().length === 5 && useData.getState().data.paySplits.length === 1);
+    expect(goal().savedCents).toBe(195000);
+    expect(split.lines.map((l) => [l.name, l.amountCents])).toEqual([
+      ['Ahorro', 145000],
+      ['Lo de mi mamá', 150000],
+      ['Gastos de la quincena', 905000],
+      ['Abono a la tarjeta', 200000],
+      ['Servicio del carro', 50000],
+    ]);
+    const mom = txs().find((t) => t.kind === 'expense')!;
+    expect(mom).toMatchObject({ amountCents: 150000, categoryId: 'family_support', tags: ['mamá'], paySplitId: split.id });
+    expect(useData.getState().data.categories.some((c) => c.id === 'family_support')).toBe(true);
+    expect(txs().find((t) => t.kind === 'debt_payment')).toMatchObject({ accountId: payroll.id, toAccountId: card.id, amountCents: 200000 });
+    expect(txs().filter((t) => t.autoSave === 'paysplit')).toHaveLength(2);
+    // Deshacer: todo regresa como estaba.
+    await undoLast();
+    await waitFor(() => txs().length === 1 && useData.getState().data.paySplits.length === 0);
+    await waitFor(() => goal().savedCents === 0);
+    // Repartir otra vez y luego borrar el reparto: solo queda el ingreso.
+    const again = await commitPaySplit({ lines, incomeCents: 1450000, incomeTxId: income.id, fromAccountId: payroll.id });
+    await waitFor(() => txs().length === 5 && goal().savedCents === 195000);
+    await deletePaySplit(again.id);
+    await waitFor(() => txs().length === 1 && useData.getState().data.paySplits.length === 0);
+    await waitFor(() => goal().savedCents === 0);
+    expect(txs()[0]!.id).toBe(income.id);
+  });
+
+  it('los datos de ejemplo traen un reparto y al borrarlos se quita', async () => {
+    const { loadDemoData, clearDemoData } = await import('@/lib/actions');
+    await loadDemoData();
+    await waitFor(() => (useData.getState().data.paySplits.length ?? 0) > 3);
+    expect(useData.getState().settings.paySplit?.demo).toBe(true);
+    expect(useData.getState().settings.paySplit?.items.map((i) => i.name)).toContain('Para mi mamá');
+    await clearDemoData();
+    await waitFor(() => useData.getState().data.paySplits.length === 0);
+    expect(useData.getState().settings.paySplit?.items).toEqual([]);
   });
 });

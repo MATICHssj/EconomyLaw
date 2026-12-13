@@ -60,6 +60,7 @@ export default function GoalsPage() {
   const essential = useEssentialMonthly();
   const [editing, setEditing] = useState<Goal | null>(null);
   const [contrib, setContrib] = useState<Goal | null>(null);
+  const [using, setUsing] = useState<Goal | null>(null);
   const today = todayISO();
   const active = goals.filter((g) => !g.archived);
 
@@ -127,19 +128,30 @@ export default function GoalsPage() {
                       {g.space === 'household' && <Badge>compartida</Badge>}
                       {p.pct >= 100 && <Badge tone="good">¡Lograda!</Badge>}
                     </div>
-                    <p className="text-sm text-muted">
-                      <Money cents={g.savedCents} className="font-semibold text-ink" /> de{' '}
-                      <Money cents={g.targetCents} />{' '}
-                      {g.targetDate && `· para el ${formatLongDate(g.targetDate, true)}`}
-                    </p>
+                    {g.targetCents > 0 ? (
+                      <p className="text-sm text-muted">
+                        <Money cents={g.savedCents} className="font-semibold text-ink" /> de{' '}
+                        <Money cents={g.targetCents} />{' '}
+                        {g.targetDate && `· para el ${formatLongDate(g.targetDate, true)}`}
+                      </p>
+                    ) : (
+                      <p className="text-sm text-muted">
+                        Llevas <Money cents={g.savedCents} className="font-semibold text-ink" />{' '}
+                        juntado · sin monto fijo
+                      </p>
+                    )}
                   </div>
-                  <span className="text-lg font-bold text-accent-600">{p.pct}%</span>
+                  {g.targetCents > 0 && (
+                    <span className="text-lg font-bold text-accent-600">{p.pct}%</span>
+                  )}
                 </div>
-                <ProgressBar
-                  className="mt-3"
-                  value={p.pct}
-                  status={p.pct >= 100 ? 'ok' : 'accent'}
-                />
+                {g.targetCents > 0 && (
+                  <ProgressBar
+                    className="mt-3"
+                    value={p.pct}
+                    status={p.pct >= 100 ? 'ok' : 'accent'}
+                  />
+                )}
               </button>
               {p.remainingCents > 0 && (p.perPaycheckCents || p.perMonthCents) && (
                 <p className="mt-2 text-sm text-muted">
@@ -157,9 +169,16 @@ export default function GoalsPage() {
                   Cubre {emergencyMonths(g.savedCents, essential)} meses de tus gastos básicos.
                 </p>
               )}
-              <Button size="sm" variant="soft" className="mt-3" onClick={() => setContrib(g)}>
-                + Aportar
-              </Button>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button size="sm" variant="soft" onClick={() => setContrib(g)}>
+                  + Aportar
+                </Button>
+                {g.savedCents > 0 && (
+                  <Button size="sm" variant="ghost" onClick={() => setUsing(g)}>
+                    Usar este dinero
+                  </Button>
+                )}
+              </div>
             </Card>
           );
         })
@@ -170,6 +189,7 @@ export default function GoalsPage() {
       </Tip>
       <GoalSheet value={editing} essential={essential} onClose={() => setEditing(null)} />
       <ContributionSheet goal={contrib} onClose={() => setContrib(null)} />
+      <UseSheet goal={using} onClose={() => setUsing(null)} />
     </div>
   );
 }
@@ -211,7 +231,7 @@ function GoalSheet({
           )}
           <Button
             block
-            disabled={!d.name || !d.targetCents}
+            disabled={!d.name}
             onClick={() => {
               void saveDoc('goals', d, 'Meta guardada');
               onClose();
@@ -262,6 +282,7 @@ function GoalSheet({
           label="¿Cuánto necesitas?"
           value={d.targetCents}
           onChange={(v) => setD({ ...d, targetCents: v })}
+          hint="Déjalo en 0 si solo quieres ir juntando (el servicio del carro, imprevistos)."
         />
         <MoneyInput
           label="¿Cuánto llevas ahorrado?"
@@ -358,6 +379,100 @@ function ContributionSheet({ goal, onClose }: { goal: Goal | null; onClose: () =
             { value: '', label: 'Sin cuenta' },
             ...accounts.filter((a) => !a.archived).map((a) => ({ value: a.id, label: a.name })),
           ]}
+        />
+      </div>
+    </Sheet>
+  );
+}
+
+/**
+ * Usar lo que juntaste (el servicio del carro, el viaje): se anota el gasto y
+ * baja lo que llevas en la meta. No toca tu cuenta de gastos: ese dinero ya estaba apartado.
+ */
+function UseSheet({ goal, onClose }: { goal: Goal | null; onClose: () => void }) {
+  const categories = useData((s) => s.data.categories);
+  const [amount, setAmount] = useState(0);
+  const [what, setWhat] = useState('');
+  const [categoryId, setCategoryId] = useState('other');
+  useEffect(() => {
+    setAmount(0);
+    setWhat(goal ? goal.name : '');
+    const n = (goal?.name ?? '').toLowerCase();
+    setCategoryId(/carro|auto|coche|onix|moto|servicio/.test(n) ? 'car' : /viaje/.test(n) ? 'travel' : 'other');
+  }, [goal]);
+  if (!goal) return null;
+  const tooMuch = amount > goal.savedCents;
+  return (
+    <Sheet
+      open
+      onClose={onClose}
+      title={`Usar de ${goal.name}`}
+      footer={
+        <Button
+          block
+          disabled={!amount || tooMuch}
+          onClick={async () => {
+            const stamp = new Date().toISOString();
+            const tx: Transaction = {
+              id: newId(),
+              kind: 'expense',
+              amountCents: amount,
+              currency: 'MXN',
+              amountMxnCents: amount,
+              accountId: goal.accountId ?? null,
+              toAccountId: null,
+              categoryId,
+              tags: [],
+              description: what.trim() || goal.name,
+              date: todayISO(),
+              createdAt: stamp,
+              updatedAt: stamp,
+              source: 'app',
+              status: 'cleared',
+              reconciled: false,
+              goalId: goal.id,
+              attachments: [],
+            };
+            const { space, ...g } = goal as Goal & { space?: 'personal' | 'household' };
+            await commitWithUndo(
+              [
+                { space: space ?? 'personal', col: 'transactions', before: null, after: tx },
+                {
+                  space: space ?? 'personal',
+                  col: 'goals',
+                  before: g,
+                  after: { ...g, savedCents: g.savedCents - amount },
+                },
+              ],
+              `Usaste ${(amount / 100).toLocaleString('es-MX')} de ${goal.name}`,
+            );
+            onClose();
+          }}
+        >
+          Usar
+        </Button>
+      }
+    >
+      <div className="space-y-3">
+        <p className="text-sm text-muted">
+          Llevas <Money cents={goal.savedCents} className="font-semibold text-ink" /> juntado. Se
+          anota como gasto y baja lo que tienes en esta meta.
+        </p>
+        <MoneyInput
+          label="¿Cuánto usaste?"
+          value={amount}
+          onChange={setAmount}
+          autoFocus
+          hint={tooMuch ? 'Es más de lo que llevas juntado.' : undefined}
+        />
+        <Input label="¿En qué?" value={what} maxLength={120} onChange={(e) => setWhat(e.target.value)} />
+        <Select
+          label="Categoría"
+          value={categoryId}
+          onChange={(e) => setCategoryId(e.target.value)}
+          options={categories
+            .filter((c) => c.type === 'expense' && !c.archived && c.id !== 'review' && c.id !== 'adjustment')
+            .map((c) => ({ value: c.id, label: c.name }))}
         />
       </div>
     </Sheet>

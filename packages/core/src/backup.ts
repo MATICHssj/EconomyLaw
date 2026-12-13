@@ -25,6 +25,7 @@ import {
   type Settings,
   WishSchema,
   PayslipSchema,
+  PaySplitSchema,
 } from './schemas';
 
 /**
@@ -51,6 +52,7 @@ export const COLLECTION_SCHEMAS: { [K in CollectionName]: z.ZodType<CollectionMa
   trips: TripSchema,
   wishes: WishSchema,
   payslips: PayslipSchema,
+  paySplits: PaySplitSchema,
 } as { [K in CollectionName]: z.ZodType<CollectionMap[K]> };
 
 export const COLLECTION_LABELS: Record<CollectionName, string> = {
@@ -72,6 +74,7 @@ export const COLLECTION_LABELS: Record<CollectionName, string> = {
   trips: 'viajes',
   wishes: 'lista de deseos',
   payslips: 'recibos de nómina',
+  paySplits: 'repartos de quincena',
 };
 
 export interface ParsedBackup {

@@ -39,7 +39,8 @@ import { CoupleCard } from '@/features/household/CoupleCard';
 import { BackupReminder } from '@/components/BackupReminder';
 import { DuplicatesCard } from '@/components/DuplicatesCard';
 import { KeyNumbers } from './KeyNumbers';
-import { IncomeSplitCard, MonthCloseCard } from './HomeExtras';
+import { MonthCloseCard } from './HomeExtras';
+import { PaySplitHomeCard } from '@/features/paysplit/PaySplitHomeCard';
 import { RoundUpCard, WishReadyCard } from '@/features/saving/SavingCards';
 import { useInsights, type Insight } from './insights';
 import { ALERTS_SHOWN, HIDE_DAYS, useHiddenInsights, visibleInsights } from './hiddenInsights';
@@ -119,7 +120,7 @@ export function HomePage() {
     ),
     savings: (
       <>
-          <IncomeSplitCard />
+          <PaySplitHomeCard />
           <MonthCloseCard />
           {on('wishlist') && <WishReadyCard />}
           <RoundUpCard />

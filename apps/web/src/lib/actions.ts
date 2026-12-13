@@ -18,6 +18,8 @@ import {
   advanceRecurring,
   convertToMxn,
   findOpenLoan,
+  DEMO_PAY_SPLIT_PLAN,
+  DEMO_PREFIX,
   generateDemoData,
   isDemoDoc,
   newId,
@@ -1099,9 +1101,15 @@ export async function loadDemoData(): Promise<void> {
       });
     }
   }
+  // El reparto de ejemplo usa "Apoyo a mi familia" (lo de mamá).
+  const have = useData.getState().data.categories.map((c) => c.id);
+  for (const c of missingExtraCategories(['family_support'], have))
+    changes.unshift({ space: 'personal', col: 'categories', before: null, after: c });
   await applyChanges(changes);
   const s = useData.getState();
   if (!s.profile?.monthlyIncomeCents) await s.updateProfile({ monthlyIncomeCents: 2900000 });
+  if (!s.settings.paySplit?.items.length)
+    await s.updateSettings({ paySplit: { items: DEMO_PAY_SPLIT_PLAN, demo: true } });
   toast('Datos de ejemplo cargados: 3 meses ficticios. Puedes borrarlos en Ajustes.', 'success');
 }
 
@@ -1115,6 +1123,19 @@ export async function clearDemoData(): Promise<void> {
     }
   }
   await s.write(ops);
+  // Tu reparto: el de ejemplo se quita; en el tuyo se sueltan las cuentas y metas de ejemplo.
+  const plan = s.settings.paySplit;
+  if (plan?.demo) await s.updateSettings({ paySplit: { items: [] } });
+  else if (plan?.items.some((i) => i.accountId?.startsWith(DEMO_PREFIX) || i.goalId?.startsWith(DEMO_PREFIX)))
+    await s.updateSettings({
+      paySplit: {
+        items: plan.items.map((i) => ({
+          ...i,
+          accountId: i.accountId?.startsWith(DEMO_PREFIX) ? null : i.accountId,
+          goalId: i.goalId?.startsWith(DEMO_PREFIX) ? null : i.goalId,
+        })),
+      },
+    });
   toast('Datos de ejemplo borrados.', 'success');
 }
 

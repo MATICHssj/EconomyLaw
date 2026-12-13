@@ -190,6 +190,45 @@ export const SavingSettingsSchema = z.object({
 });
 export type SavingSettings = z.infer<typeof SavingSettingsSchema>;
 
+// ——————————————————— Reparto de la quincena ———————————————————
+
+/**
+ * Qué haces con cada parte de tu pago:
+ * - spend: se queda para gastar (si eliges categoría, te digo cuánto te queda),
+ * - save: lo apartas o inviertes (cuenta de ahorro/inversión o una meta),
+ * - card: abono a tu tarjeta,
+ * - give: se lo das a alguien o lo pagas (lo de tu mamá, la renta…).
+ */
+export const PAY_SPLIT_KINDS = ['spend', 'save', 'card', 'give'] as const;
+export type PaySplitKind = (typeof PAY_SPLIT_KINDS)[number];
+
+const paySplitTarget = {
+  categoryId: z.string().max(60).nullable().default(null),
+  accountId: z.string().max(60).nullable().default(null),
+  goalId: z.string().max(60).nullable().default(null),
+};
+
+/** Un concepto de tu reparto: "Ahorro 10 %", "Mi mamá $1,500", "Gastos: lo que sobre". */
+export const PaySplitItemSchema = z.object({
+  id: z.string().max(40),
+  name: z.string().min(1).max(40),
+  kind: z.enum(PAY_SPLIT_KINDS),
+  /** Monto fijo, porcentaje del pago o "lo que sobre" (solo uno). */
+  mode: z.enum(['fixed', 'pct', 'rest']),
+  amountCents: positiveCents.default(0),
+  pct: z.number().min(0).max(100).default(0),
+  ...paySplitTarget,
+});
+export type PaySplitItem = z.infer<typeof PaySplitItemSchema>;
+
+/** Tu forma de repartir cada pago, en conceptos. */
+export const PaySplitPlanSchema = z.object({
+  items: z.array(PaySplitItemSchema).max(20).default([]),
+  /** Lo puso el ejemplo (se quita al borrar los datos de ejemplo). */
+  demo: z.boolean().optional(),
+});
+export type PaySplitPlan = z.infer<typeof PaySplitPlanSchema>;
+
 export const SettingsSchema = z.object({
   theme: z.enum(['system', 'light', 'dark']).default('system'),
   accent: z.enum(['indigo', 'violet', 'blue', 'emerald']).default('indigo'),
@@ -245,6 +284,8 @@ export const SettingsSchema = z.object({
   simpleMode: z.boolean().default(false),
   /** Ahorro automático: págate primero, alcancía de redondeo y lista de deseos. */
   saving: SavingSettingsSchema.default(SavingSettingsSchema.parse({})),
+  /** Reparte tu quincena: tus conceptos (ahorro, lo de mamá, gastos, inversión…). */
+  paySplit: PaySplitPlanSchema.optional(),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 
@@ -329,7 +370,9 @@ export const TransactionSchema = z.object({
   /** Viaje al que pertenece el gasto. */
   tripId: z.string().optional(),
   /** Apartado automático: págate primero, redondeo, lo que sobró o lo que no gastaste. */
-  autoSave: z.enum(['payfirst', 'roundup', 'leftover', 'notspent']).optional(),
+  autoSave: z.enum(['payfirst', 'roundup', 'leftover', 'notspent', 'paysplit']).optional(),
+  /** Salió de un reparto de quincena (ahorro, abono a tarjeta, lo de mamá…). */
+  paySplitId: z.string().optional(),
   /** Ingreso del que ya se apartó (págate primero). No se vuelve a apartar aunque deshagas. */
   paidFirst: z.boolean().optional(),
   /** Garantía: hasta qué día dura. */
@@ -649,6 +692,33 @@ export const PayslipSchema = z.object({
 });
 export type Payslip = z.infer<typeof PayslipSchema>;
 
+/** Un renglón de un reparto ya hecho (con el movimiento que se creó, si hubo). */
+export const PaySplitLineSchema = z.object({
+  /** Concepto de tu reparto; sin esto fue un "otro" solo de esa vez. */
+  itemId: z.string().max(40).optional(),
+  name: z.string().min(1).max(40),
+  kind: z.enum(PAY_SPLIT_KINDS),
+  amountCents: positiveCents,
+  ...paySplitTarget,
+  txId: z.string().optional(),
+  /** Fue "lo que sobra". */
+  rest: z.boolean().optional(),
+});
+export type PaySplitLine = z.infer<typeof PaySplitLineSchema>;
+
+/** Lo que hiciste con un pago: cuánto fue a cada concepto. */
+export const PaySplitSchema = z.object({
+  id: z.string(),
+  date: isoDate,
+  incomeCents: positiveCents,
+  /** El ingreso que repartiste (para no volver a preguntar). */
+  incomeTxId: z.string().optional(),
+  accountId: z.string().nullable().default(null),
+  lines: z.array(PaySplitLineSchema).max(30),
+  createdAt: z.string(),
+});
+export type PaySplit = z.infer<typeof PaySplitSchema>;
+
 // ——————————————————— Viajes ———————————————————
 
 export const TRIP_BUCKETS = [
@@ -801,6 +871,7 @@ export interface CollectionMap {
   trips: Trip;
   wishes: Wish;
   payslips: Payslip;
+  paySplits: PaySplit;
 }
 export type CollectionName = keyof CollectionMap;
 
@@ -823,6 +894,7 @@ export const COLLECTIONS: CollectionName[] = [
   'trips',
   'wishes',
   'payslips',
+  'paySplits',
 ];
 
 /** Colecciones que se pueden compartir en el espacio del hogar (modo pareja). */

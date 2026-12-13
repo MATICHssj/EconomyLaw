@@ -46,6 +46,7 @@ function day(iso: string) {
 export default function PayrollPage() {
   const payslips = useDocs('payslips');
   const txs = useDocs('transactions');
+  const splits = useDocs('paySplits');
   const sorted = useMemo(() => sortPayslips(payslips), [payslips]);
   const latest = sorted[0];
   const prev = latest ? previousPayslip(payslips, latest) : null;
@@ -198,6 +199,16 @@ export default function PayrollPage() {
               </p>
             </div>
             <PayslipDetail p={latest} />
+            {/* Del recibo a repartir: ahorro, lo de mamá, gastos, inversión… */}
+            {!splits.some((x) => latest.txId && x.incomeTxId === latest.txId) && (
+              <LinkButton
+                to={`/reparto?monto=${latest.netCents}${latest.txId ? `&tx=${latest.txId}` : ''}`}
+                variant="secondary"
+                className="w-full"
+              >
+                Repartir este pago
+              </LinkButton>
+            )}
           </Card>
 
           {prev && <ChangesCard prev={prev} cur={latest} changes={changes} />}
