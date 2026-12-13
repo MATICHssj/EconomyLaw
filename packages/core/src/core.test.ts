@@ -10,6 +10,7 @@ import {
   compareStrategies,
   computeBalances,
   coupleBalance,
+  myShareOf,
   householdMonth,
   detectSubscriptions,
   dueDateForCutoff,
@@ -237,6 +238,18 @@ describe('personas y pareja', () => {
     ]);
     expect(r.members.find((m) => m.uid === 'b')!.fairShareCents).toBe(80000);
     expect(r.settlement).toEqual({ fromUid: 'b', toUid: 'a', amountCents: 80000 });
+  });
+
+  it('tu parte de un gasto del hogar según cómo se organizan', () => {
+    const hh = { id: 'h', name: 'Casa', members: ['a', 'b'], memberNames: {}, splitMode: 'income' as const, weights: { a: 60, b: 40 }, fundTargets: {}, createdBy: 'a', createdAt: now };
+    const super_ = tx({ kind: 'expense', amountCents: 100000, date: '2025-11-01', createdBy: 'b' });
+    expect(myShareOf(super_, hh, 'a')).toBe(60000);
+    expect(myShareOf(super_, { ...hh, splitMode: 'equal' }, 'a')).toBe(50000);
+    expect(myShareOf(super_, { ...hh, splitMode: 'one_provider', providerUid: 'a' }, 'b')).toBe(0);
+    expect(myShareOf(super_, { ...hh, splitMode: 'fund' }, 'a')).toBe(0);
+    expect(myShareOf({ ...super_, sharedFor: 'b' }, hh, 'a')).toBe(0);
+    expect(myShareOf({ ...super_, sharedFor: 'a' }, hh, 'a')).toBe(100000);
+    expect(myShareOf({ ...super_, kind: 'income' }, hh, 'a')).toBe(0);
   });
 
   describe('todas las formas de organizarse en pareja', () => {

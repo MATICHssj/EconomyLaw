@@ -6,7 +6,8 @@ import {
   latestPaySplit,
   previewSplit,
 } from './paysplit';
-import type { PaySplit, PaySplitItem, Transaction } from './schemas';
+import { myShareOf, whoseForDate } from './people';
+import type { Household, PaySplit, PaySplitItem, Transaction } from './schemas';
 
 const item = (
   p: Partial<PaySplitItem> & Pick<PaySplitItem, 'id' | 'name' | 'kind' | 'mode'>,
@@ -169,6 +170,7 @@ describe('reparte tu quincena', () => {
         budgetCents: 800000,
         spentCents: 50000,
         leftCents: 750000,
+        sharedCents: 0,
       },
       {
         name: 'Gasolina',
@@ -176,8 +178,74 @@ describe('reparte tu quincena', () => {
         budgetCents: 120000,
         spentCents: 50000,
         leftCents: 70000,
+        sharedCents: 0,
       },
     ]);
+  });
+
+  it('en pareja: ayer compartieron todo (cuenta tu mitad) y hoy cada quien lo suyo', () => {
+    const hh: Household = {
+      id: 'h',
+      name: 'Casa',
+      members: ['yo', 'sam'],
+      memberNames: { yo: 'Ale', sam: 'Sam' },
+      splitMode: 'equal',
+      weights: {},
+      fundTargets: {},
+      createdBy: 'yo',
+      createdAt: '2026-12-01T00:00:00Z',
+    };
+    const split: PaySplit = {
+      id: 's1',
+      date: '2026-12-15',
+      createdAt: '2026-12-15T10:00:00Z',
+      incomeCents: 1450000,
+      accountId: 'bbva',
+      lines: [
+        {
+          name: 'Gastos de la quincena',
+          kind: 'spend',
+          amountCents: 600000,
+          categoryId: null,
+          accountId: null,
+          goalId: null,
+          rest: true,
+        },
+      ],
+    };
+    type T = Transaction & { space: 'personal' | 'household' };
+    const txs: T[] = [
+      // Ayer: compartieron todo. El súper lo pagó Sam y la cena tú: a ti te toca la mitad.
+      { ...tx({ amountCents: 120000, date: '2026-12-16', paidBy: 'sam' }), space: 'household' },
+      { ...tx({ amountCents: 80000, date: '2026-12-16', createdBy: 'yo' }), space: 'household' },
+      // Hoy: cada quien lo suyo. Lo tuyo cuenta completo; lo de Sam, nada.
+      { ...tx({ amountCents: 30000, date: '2026-12-17' }), space: 'personal' },
+      {
+        ...tx({ amountCents: 45000, date: '2026-12-17', paidBy: 'sam', sharedFor: 'sam' }),
+        space: 'household',
+      },
+    ];
+    const [env] = envelopeStatus({
+      split,
+      transactions: txs,
+      today: '2026-12-17',
+      shareOf: (t) => (t.space === 'household' ? myShareOf(t, hh, 'yo') : null),
+    });
+    expect(env).toMatchObject({ spentCents: 130000, sharedCents: 100000, leftCents: 470000 });
+    // Solo, sin pareja: todo cuenta completo (como siempre).
+    const [solo] = envelopeStatus({ split, transactions: txs.slice(2, 3), today: '2026-12-17' });
+    expect(solo).toMatchObject({ spentCents: 30000, sharedCents: 0 });
+  });
+
+  it('qué viene marcado al anotar: lo normal o lo que eligieron para hoy', () => {
+    expect(whoseForDate(null, '2026-12-17')).toBe('mine');
+    expect(whoseForDate({ usualWhose: 'both' }, '2026-12-17')).toBe('both');
+    const today = {
+      usualWhose: 'both' as const,
+      dayWhose: { date: '2026-12-17', whose: 'mine' as const },
+    };
+    expect(whoseForDate(today, '2026-12-17')).toBe('mine');
+    expect(whoseForDate(today, '2026-12-18')).toBe('both');
   });
 
   it('los "otros" de antes aparecen para agregarlos rápido, con el último monto', () => {

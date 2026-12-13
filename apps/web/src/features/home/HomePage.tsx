@@ -36,6 +36,7 @@ import { TransactionRow } from '@/features/transactions/TransactionRow';
 import { SpaceSwitcher } from '@/features/household/SpaceSwitcher';
 import { useMissions } from '@/features/academy/missions';
 import { CoupleCard } from '@/features/household/CoupleCard';
+import { TodayShareCard } from '@/features/household/TodayShare';
 import { BackupReminder } from '@/components/BackupReminder';
 import { DuplicatesCard } from '@/components/DuplicatesCard';
 import { KeyNumbers } from './KeyNumbers';
@@ -239,6 +240,7 @@ export function HomePage() {
     ),
     couple: (
       <>
+          <TodayShareCard />
           <CoupleCard />
       </>
     ),

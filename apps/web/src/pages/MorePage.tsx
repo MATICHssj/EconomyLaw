@@ -196,7 +196,13 @@ const SECTIONS: Array<{ title: string; tiles: Tile[] }> = [
     title: 'Conecta',
     tiles: [
       { to: '/whatsapp', emoji: '💬', label: 'WhatsApp', feature: 'whatsapp' },
-      { to: '/hogar', emoji: '💑', label: 'Pareja / familia', feature: 'household' },
+      {
+        to: '/hogar',
+        emoji: '💑',
+        label: 'Pareja / familia',
+        feature: 'household',
+        keywords: 'pareja familia hogar casa compartir compartimos cada quien lo suyo esposa esposo novia novio',
+      },
       { to: '/importar', emoji: '📥', label: 'Importar estado de cuenta', feature: 'import' },
       { to: '/asistente', emoji: '✨', label: 'Pregúntale a Fina', feature: 'assistant' },
     ],

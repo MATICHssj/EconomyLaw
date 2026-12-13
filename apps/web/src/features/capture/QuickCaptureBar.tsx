@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { ClipboardList, CornerDownLeft, Mic, PenLine } from 'lucide-react';
+import { todayISO } from '@fina/core';
 import { useSpeech } from '@/lib/speech';
 import { useData } from '@/stores/data';
 import { useUI } from '@/stores/ui';
 import { cx } from '@/components/ui';
+import { defaultWhose } from '@/features/household/usePartner';
 import { EntryPreview } from './EntryPreview';
 import { useCapture, useExamples } from './useCapture';
 
@@ -28,7 +30,10 @@ export function QuickCaptureBar({ autoFocus }: { autoFocus?: boolean }) {
         onSubmit={(e) => {
           e.preventDefault();
           void submit({
-            space: household && spaceFilter === 'household' ? 'household' : 'personal',
+            space:
+              defaultWhose({ household, spaceFilter, date: todayISO() }) === 'both'
+                ? 'household'
+                : 'personal',
           });
         }}
         className={cx(

@@ -2,14 +2,14 @@ import { Link } from 'react-router';
 import { useMemo } from 'react';
 import { householdMonth, monthKey, monthStart, todayISO } from '@fina/core';
 import { useData } from '@/stores/data';
-import { useSession } from '@/stores/session';
+import { usePartner } from './usePartner';
 import { Card, CardTitle, Money } from '@/components/ui';
 
 /** "Cuentas claras": quién ha pagado más de los gastos comunes este mes. */
 export function CoupleCard() {
   const household = useData((s) => s.household);
   const txs = useData((s) => s.data.transactions);
-  const uid = useSession((s) => s.user?.uid);
+  const { uid } = usePartner();
   const balance = useMemo(() => {
     if (!household) return null;
     const from = monthStart(monthKey(todayISO()));

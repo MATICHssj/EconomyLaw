@@ -279,7 +279,9 @@ export function DangerSheet({
                 {pinNeeded ? 'tu PIN y ' : ''}cómo se ve la app.
               </p>
             )}
-            {household && <p className="mt-1">Lo que compartes con tu pareja no se borra.</p>}
+            {household && !household.local && (
+              <p className="mt-1">Lo que compartes con tu pareja no se borra.</p>
+            )}
           </div>
         </div>
 

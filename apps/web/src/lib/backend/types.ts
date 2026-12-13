@@ -1,4 +1,4 @@
-import type { CollectionMap, CollectionName, Profile, Settings } from '@fina/core';
+import type { CollectionMap, CollectionName, Household, Profile, Settings } from '@fina/core';
 
 /** Dónde vive un documento: tu espacio personal o el del hogar (modo pareja). */
 export type Space = 'personal' | 'household';
@@ -12,6 +12,8 @@ export type WriteOp =
 export interface MetaDoc {
   profile?: Profile;
   settings?: Partial<Settings>;
+  /** Solo modo local: el hogar de "pareja en este teléfono" (null = sin hogar). */
+  household?: Household | null;
 }
 
 /**

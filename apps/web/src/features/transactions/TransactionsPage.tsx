@@ -34,6 +34,7 @@ import { useUI } from '@/stores/ui';
 import { TransactionRow } from './TransactionRow';
 import { exportTransactionsCsv } from '@/lib/exporter';
 import { SpaceSwitcher } from '@/features/household/SpaceSwitcher';
+import { DayShareButton } from '@/features/household/TodayShare';
 
 type KindFilter = 'all' | 'expense' | 'income' | 'other' | 'review';
 
@@ -317,13 +318,16 @@ export function TransactionsPage() {
             const daySpent = items.filter(isSpending).reduce((s, t) => s + spendingAmount(t), 0);
             return (
               <section key={date}>
-                <div className="mb-1 flex items-center justify-between px-2">
+                <div className="mb-1 flex items-center justify-between gap-2 px-2">
                   <h2 className="text-sm font-semibold text-muted">
                     {formatRelativeDay(date, today)}
                   </h2>
-                  {daySpent > 0 && (
-                    <Money cents={daySpent} kind="expense" className="text-sm text-muted" />
-                  )}
+                  <div className="flex items-center gap-2">
+                    <DayShareButton date={date} items={items} />
+                    {daySpent > 0 && (
+                      <Money cents={daySpent} kind="expense" className="text-sm text-muted" />
+                    )}
+                  </div>
                 </div>
                 <Card className="p-1">
                   {items.map((t) => (

@@ -11,7 +11,7 @@ import { EntryPreview } from './EntryPreview';
 import { useCapture, useExamples } from './useCapture';
 import { CaptureForm } from './CaptureForm';
 import { WhoFields } from '@/features/household/WhoFields';
-import { usePartner, type Whose } from '@/features/household/usePartner';
+import { defaultWhose, usePartner, type Whose } from '@/features/household/usePartner';
 
 type Mode = 'text' | 'form';
 const MODE_KEY = 'fina:capture-mode';
@@ -69,7 +69,9 @@ export function CaptureSheet() {
             (t.id === tripId ||
               (t.autoAssign && t.startDate <= todayISO() && t.endDate >= todayISO())),
         );
-      setWhose(household && (spaceFilter === 'household' || sharedTrip) ? 'both' : 'mine');
+      setWhose(
+        defaultWhose({ household, spaceFilter, sharedTrip: !!sharedTrip, date: todayISO() }),
+      );
       setPaidByPartner(false);
       setDateOverride(null);
       setTimeout(() => inputRef.current?.focus(), 60);

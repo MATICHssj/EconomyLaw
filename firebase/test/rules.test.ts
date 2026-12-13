@@ -124,6 +124,11 @@ describe('hogar / pareja', () => {
     await assertSucceeds(updateDoc(doc(ana, 'households/h9'), { splitMode: 'one_provider', providerUid: 'ana', allowanceCents: 200000 }));
     await assertSucceeds(updateDoc(doc(ana, 'households/h9'), { splitMode: 'fund', fundTargets: { ana: 300000 } }));
     await assertFails(updateDoc(doc(ana, 'households/h9'), { splitMode: 'cualquiera' }));
+    // El día a día: lo normal y "hoy compartimos todo / hoy cada quien".
+    await assertSucceeds(updateDoc(doc(ana, 'households/h9'), { usualWhose: 'both' }));
+    await assertSucceeds(updateDoc(doc(ana, 'households/h9'), { dayWhose: { date: '2026-12-13', whose: 'mine' } }));
+    await assertFails(updateDoc(doc(ana, 'households/h9'), { usualWhose: 'todo' }));
+    await assertFails(updateDoc(doc(ana, 'households/h9'), { dayWhose: { date: '2026-12-13', whose: 'mine', extra: 1 } }));
     await assertFails(updateDoc(doc(ana, 'households/h9'), { createdBy: 'eve' }));
   });
   it('crear, invitar y unirse con código; extraños fuera', async () => {

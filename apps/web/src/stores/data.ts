@@ -93,6 +93,10 @@ export const useData = create<DataState>((set, get) => ({
         } catch {
           /* sin almacenamiento */
         }
+        if (backend.kind === 'local') {
+          attachLocalHousehold(backend, meta.household ?? null);
+          return;
+        }
         const hid = meta.profile?.householdId ?? null;
         if (hid !== (get().household?.id ?? null) && backend.kind === 'firebase')
           void attachHousehold(backend, hid);
@@ -192,6 +196,36 @@ function seedCategories(backend: DataBackend) {
     .finally(() => {
       seeding.delete(backend);
     });
+}
+
+/**
+ * Pareja en un solo teléfono (sin cuenta): el hogar vive en este dispositivo y sus
+ * gastos "de los dos" se guardan aparte, igual que con cuenta.
+ */
+function attachLocalHousehold(backend: DataBackend, h: Household | null) {
+  const current = useData.getState().household;
+  if (h && current?.id === h.id) {
+    if (current !== h) useData.getState().setHousehold(h);
+    return;
+  }
+  if (!h && !current) return;
+  householdUnsubs.forEach((u) => u());
+  householdUnsubs = [];
+  for (const col of HOUSEHOLD_COLLECTIONS) shared[col] = [];
+  useData.setState((s) => ({
+    household: h,
+    spaceFilter: h ? s.spaceFilter : 'all',
+    data: { ...s.data, ...Object.fromEntries(HOUSEHOLD_COLLECTIONS.map((c) => [c, merged(c)])) },
+  }));
+  if (!h) return;
+  for (const col of HOUSEHOLD_COLLECTIONS) {
+    householdUnsubs.push(
+      backend.subscribe('household', col, (docs) => {
+        shared[col] = docs;
+        useData.setState((s) => ({ data: { ...s.data, [col]: merged(col) } }));
+      }),
+    );
+  }
 }
 
 async function attachHousehold(backend: DataBackend, hid: string | null) {

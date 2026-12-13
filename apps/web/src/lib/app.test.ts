@@ -7,12 +7,14 @@ import {
   FinancingPlanSchema,
   RecurringSchema,
   financingStatus,
+  householdMonth,
   newIncomeSource,
   newId,
   parseBackup,
   summarizePeriod,
   todayISO,
   TripSchema,
+  whoseForDate,
   type Transaction,
 } from '@fina/core';
 import { LocalBackend } from '@/lib/backend/local';
@@ -37,6 +39,13 @@ import {
   processDueFinancing,
 } from '@/lib/financing';
 import { getRescue, resetEverything } from '@/lib/reset';
+import {
+  createLocalHousehold,
+  leaveHousehold,
+  LOCAL_PARTNER,
+  setDayWhose,
+  shareDay,
+} from '@/lib/household';
 import type { DraftLine } from '@/lib/paysplit';
 import { backupDue, markBackupDone, snoozeBackup } from '@/lib/exporter';
 import { getErrors, recordError, sanitize, clearErrors } from '@/lib/errorLog';
@@ -215,6 +224,73 @@ describe('mover dinero entre tus cuentas', () => {
     await moveMoney({ fromAccountId: bbva.id, toAccountId: 'nope', amountCents: 500 });
     await new Promise((r) => setTimeout(r, 50));
     expect(txs()).toHaveLength(0);
+  });
+});
+
+describe('pareja en este teléfono: un día compartido, otro cada quien', () => {
+  beforeEach(async () => {
+    await freshApp();
+  });
+
+  it('ayer compartieron todo, hoy cada quien lo suyo; se puede deshacer y dejar', async () => {
+    const cash = newAccount({ name: 'Efectivo', type: 'cash', openingBalanceCents: 500000 });
+    await saveDoc('accounts', cash);
+    await createLocalHousehold({
+      myName: 'Ale',
+      partnerName: 'Sam',
+      splitMode: 'equal',
+      usualWhose: 'mine',
+    });
+    await waitFor(() => !!useData.getState().household);
+    const h = () => useData.getState().household!;
+    expect(h()).toMatchObject({ members: ['local', LOCAL_PARTNER], local: true });
+    expect(whoseForDate(h(), todayISO())).toBe('mine');
+
+    // Ayer: el súper lo pagué yo (anotado como mío) y la cena la pagó Sam (de los dos).
+    const ayer = addDays(todayISO(), -1);
+    await commitEntries(entries('super 1200'), { date: ayer, fallbackAccountId: cash.id });
+    await commitEntries(entries('cena 800'), {
+      date: ayer,
+      space: 'household',
+      paidBy: LOCAL_PARTNER,
+      fallbackAccountId: cash.id,
+    });
+    await waitFor(() => txs().length === 2);
+    const shared = () => txs().filter((t) => t.space === 'household');
+    expect(shared()).toHaveLength(1);
+
+    // "Ese día compartimos todo": el súper pasa a ser de los dos y Sam me debe $200.
+    await shareDay(ayer, 'both');
+    await waitFor(() => shared().length === 2);
+    expect(householdMonth(h(), shared()).settlement).toEqual({
+      fromUid: LOCAL_PARTNER,
+      toUid: 'local',
+      amountCents: 20000,
+    });
+
+    // "Cada quien pagó lo suyo": el súper vuelve a ser mío y la cena es de Sam. Nadie debe.
+    await shareDay(ayer, 'mine');
+    await waitFor(() => shared().length === 1);
+    expect(shared()[0]).toMatchObject({
+      description: expect.stringMatching(/cena/i),
+      sharedFor: LOCAL_PARTNER,
+    });
+    expect(householdMonth(h(), shared()).settlement).toBeNull();
+    await undoLast();
+    await waitFor(() => shared().length === 2 && shared().every((t) => !t.sharedFor));
+
+    // Hoy compartimos todo: lo que anoten hoy viene marcado como de los dos.
+    await setDayWhose(h(), 'both');
+    await waitFor(() => whoseForDate(h(), todayISO()) === 'both');
+
+    // Se guarda en el teléfono: al volver a abrir la app siguen el hogar y sus gastos.
+    useData.getState().attach(new LocalBackend());
+    await waitFor(() => !!useData.getState().household && shared().length === 2);
+
+    // Dejar el modo pareja: lo de los dos pasa a ser tuyo, sin borrar nada.
+    await leaveHousehold(h().id);
+    await waitFor(() => !useData.getState().household && txs().length === 2);
+    expect(txs().every((t) => t.space === 'personal')).toBe(true);
   });
 });
 

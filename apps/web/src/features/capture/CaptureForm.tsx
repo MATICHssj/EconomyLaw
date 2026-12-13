@@ -7,7 +7,7 @@ import { useData } from '@/stores/data';
 import { Button, Chip, Input, MoneyInput, Segmented, Select } from '@/components/ui';
 import { CategoryPicker } from '@/features/transactions/CategoryPicker';
 import { WhoFields } from '@/features/household/WhoFields';
-import { usePartner, type Whose } from '@/features/household/usePartner';
+import { defaultWhose, usePartner, type Whose } from '@/features/household/usePartner';
 
 /**
  * Anotar con formulario (como "Editar"): monto, de qué fue, categoría, fecha,
@@ -35,7 +35,15 @@ export function CaptureForm({
   const activeTrip = visibleTrips.find((t) => tripStatus(t, today) === 'active');
   const [tripId, setTripId] = useState(initialTrip ?? activeTrip?.id ?? '');
   const trip = trips.find((t) => t.id === tripId);
-  const [whose, setWhose] = useState<Whose>(trip?.space === 'household' ? 'both' : 'mine');
+  const spaceFilter = useData((s) => s.spaceFilter);
+  const [whose, setWhose] = useState<Whose>(() =>
+    defaultWhose({
+      household,
+      spaceFilter,
+      sharedTrip: trip?.space === 'household',
+      date: today,
+    }),
+  );
   const [paidByPartner, setPaidByPartner] = useState(false);
   const [saving, setSaving] = useState(false);
 

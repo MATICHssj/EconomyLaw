@@ -99,6 +99,8 @@ export interface Envelope {
   budgetCents: number;
   spentCents: number;
   leftCents: number;
+  /** De lo gastado, cuánto fue tu parte de gastos de los dos (modo pareja). */
+  sharedCents: number;
 }
 
 /**
@@ -107,14 +109,19 @@ export interface Envelope {
  * Los que tienen categoría cuentan solo esa (y sus subcategorías); el primero sin
  * categoría ("Gastos de la quincena") se lleva todo lo demás.
  */
-export function envelopeStatus(p: {
+export function envelopeStatus<T extends Transaction>(p: {
   split: PaySplit;
-  transactions: Transaction[];
+  transactions: T[];
   today: ISODate;
   /** Siguiente reparto (si ya hubo): el periodo termina el día anterior. */
   nextSplitDate?: ISODate;
   /** Categoría padre de cada categoría (para contar subcategorías). */
   parentOf?: Record<string, string | null | undefined>;
+  /**
+   * Modo pareja: lo que te toca de un gasto de los dos (null = es solo tuyo y cuenta
+   * completo). Así "ayer compartimos todo" cuenta tu mitad y "hoy cada quien" lo tuyo.
+   */
+  shareOf?: (t: T) => number | null;
 }): Envelope[] {
   const spend = p.split.lines.filter((l) => l.kind === 'spend' && l.amountCents > 0);
   if (!spend.length) return [];
@@ -130,16 +137,21 @@ export function envelopeStatus(p: {
   };
   const general = spend.find((l) => l.rest && !l.categoryId) ?? spend.find((l) => !l.categoryId);
   const spent = new Map<PaySplitLine, number>(spend.map((l) => [l, 0]));
+  const shared = new Map<PaySplitLine, number>(spend.map((l) => [l, 0]));
   for (const t of p.transactions) {
     // Lo que salió del reparto mismo o de un apartado (meta) no cuenta como gasto de la quincena.
     if (t.date < p.split.date || t.date > end || !isSpending(t) || t.paySplitId || t.goalId)
       continue;
-    const amount = spendingAmount(t);
-    const line = spend.find((l) => l.categoryId && matches(t.categoryId, l.categoryId));
-    if (line) spent.set(line, spent.get(line)! + amount);
+    const share = p.shareOf?.(t) ?? null;
+    const amount = share ?? spendingAmount(t);
+    if (amount <= 0) continue;
+    let line = spend.find((l) => l.categoryId && matches(t.categoryId, l.categoryId));
     // Lo de un viaje se lleva en el presupuesto de ese viaje (sale de "lo de los viajes").
-    else if (general && !t.tripId && ![...watched].some((w) => matches(t.categoryId, w)))
-      spent.set(general, spent.get(general)! + amount);
+    if (!line && general && !t.tripId && ![...watched].some((w) => matches(t.categoryId, w)))
+      line = general;
+    if (!line) continue;
+    spent.set(line, spent.get(line)! + amount);
+    if (share !== null) shared.set(line, shared.get(line)! + amount);
   }
   return spend.map((l) => {
     const s = spent.get(l) ?? 0;
@@ -149,6 +161,7 @@ export function envelopeStatus(p: {
       budgetCents: l.amountCents,
       spentCents: s,
       leftCents: l.amountCents - s,
+      sharedCents: shared.get(l) ?? 0,
     };
   });
 }

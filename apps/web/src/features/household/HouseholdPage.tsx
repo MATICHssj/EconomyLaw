@@ -7,6 +7,8 @@ import {
   monthKey,
   monthStart,
   todayISO,
+  whoseForDate,
+  type DayWhose,
   type Household,
 } from '@fina/core';
 import { hasCloud } from '@/config';
@@ -14,11 +16,16 @@ import { HouseholdSummary, MoneyArrangement } from './MoneyArrangement';
 import {
   createHousehold,
   createInvite,
+  createLocalHousehold,
   joinHousehold,
   leaveHousehold,
+  setDayWhose,
+  updateHousehold,
 } from '@/lib/household';
+import { useToday } from '@/lib/finance';
 import { useData } from '@/stores/data';
 import { useSession } from '@/stores/session';
+import { usePartner } from './usePartner';
 import { toast } from '@/stores/ui';
 import {
   Button,
@@ -35,8 +42,118 @@ import {
 export default function HouseholdPage() {
   const household = useData((s) => s.household);
   const mode = useSession((s) => s.mode);
-  if (!hasCloud() || mode !== 'firebase') return <NeedsAccount />;
-  return household ? <HouseholdView household={household} /> : <Setup />;
+  const backendKind = useData((s) => s.backend?.kind);
+  if (household) return <HouseholdView household={household} />;
+  if (hasCloud() && mode === 'firebase') return <Setup />;
+  if (backendKind === 'local') return <LocalSetup />;
+  return <NeedsAccount />;
+}
+
+/** Sin cuenta: la pareja usa este mismo teléfono (los dos anotan aquí). */
+function LocalSetup() {
+  const profileName = useData((s) => s.profile?.name ?? '');
+  const [myName, setMyName] = useState(profileName);
+  const [partnerName, setPartnerName] = useState('');
+  const [usual, setUsual] = useState<DayWhose>('mine');
+  const [busy, setBusy] = useState(false);
+  async function start() {
+    setBusy(true);
+    try {
+      await createLocalHousehold({ myName, partnerName, splitMode: 'equal', usualWhose: usual });
+      toast('Listo: ya pueden llevar su dinero en pareja.', 'success');
+    } catch (e) {
+      toast((e as Error).message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Pareja / familia" back />
+      <Card className="bg-gradient-to-br from-rose-50 to-accent-50 dark:from-rose-950/40 dark:to-accent-950/40">
+        <span className="grid size-11 place-items-center rounded-xl bg-white/70 text-accent-600 dark:bg-white/10">
+          <Users className="size-5" />
+        </span>
+        <h2 className="mt-2 text-xl font-bold text-ink">En pareja, a su manera</h2>
+        <ul className="mt-2 space-y-1 text-sm text-ink">
+          <li>Un día comparten todo y otro cada quien paga lo suyo: tú decides cada día.</li>
+          <li>Cada gasto puede ser tuyo, de los dos o de tu pareja.</li>
+          <li>“Cuentas claras”: quién ha pagado más y cuánto pasar para quedar a mano.</li>
+          <li>Tu reparto de la quincena cuenta solo tu parte de lo de los dos.</li>
+        </ul>
+      </Card>
+      <Card className="space-y-4">
+        <Input label="Tu nombre" value={myName} onChange={(e) => setMyName(e.target.value)} />
+        <Input
+          label="Nombre de tu pareja"
+          value={partnerName}
+          onChange={(e) => setPartnerName(e.target.value)}
+          placeholder="Sam"
+        />
+        <div>
+          <p className="mb-1.5 text-sm font-medium text-ink">En el día a día, normalmente…</p>
+          <Segmented<DayWhose>
+            label="En el día a día, normalmente"
+            value={usual}
+            onChange={setUsual}
+            options={[
+              { value: 'mine', label: 'Cada quien lo suyo' },
+              { value: 'both', label: 'Compartimos todo' },
+            ]}
+          />
+          <p className="mt-1.5 text-xs text-muted">
+            Es solo lo que viene marcado. Cualquier día lo cambian con un toque en Inicio.
+          </p>
+        </div>
+        <Button block disabled={busy || !partnerName.trim()} onClick={() => void start()}>
+          Empezar en pareja
+        </Button>
+        <p className="text-xs text-muted">
+          Se guarda solo en este teléfono y lo usan los dos aquí. Se reparte 50 / 50; luego lo
+          pueden cambiar (según ingreso, una persona pone el dinero, fondo común…).
+          {hasCloud() && ' ¿Cada quien con su teléfono? Entra con tu cuenta e invita a tu pareja.'}
+        </p>
+      </Card>
+    </div>
+  );
+}
+
+/** Lo normal en el día a día y lo de hoy. */
+function DayToDay({ household }: { household: Household }) {
+  const today = useToday();
+  return (
+    <Card className="space-y-3">
+      <CardTitle>El día a día</CardTitle>
+      <div>
+        <p className="mb-1.5 text-sm font-medium text-ink">Hoy</p>
+        <Segmented<DayWhose>
+          label="Hoy"
+          value={whoseForDate(household, today)}
+          onChange={(w) => void setDayWhose(household, w)}
+          options={[
+            { value: 'mine', label: 'Cada quien lo suyo' },
+            { value: 'both', label: 'Compartimos todo' },
+          ]}
+        />
+      </div>
+      <div>
+        <p className="mb-1.5 text-sm font-medium text-ink">Lo normal (los demás días)</p>
+        <Segmented<DayWhose>
+          label="Lo normal"
+          value={household.usualWhose ?? 'mine'}
+          onChange={(w) => void updateHousehold(household.id, { usualWhose: w })}
+          options={[
+            { value: 'mine', label: 'Cada quien lo suyo' },
+            { value: 'both', label: 'Compartimos todo' },
+          ]}
+        />
+      </div>
+      <p className="text-xs text-muted">
+        Es lo que viene marcado al anotar. ¿Un día fue distinto? En Movimientos toca el botón de ese
+        día y elige “Compartimos todo” o “Cada quien lo suyo”.
+      </p>
+    </Card>
+  );
 }
 
 function NeedsAccount() {
@@ -169,7 +286,7 @@ function Setup() {
 
 function HouseholdView({ household }: { household: Household }) {
   const txs = useData((s) => s.data.transactions);
-  const uid = useSession((s) => s.user?.uid);
+  const uid = usePartner().uid ?? undefined;
   const [code, setCode] = useState<string | null>(null);
   const [month] = useState(monthKey(todayISO()));
   const balance = useMemo(
@@ -201,49 +318,57 @@ function HouseholdView({ household }: { household: Household }) {
     <div className="space-y-4">
       <PageHeader
         title={`${household.name}`}
-        subtitle={`${household.members.length} integrantes`}
+        subtitle={
+          household.local ? 'Los dos en este teléfono' : `${household.members.length} integrantes`
+        }
         back
       />
+      <DayToDay household={household} />
       <Card>
         <CardTitle>Cuentas claras · {formatMonthKey(month)}</CardTitle>
         <HouseholdSummary household={household} month={balance} names={names} uid={uid} />
       </Card>
-      <Card className="space-y-3">
-        <CardTitle>Invitar</CardTitle>
-        {code ? (
-          <>
-            <p className="text-center text-4xl font-extrabold tracking-[0.3em] text-accent-600">
-              {code}
-            </p>
-            <p className="text-center text-sm text-muted">Válido por 7 días.</p>
-            <div className="flex gap-2">
-              <Button
-                variant="secondary"
-                block
-                onClick={() =>
-                  void navigator.clipboard.writeText(code).then(() => toast('Código copiado'))
-                }
-              >
-                <Copy className="h-4 w-4" /> Copiar
-              </Button>
-              <Button
-                block
-                onClick={() =>
-                  navigator.share
-                    ? void navigator.share({ text: shareText }).catch(() => {})
-                    : window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, '_blank')
-                }
-              >
-                <Share2 className="h-4 w-4" /> Compartir
-              </Button>
-            </div>
-          </>
-        ) : (
-          <Button block variant="soft" onClick={() => void invite()}>
-            Generar código de invitación
-          </Button>
-        )}
-      </Card>
+      {!household.local && (
+        <Card className="space-y-3">
+          <CardTitle>Invitar</CardTitle>
+          {code ? (
+            <>
+              <p className="text-center text-4xl font-extrabold tracking-[0.3em] text-accent-600">
+                {code}
+              </p>
+              <p className="text-center text-sm text-muted">Válido por 7 días.</p>
+              <div className="flex gap-2">
+                <Button
+                  variant="secondary"
+                  block
+                  onClick={() =>
+                    void navigator.clipboard.writeText(code).then(() => toast('Código copiado'))
+                  }
+                >
+                  <Copy className="h-4 w-4" /> Copiar
+                </Button>
+                <Button
+                  block
+                  onClick={() =>
+                    navigator.share
+                      ? void navigator.share({ text: shareText }).catch(() => {})
+                      : window.open(
+                          `https://wa.me/?text=${encodeURIComponent(shareText)}`,
+                          '_blank',
+                        )
+                  }
+                >
+                  <Share2 className="h-4 w-4" /> Compartir
+                </Button>
+              </div>
+            </>
+          ) : (
+            <Button block variant="soft" onClick={() => void invite()}>
+              Generar código de invitación
+            </Button>
+          )}
+        </Card>
+      )}
       <MoneyArrangement household={household} names={names} />
       <Tip>
         Al anotar, elige <b>“De los dos”</b> para un gasto compartido, <b>“Solo mío”</b> para algo
@@ -255,16 +380,18 @@ function HouseholdView({ household }: { household: Household }) {
         className="w-full text-rose-600"
         onClick={async () => {
           if (
-            await confirmDialog('¿Salir del hogar?', {
-              text: 'Dejarás de ver los gastos compartidos. Tus datos personales no se tocan.',
+            await confirmDialog(household.local ? '¿Dejar el modo pareja?' : '¿Salir del hogar?', {
+              text: household.local
+                ? 'Lo de los dos pasa a ser tuyo en este teléfono. No se borra nada.'
+                : 'Dejarás de ver los gastos compartidos. Tus datos personales no se tocan.',
               danger: true,
-              ok: 'Salir',
+              ok: household.local ? 'Dejar' : 'Salir',
             })
           )
             await leaveHousehold(household.id);
         }}
       >
-        Salir del hogar
+        {household.local ? 'Dejar el modo pareja' : 'Salir del hogar'}
       </Button>
     </div>
   );

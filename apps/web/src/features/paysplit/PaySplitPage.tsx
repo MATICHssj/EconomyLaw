@@ -206,6 +206,11 @@ export default function PaySplitPage() {
                         e.leftCents > 0 &&
                         ` · ≈ ${formatMoney(Math.floor(e.leftCents / daysLeft / 100) * 100)} al día hasta tu pago`}
                     </p>
+                    {e.sharedCents > 0 && (
+                      <p className="text-xs text-muted">
+                        Incluye {formatMoney(e.sharedCents)} de tu parte en gastos de los dos.
+                      </p>
+                    )}
                   </li>
                 );
               })}

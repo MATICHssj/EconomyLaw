@@ -1,5 +1,5 @@
 import { openDB, type IDBPDatabase } from 'idb';
-import { COLLECTIONS, type CollectionName } from '@fina/core';
+import { COLLECTIONS, HOUSEHOLD_COLLECTIONS, type CollectionName } from '@fina/core';
 import {
   stripUndefined,
   type AnyDoc,
@@ -10,39 +10,47 @@ import {
 } from './types';
 
 const DB_NAME = 'fina-local';
-const DB_VERSION = 5;
+const DB_VERSION = 6;
 
 type Listener = (docs: AnyDoc[]) => void;
+/** Almacén de IndexedDB: tus colecciones o las del hogar ("h_transactions"…). */
+type Store = string;
+
+const storeOf = (space: Space, col: CollectionName): Store =>
+  space === 'household' ? `h_${col}` : col;
+const HOUSEHOLD_STORES = HOUSEHOLD_COLLECTIONS.map((c) => storeOf('household', c));
+const ALL_STORES = [...COLLECTIONS, ...HOUSEHOLD_STORES];
 
 /**
  * Modo local: todo se guarda en este dispositivo (IndexedDB). Funciona sin
  * internet y sin cuenta. Se sincroniza entre pestañas con BroadcastChannel.
+ * También guarda el hogar de "pareja en este teléfono" (almacenes h_*).
  */
 export class LocalBackend implements DataBackend {
   readonly kind = 'local' as const;
   readonly uid = 'local';
   /** null = IndexedDB no disponible (navegación privada, vista previa): se usa solo memoria. */
   private db: Promise<IDBPDatabase | null>;
-  private cache = new Map<CollectionName, Map<string, AnyDoc>>();
-  private listeners = new Map<CollectionName, Set<Listener>>();
+  private cache = new Map<Store, Map<string, AnyDoc>>();
+  private listeners = new Map<Store, Set<Listener>>();
   private metaListeners = new Set<(m: MetaDoc) => void>();
   private meta: MetaDoc = {};
   private channel: BroadcastChannel | null = null;
-  private loaded = new Map<CollectionName, Promise<void>>();
+  private loaded = new Map<Store, Promise<void>>();
   /** Cuenta escrituras por colección: si alguien escribe mientras leemos, se vuelve a leer. */
-  private versions = new Map<CollectionName, number>();
+  private versions = new Map<Store, number>();
 
   constructor() {
     this.db = openDB(DB_NAME, DB_VERSION, {
       upgrade(db) {
-        for (const col of COLLECTIONS)
-          if (!db.objectStoreNames.contains(col)) db.createObjectStore(col, { keyPath: 'id' });
+        for (const store of ALL_STORES)
+          if (!db.objectStoreNames.contains(store)) db.createObjectStore(store, { keyPath: 'id' });
         if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
       },
     }).catch(() => null);
     try {
       this.channel = new BroadcastChannel('fina-local');
-      this.channel.onmessage = (e: MessageEvent<{ col?: CollectionName; meta?: boolean }>) => {
+      this.channel.onmessage = (e: MessageEvent<{ col?: Store; meta?: boolean }>) => {
         if (e.data.meta) void this.reloadMeta();
         if (e.data.col) void this.reload(e.data.col);
       };
@@ -51,7 +59,7 @@ export class LocalBackend implements DataBackend {
     }
   }
 
-  private async reload(col: CollectionName) {
+  private async reload(col: Store) {
     for (let attempt = 0; attempt < 3; attempt++) {
       const version = this.versions.get(col) ?? 0;
       const db = await this.db;
@@ -74,16 +82,17 @@ export class LocalBackend implements DataBackend {
     for (const l of this.metaListeners) l(this.meta);
   }
 
-  private emit(col: CollectionName) {
+  private emit(col: Store) {
     const docs = [...(this.cache.get(col)?.values() ?? [])];
     for (const l of this.listeners.get(col) ?? []) l(docs);
   }
 
-  subscribe(space: Space, col: CollectionName, cb: Listener): () => void {
-    if (space !== 'personal') {
+  subscribe(space: Space, collection: CollectionName, cb: Listener): () => void {
+    if (space === 'household' && !HOUSEHOLD_COLLECTIONS.includes(collection)) {
       cb([]);
       return () => {};
     }
+    const col = storeOf(space, collection);
     let set = this.listeners.get(col);
     if (!set) this.listeners.set(col, (set = new Set()));
     set.add(cb);
@@ -99,24 +108,27 @@ export class LocalBackend implements DataBackend {
   }
 
   async write(ops: WriteOp[]): Promise<void> {
-    const personal = ops.filter((o) => o.space === 'personal');
-    if (!personal.length) return;
-    const touched = new Set<CollectionName>();
+    const valid = ops.filter(
+      (o) => o.space === 'personal' || HOUSEHOLD_COLLECTIONS.includes(o.col),
+    );
+    if (!valid.length) return;
+    const touched = new Set<Store>();
     // Actualiza la memoria primero para que la interfaz responda al instante.
-    for (const op of personal) {
-      let map = this.cache.get(op.col);
-      if (!map) this.cache.set(op.col, (map = new Map()));
+    for (const op of valid) {
+      const col = storeOf(op.space, op.col);
+      let map = this.cache.get(col);
+      if (!map) this.cache.set(col, (map = new Map()));
       if (op.type === 'put') map.set(op.doc.id, stripUndefined(op.doc));
       else map.delete(op.id);
-      touched.add(op.col);
-      this.versions.set(op.col, (this.versions.get(op.col) ?? 0) + 1);
+      touched.add(col);
+      this.versions.set(col, (this.versions.get(col) ?? 0) + 1);
     }
     for (const col of touched) this.emit(col);
     const db = await this.db;
     if (!db) return;
     const tx = db.transaction([...touched], 'readwrite');
-    for (const op of personal) {
-      const store = tx.objectStore(op.col);
+    for (const op of valid) {
+      const store = tx.objectStore(storeOf(op.space, op.col));
       if (op.type === 'put') void store.put(stripUndefined(op.doc));
       else void store.delete(op.id);
     }
@@ -132,6 +144,7 @@ export class LocalBackend implements DataBackend {
       settings: patch.settings
         ? { ...(this.meta.settings ?? {}), ...patch.settings }
         : this.meta.settings,
+      household: 'household' in patch ? patch.household : this.meta.household,
     } as MetaDoc;
     for (const l of this.metaListeners) l(this.meta);
     const db = await this.db;
@@ -142,14 +155,14 @@ export class LocalBackend implements DataBackend {
   async wipe(): Promise<void> {
     const db = await this.db;
     if (db) {
-      const tx = db.transaction([...COLLECTIONS, 'meta'], 'readwrite');
-      for (const col of COLLECTIONS) void tx.objectStore(col).clear();
+      const tx = db.transaction([...ALL_STORES, 'meta'], 'readwrite');
+      for (const col of ALL_STORES) void tx.objectStore(col).clear();
       void tx.objectStore('meta').clear();
       await tx.done;
     }
     this.cache.clear();
     this.meta = {};
-    for (const col of COLLECTIONS) this.emit(col);
+    for (const col of ALL_STORES) this.emit(col);
     for (const l of this.metaListeners) l(this.meta);
     this.broadcast({ meta: true });
   }
@@ -157,7 +170,7 @@ export class LocalBackend implements DataBackend {
   setHousehold(): void {}
 
   /** Avisa a otras pestañas (si el canal ya se cerró, no pasa nada). */
-  private broadcast(msg: { col?: CollectionName; meta?: boolean }) {
+  private broadcast(msg: { col?: Store; meta?: boolean }) {
     try {
       this.channel?.postMessage(msg);
     } catch {
@@ -174,11 +187,20 @@ export class LocalBackend implements DataBackend {
     void this.db.then((db) => db?.close()).catch(() => {});
   }
 
-  /** Todos los documentos locales (para subirlos a la nube al crear cuenta). */
+  /**
+   * Todos los documentos locales (para subirlos a la nube al crear cuenta). Lo del hogar
+   * de este teléfono se suma a lo tuyo: en la nube tu pareja se une con su propia cuenta.
+   */
   async exportAll(): Promise<{ meta: MetaDoc; data: Partial<Record<CollectionName, AnyDoc[]>> }> {
     const db = await this.db;
     const data: Partial<Record<CollectionName, AnyDoc[]>> = {};
     for (const col of COLLECTIONS) data[col] = db ? ((await db.getAll(col)) as AnyDoc[]) : [];
+    for (const col of HOUSEHOLD_COLLECTIONS)
+      if (db)
+        data[col] = [
+          ...(data[col] ?? []),
+          ...((await db.getAll(storeOf('household', col))) as AnyDoc[]),
+        ];
     return { meta: db ? (((await db.get('meta', 'me')) as MetaDoc | undefined) ?? {}) : {}, data };
   }
 }

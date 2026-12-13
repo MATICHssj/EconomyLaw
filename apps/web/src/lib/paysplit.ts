@@ -5,6 +5,7 @@ import {
   daysBetween,
   isIncome,
   missingExtraCategories,
+  myShareOf,
   newId,
   todayISO,
   type Goal,
@@ -366,7 +367,10 @@ export function newPlanItem(
 
 /** Sobres de un reparto: cuánto llevas de cada "para gastar". */
 export function useEnvelopes(split: PaySplit | undefined) {
-  const txs = useDocs('transactions');
+  // En pareja cuenta "tu parte" de lo de los dos, aunque estés viendo solo lo tuyo.
+  const txs = useData((s) => s.data.transactions);
+  const household = useData((s) => s.household);
+  const uid = useData((s) => s.backend?.uid ?? null);
   const splits = useDocs('paySplits');
   const categories = useData((s) => s.data.categories);
   const today = useToday();
@@ -381,6 +385,9 @@ export function useEnvelopes(split: PaySplit | undefined) {
       today,
       nextSplitDate: next?.date,
       parentOf: Object.fromEntries(categories.map((c) => [c.id, c.parentId])),
+      shareOf: household
+        ? (t) => (t.space === 'household' ? myShareOf(t, household, uid) : null)
+        : undefined,
     });
-  }, [split, splits, txs, categories, today]);
+  }, [split, splits, txs, categories, today, household, uid]);
 }

@@ -376,7 +376,7 @@ export function entryToChanges(
 ): { tx: Transaction; changes: Change[] } {
   const s = useData.getState();
   const space = opts.space ?? currentSpace();
-  const uid = useSession.getState().user?.uid;
+  const uid = useSession.getState().user?.uid ?? s.backend?.uid;
   const changes: Change[] = [];
   const stamp = now();
 
@@ -720,7 +720,7 @@ export async function saveTransaction(
   const space = tx.space ?? prev?.space ?? currentSpace();
   const updated: Transaction = { ...clean(tx as Transaction & { space: Space }), updatedAt: now() };
   if (space === 'household' && !updated.createdBy)
-    updated.createdBy = useSession.getState().user?.uid;
+    updated.createdBy = useSession.getState().user?.uid ?? useData.getState().backend?.uid;
   if (updated.currency === 'MXN') updated.amountMxnCents = updated.amountCents;
   else if (
     !prev ||

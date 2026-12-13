@@ -845,11 +845,21 @@ export const HouseholdSchema = z.object({
   allowanceCents: positiveCents.optional(),
   /** 'fund': cuánto acordó aportar cada quien al mes. */
   fundTargets: z.record(z.string(), positiveCents).default({}),
+  /**
+   * El día a día: lo normal es que cada quien pague lo suyo ('mine') o que compartan todo
+   * ('both'). Solo es lo que viene marcado al anotar; cada gasto se puede cambiar.
+   */
+  usualWhose: z.enum(['mine', 'both']).optional(),
+  /** Si un día cambia: "hoy compartimos todo" o "hoy cada quien lo suyo". */
+  dayWhose: z.object({ date: isoDate, whose: z.enum(['mine', 'both']) }).optional(),
+  /** Pareja en un solo teléfono (sin cuenta): el hogar vive solo en este dispositivo. */
+  local: z.boolean().optional(),
   createdBy: z.string(),
   createdAt: z.string(),
   joinCode: z.string().optional(),
 });
 export type Household = z.infer<typeof HouseholdSchema>;
+export type DayWhose = 'mine' | 'both';
 
 /** Mapa nombre de colección → tipo de documento. */
 export interface CollectionMap {
