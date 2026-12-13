@@ -204,7 +204,7 @@ export default function PaySplitPage() {
                       Llevas {formatMoney(e.spentCents)} de {formatMoney(e.budgetCents)}
                       {daysLeft &&
                         e.leftCents > 0 &&
-                        ` · ≈ ${formatMoney(Math.floor(e.leftCents / daysLeft))} al día hasta tu pago`}
+                        ` · ≈ ${formatMoney(Math.floor(e.leftCents / daysLeft / 100) * 100)} al día hasta tu pago`}
                     </p>
                   </li>
                 );

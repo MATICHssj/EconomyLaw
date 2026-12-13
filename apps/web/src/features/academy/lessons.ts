@@ -775,7 +775,7 @@ const SAVING_LESSONS: Lesson[] = [
       'Mucha gente, al recibir su pago, lo divide en **conceptos**: lo que ahorra, lo de su mamá, los gastos de la quincena, la inversión, los viajes y **otros** que cambian cada vez (un abono a la tarjeta, la gasolina, el servicio del carro).',
       'Arma tu reparto una vez: cada concepto puede ser un **monto fijo**, un **porcentaje** o **lo que sobre**. Pon "lo que sobre" en tus gastos de la quincena: así nunca se te va lo del ahorro.',
       'Cuando te caiga el pago, tócale **Repartir**: Fina aparta en tu ahorro o metas, abona a tu tarjeta y anota lo que das. Si esta vez cambia algo, ajusta el monto o agrega un "otro".',
-      'Lo que es **para gastar** se vuelve un sobre: te digo cuánto te queda de tus gastos y de la gasolina hasta el siguiente pago.',
+      'Lo que es **para gastar** se vuelve un sobre: te digo cuánto te queda de tus gastos y de la gasolina hasta el siguiente pago. Lo que pagas con lo apartado (el servicio del carro, un viaje) no se cuenta en tus gastos de la quincena.',
     ],
     tryIt: { label: 'Armar mi reparto', to: '/reparto' },
   },

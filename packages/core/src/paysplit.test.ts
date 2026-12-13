@@ -143,6 +143,14 @@ describe('reparte tu quincena', () => {
         goalId: 'g-onix',
         date: '2026-12-20',
       }),
+      // Los vuelos del viaje van en el presupuesto del viaje, no en los gastos de la quincena.
+      tx({
+        amountCents: 620000,
+        amountMxnCents: 620000,
+        categoryId: 'travel',
+        tripId: 't1',
+        date: '2026-12-19',
+      }),
       // Antes del pago y después del siguiente reparto: no cuentan.
       tx({ amountCents: 99900, amountMxnCents: 99900, categoryId: 'food', date: '2026-12-14' }),
       tx({ amountCents: 99900, amountMxnCents: 99900, categoryId: 'gas', date: '2026-12-31' }),

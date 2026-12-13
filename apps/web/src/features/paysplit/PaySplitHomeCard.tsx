@@ -107,7 +107,7 @@ export function PaySplitHomeCard() {
                   }
                 >
                   {e.leftCents < 0
-                    ? `-${formatMoney(-e.leftCents)}`
+                    ? `te pasaste ${formatMoney(-e.leftCents)}`
                     : `te quedan ${formatMoney(e.leftCents)}`}
                 </span>
               </div>

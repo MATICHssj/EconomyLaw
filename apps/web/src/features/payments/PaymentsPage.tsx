@@ -475,9 +475,13 @@ function PayCardSheet({
 /** Servicio que cambia de monto: ¿cuánto llegó esta vez? */
 function VariablePaySheet({ value, onClose }: { value: Recurring | null; onClose: () => void }) {
   const [amount, setAmount] = useState(0);
-  useEffect(() => {
-    if (value) setAmount(value.template.amountCents);
-  }, [value]);
+  // El monto estimado se pone antes de mostrar el campo: si llegara después, lo que
+  // escribes rápido se pegaría al estimado ($460 + 615 = $460,615).
+  const [shownFor, setShownFor] = useState<string | null>(null);
+  if (value && value.id !== shownFor) {
+    setShownFor(value.id);
+    setAmount(value.template.amountCents);
+  } else if (!value && shownFor) setShownFor(null);
   const last = value?.history.at(-1);
   return (
     <Sheet

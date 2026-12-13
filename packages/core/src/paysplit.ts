@@ -137,7 +137,8 @@ export function envelopeStatus(p: {
     const amount = spendingAmount(t);
     const line = spend.find((l) => l.categoryId && matches(t.categoryId, l.categoryId));
     if (line) spent.set(line, spent.get(line)! + amount);
-    else if (general && ![...watched].some((w) => matches(t.categoryId, w)))
+    // Lo de un viaje se lleva en el presupuesto de ese viaje (sale de "lo de los viajes").
+    else if (general && !t.tripId && ![...watched].some((w) => matches(t.categoryId, w)))
       spent.set(general, spent.get(general)! + amount);
   }
   return spend.map((l) => {
