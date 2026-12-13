@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useParams } from 'react-router';
-import { CheckCheck, Pencil, Scale } from 'lucide-react';
+import { ArrowLeftRight, CheckCheck, Pencil, Scale } from 'lucide-react';
 import {
   ACCOUNT_TYPE_LABELS,
   LIABILITY_TYPES,
@@ -27,6 +27,7 @@ import {
 } from '@/components/ui';
 import { TransactionRow } from '@/features/transactions/TransactionRow';
 import { AccountForm } from './AccountForm';
+import { MoveMoneySheet } from './MoveMoneySheet';
 
 export default function AccountDetailPage() {
   const { id } = useParams();
@@ -36,6 +37,7 @@ export default function AccountDetailPage() {
   const f = useFinance();
   const [editOpen, setEditOpen] = useState(false);
   const [adjustOpen, setAdjustOpen] = useState(false);
+  const [moveOpen, setMoveOpen] = useState(false);
   const [target, setTarget] = useState(0);
   const txs = useMemo(
     () =>
@@ -134,7 +136,15 @@ export default function AccountDetailPage() {
         >
           <Scale className="h-4 w-4" /> Ajustar saldo
         </Button>
+        <Button size="sm" variant="ghost" className="mt-2" onClick={() => setMoveOpen(true)}>
+          <ArrowLeftRight className="h-4 w-4" aria-hidden /> Mover dinero
+        </Button>
       </Card>
+      <MoveMoneySheet
+        open={moveOpen}
+        onClose={() => setMoveOpen(false)}
+        fromAccountId={isCredit ? undefined : account.id}
+      />
 
       {isCredit && st && (
         <Card>

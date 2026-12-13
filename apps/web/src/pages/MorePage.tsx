@@ -111,6 +111,13 @@ const SECTIONS: Array<{ title: string; tiles: Tile[] }> = [
       },
       { to: '/viajes', emoji: 'i:luggage', label: 'Viajes', feature: 'trips' },
       { to: '/cuentas', emoji: '🏦', label: 'Cuentas', feature: 'accounts' },
+      {
+        to: '/bancos',
+        emoji: 'i:transfer',
+        label: 'Tus bancos y traspasos',
+        feature: 'accounts',
+        keywords: 'bancos apps panel dash traspasos mover dinero transferencias entre cuentas retiro cajero',
+      },
       { to: '/tarjetas', emoji: '💳', label: 'Tus tarjetas y MSI', feature: 'creditCards' },
       {
         to: '/plazos',

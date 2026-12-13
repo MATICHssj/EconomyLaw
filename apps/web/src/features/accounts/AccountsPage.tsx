@@ -1,10 +1,19 @@
 import { AccountIcon } from '@/components/icons';
 import { useState } from 'react';
-import { House, Plus } from 'lucide-react';
+import { ArrowLeftRight, House, Plus } from 'lucide-react';
 import { ACCOUNT_TYPE_LABELS, LIABILITY_TYPES, type Account } from '@fina/core';
 import { useFinance } from '@/lib/finance';
 import { useDocs } from '@/stores/data';
-import { Button, Card, EmptyState, ListItem, Money, PageHeader, Stat } from '@/components/ui';
+import {
+  Button,
+  Card,
+  EmptyState,
+  LinkButton,
+  ListItem,
+  Money,
+  PageHeader,
+  Stat,
+} from '@/components/ui';
 import { AccountForm } from './AccountForm';
 import { SpaceSwitcher } from '@/features/household/SpaceSwitcher';
 
@@ -30,9 +39,14 @@ export default function AccountsPage() {
         title="Cuentas"
         back
         actions={
-          <Button size="sm" onClick={() => setOpen(true)}>
-            <Plus className="h-4 w-4" /> Nueva
-          </Button>
+          <div className="flex gap-2">
+            <LinkButton size="sm" to="/bancos">
+              <ArrowLeftRight className="h-4 w-4" aria-hidden /> Por banco
+            </LinkButton>
+            <Button size="sm" onClick={() => setOpen(true)}>
+              <Plus className="h-4 w-4" /> Nueva
+            </Button>
+          </div>
         }
       />
       <SpaceSwitcher />

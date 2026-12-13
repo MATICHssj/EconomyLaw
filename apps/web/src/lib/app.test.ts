@@ -19,6 +19,7 @@ import { LocalBackend } from '@/lib/backend/local';
 import {
   applyChanges,
   commitEntries,
+  moveMoney,
   newAccount,
   payRecurring,
   resolveDuplicate,
@@ -40,6 +41,7 @@ import type { DraftLine } from '@/lib/paysplit';
 import { backupDue, markBackupDone, snoozeBackup } from '@/lib/exporter';
 import { getErrors, recordError, sanitize, clearErrors } from '@/lib/errorLog';
 import { useData } from '@/stores/data';
+import { useUI } from '@/stores/ui';
 import { entries, freshApp, undoLast, waitFor } from '@/test/helpers';
 
 const txs = () => useData.getState().data.transactions;
@@ -166,6 +168,53 @@ describe('¿es el mismo gasto?', () => {
     await resolveDuplicate(bank.id, false);
     await waitFor(() => !txs().find((t) => t.id === bank.id)?.duplicateOf);
     expect(txs()).toHaveLength(2);
+  });
+});
+
+describe('mover dinero entre tus cuentas', () => {
+  beforeEach(async () => {
+    await freshApp();
+  });
+
+  it('retiro, pago de tarjeta y apartado: no cuentan como gasto y se pueden deshacer', async () => {
+    const bbva = newAccount({ name: 'BBVA', type: 'debit', openingBalanceCents: 1000000 });
+    const cash = newAccount({ name: 'Efectivo', type: 'cash', openingBalanceCents: 0 });
+    const nu = newAccount({ name: 'Nu', type: 'credit', openingBalanceCents: -300000 });
+    const cetes = newAccount({ name: 'Cetes', type: 'investment', openingBalanceCents: 0 });
+    for (const a of [bbva, cash, nu, cetes]) await saveDoc('accounts', a);
+    await waitFor(() => useData.getState().data.accounts.length === 4);
+
+    await moveMoney({ fromAccountId: bbva.id, toAccountId: cash.id, amountCents: 50000 });
+    await moveMoney({ fromAccountId: bbva.id, toAccountId: nu.id, amountCents: 200000 });
+    await moveMoney({ fromAccountId: bbva.id, toAccountId: cetes.id, amountCents: 100000 });
+    await waitFor(() => txs().length === 3);
+    const byTo = (id: string) => txs().find((t) => t.toAccountId === id)!;
+    expect(byTo(cash.id)).toMatchObject({ kind: 'transfer', description: 'Retiro de BBVA' });
+    expect(byTo(nu.id)).toMatchObject({ kind: 'debt_payment', description: 'Pago Nu' });
+    expect(byTo(cetes.id)).toMatchObject({ kind: 'investment' });
+
+    const d = useData.getState().data;
+    const b = computeBalances(d.accounts, d.transactions);
+    expect(b[bbva.id]).toBe(650000);
+    expect(b[cash.id]).toBe(50000);
+    expect(b[nu.id]).toBe(-100000);
+    expect(b[cetes.id]).toBe(100000);
+    const today = todayISO();
+    expect(summarizePeriod(d.transactions, [], today, today).spentCents).toBe(0);
+    expect(useUI.getState().toasts.at(-1)?.text).toBe('Listo: $1,000 de BBVA a Cetes');
+
+    await undoLast();
+    await waitFor(() => txs().length === 2);
+  });
+
+  it('no deja mover a la misma cuenta ni montos en cero', async () => {
+    const bbva = newAccount({ name: 'BBVA', type: 'debit', openingBalanceCents: 1000 });
+    await saveDoc('accounts', bbva);
+    await waitFor(() => useData.getState().data.accounts.length === 1);
+    await moveMoney({ fromAccountId: bbva.id, toAccountId: bbva.id, amountCents: 500 });
+    await moveMoney({ fromAccountId: bbva.id, toAccountId: 'nope', amountCents: 500 });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(txs()).toHaveLength(0);
   });
 });
 
@@ -479,7 +528,14 @@ describe('ahorro automático', () => {
     await s.updateSettings({
       saving: {
         ...s.settings.saving,
-        payFirst: { ...s.settings.saving.payFirst, enabled: true, pct: 10, accountId: savings.id, goalId: null, since: addDays(todayISO(), -1) },
+        payFirst: {
+          ...s.settings.saving.payFirst,
+          enabled: true,
+          pct: 10,
+          accountId: savings.id,
+          goalId: null,
+          since: addDays(todayISO(), -1),
+        },
       },
     });
     await commitEntries(entries('sueldo 8000'));
@@ -501,7 +557,14 @@ describe('ahorro automático', () => {
     const { roundUpStatus } = await import('@fina/core');
     const savings = await setupSavings();
     const s = useData.getState();
-    const cfg = { ...s.settings.saving.roundUp, enabled: true, step: 10, accountId: savings.id, goalId: null, since: addDays(todayISO(), -1) };
+    const cfg = {
+      ...s.settings.saving.roundUp,
+      enabled: true,
+      step: 10,
+      accountId: savings.id,
+      goalId: null,
+      since: addDays(todayISO(), -1),
+    };
     await s.updateSettings({ saving: { ...s.settings.saving, roundUp: cfg } });
     await commitEntries(entries('café 43, taxi 85.50'));
     await waitFor(() => txs().length === 2);
@@ -515,7 +578,13 @@ describe('ahorro automático', () => {
     const { newWish, wishSummary } = await import('@fina/core');
     const { decideWish } = await import('@/features/saving/wishActions');
     const today = todayISO();
-    const w = newWish({ id: 'w1', name: 'Tenis', priceCents: 180000, today: addDays(today, -4), waitDays: 3 });
+    const w = newWish({
+      id: 'w1',
+      name: 'Tenis',
+      priceCents: 180000,
+      today: addDays(today, -4),
+      waitDays: 3,
+    });
     await saveDoc('wishes', w);
     await waitFor(() => useData.getState().data.wishes.length === 1);
     expect(wishSummary(useData.getState().data.wishes, today).ready).toHaveLength(1);
@@ -552,7 +621,9 @@ describe('control: garantías, etiquetas y cobros raros', () => {
 
   it('"gasolina 500 #coche" se suma en Por persona o cosa', async () => {
     const { tagSummaries } = await import('@fina/core');
-    await commitEntries(entries('gasolina 500 #coche\ncroquetas 300 #firulais\ngasolina 450 #coche'));
+    await commitEntries(
+      entries('gasolina 500 #coche\ncroquetas 300 #firulais\ngasolina 450 #coche'),
+    );
     await waitFor(() => txs().length === 3);
     const s = tagSummaries(txs(), todayISO());
     expect(s[0]).toMatchObject({ tag: 'coche', monthCents: 95000, count: 2 });
@@ -588,7 +659,9 @@ describe('Inicio a tu gusto, modo sencillo y widget', () => {
     const s = useData.getState().settings;
     expect(s.simpleMode).toBe(true);
     const list = homeSections(s.home);
-    expect(list.findIndex((x) => x.id === 'recent') + 1).toBe(list.findIndex((x) => x.id === 'ant'));
+    expect(list.findIndex((x) => x.id === 'recent') + 1).toBe(
+      list.findIndex((x) => x.id === 'ant'),
+    );
     expect(list.find((x) => x.id === 'ant')?.hidden).toBe(true);
     expect(list.find((x) => x.id === 'numbers')?.hidden).toBe(false);
   });
@@ -623,7 +696,8 @@ describe('recibo de nómina', () => {
   });
 
   const xmlFor = async (date: string, uuid = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d') => {
-    const { default: raw } = await import('../../../../packages/core/test-fixtures/nomina-cfdi40.xml?raw');
+    const { default: raw } =
+      await import('../../../../packages/core/test-fixtures/nomina-cfdi40.xml?raw');
     return raw.replaceAll('2026-11-30', date).replace(/UUID="[^"]+"/, `UUID="${uuid}"`);
   };
 
@@ -658,27 +732,42 @@ describe('recibo de nómina', () => {
     ]);
     expect(r).toMatchObject({ createdDeposits: 1, oldOnes: 1 });
     await waitFor(() => txs().length === 1);
-    expect(txs()[0]).toMatchObject({ kind: 'income', amountCents: 808755, categoryId: 'salary', description: 'Sueldo' });
+    expect(txs()[0]).toMatchObject({
+      kind: 'income',
+      amountCents: 808755,
+      categoryId: 'salary',
+      description: 'Sueldo',
+    });
     expect(useData.getState().data.payslips).toHaveLength(2);
   });
 });
 
 describe('avisos de Inicio', () => {
   it('ocultar un aviso 7 días, deshacer y que vuelva solo', async () => {
-    const { useHiddenInsights, visibleInsights, HIDE_DAYS } = await import('@/features/home/hiddenInsights');
+    const { useHiddenInsights, visibleInsights, HIDE_DAYS } =
+      await import('@/features/home/hiddenInsights');
     const today = '2026-12-10';
     const list = [
-      { id: 'over-income', tone: 'bad' as const, emoji: '🚨', title: 'Gastas más de lo que te entra' },
+      {
+        id: 'over-income',
+        tone: 'bad' as const,
+        emoji: '🚨',
+        title: 'Gastas más de lo que te entra',
+      },
       { id: 'subs', tone: 'info' as const, emoji: '🔁', title: 'Tus suscripciones' },
     ];
     const store = useHiddenInsights.getState();
     store.hide('subs', addDays(today, HIDE_DAYS), today);
     let hidden = useHiddenInsights.getState().hidden;
     expect(visibleInsights(list, hidden, today).map((i) => i.id)).toEqual(['over-income']);
-    expect(visibleInsights(list, hidden, addDays(today, 6)).map((i) => i.id)).toEqual(['over-income']);
+    expect(visibleInsights(list, hidden, addDays(today, 6)).map((i) => i.id)).toEqual([
+      'over-income',
+    ]);
     // Al séptimo día vuelve a aparecer.
     expect(visibleInsights(list, hidden, addDays(today, 7))).toHaveLength(2);
-    expect(JSON.parse(localStorage.getItem('fina:insights-hidden') ?? '{}')).toEqual({ subs: '2026-12-17' });
+    expect(JSON.parse(localStorage.getItem('fina:insights-hidden') ?? '{}')).toEqual({
+      subs: '2026-12-17',
+    });
     store.unhide('subs');
     hidden = useHiddenInsights.getState().hidden;
     expect(visibleInsights(list, hidden, today)).toHaveLength(2);
@@ -711,7 +800,10 @@ describe('reparte tu quincena', () => {
       archived: false,
     };
     await saveDoc('goals', onix);
-    await waitFor(() => useData.getState().data.accounts.length === 2 && useData.getState().data.goals.length === 1);
+    await waitFor(
+      () =>
+        useData.getState().data.accounts.length === 2 && useData.getState().data.goals.length === 1,
+    );
     return { payroll, card };
   }
 
@@ -732,15 +824,31 @@ describe('reparte tu quincena', () => {
     await waitFor(() => txs().length === 1);
     const income = txs()[0]!;
     const lines = [
-      line({ name: 'Ahorro', kind: 'save', amountCents: 145000, accountId: null, goalId: 'g-onix' }),
-      line({ name: 'Lo de mi mamá', kind: 'give', amountCents: 150000, categoryId: 'family_support' }),
+      line({
+        name: 'Ahorro',
+        kind: 'save',
+        amountCents: 145000,
+        accountId: null,
+        goalId: 'g-onix',
+      }),
+      line({
+        name: 'Lo de mi mamá',
+        kind: 'give',
+        amountCents: 150000,
+        categoryId: 'family_support',
+      }),
       line({ name: 'Gastos de la quincena', kind: 'spend', rest: true }),
       line({ name: 'Abono a la tarjeta', kind: 'card', amountCents: 200000, accountId: card.id }),
       // Un "otro" de esta vez para el mismo carro: se suma a la meta.
       line({ name: 'Servicio del carro', kind: 'save', amountCents: 50000, goalId: 'g-onix' }),
       line({ name: 'Viajes', kind: 'save', amountCents: 80000, off: true }),
     ];
-    const split = await commitPaySplit({ lines, incomeCents: 1450000, incomeTxId: income.id, fromAccountId: payroll.id });
+    const split = await commitPaySplit({
+      lines,
+      incomeCents: 1450000,
+      incomeTxId: income.id,
+      fromAccountId: payroll.id,
+    });
     await waitFor(() => txs().length === 5 && useData.getState().data.paySplits.length === 1);
     expect(goal().savedCents).toBe(195000);
     expect(split.lines.map((l) => [l.name, l.amountCents])).toEqual([
@@ -751,16 +859,30 @@ describe('reparte tu quincena', () => {
       ['Servicio del carro', 50000],
     ]);
     const mom = txs().find((t) => t.kind === 'expense')!;
-    expect(mom).toMatchObject({ amountCents: 150000, categoryId: 'family_support', tags: ['mamá'], paySplitId: split.id });
+    expect(mom).toMatchObject({
+      amountCents: 150000,
+      categoryId: 'family_support',
+      tags: ['mamá'],
+      paySplitId: split.id,
+    });
     expect(useData.getState().data.categories.some((c) => c.id === 'family_support')).toBe(true);
-    expect(txs().find((t) => t.kind === 'debt_payment')).toMatchObject({ accountId: payroll.id, toAccountId: card.id, amountCents: 200000 });
+    expect(txs().find((t) => t.kind === 'debt_payment')).toMatchObject({
+      accountId: payroll.id,
+      toAccountId: card.id,
+      amountCents: 200000,
+    });
     expect(txs().filter((t) => t.autoSave === 'paysplit')).toHaveLength(2);
     // Deshacer: todo regresa como estaba.
     await undoLast();
     await waitFor(() => txs().length === 1 && useData.getState().data.paySplits.length === 0);
     await waitFor(() => goal().savedCents === 0);
     // Repartir otra vez y luego borrar el reparto: solo queda el ingreso.
-    const again = await commitPaySplit({ lines, incomeCents: 1450000, incomeTxId: income.id, fromAccountId: payroll.id });
+    const again = await commitPaySplit({
+      lines,
+      incomeCents: 1450000,
+      incomeTxId: income.id,
+      fromAccountId: payroll.id,
+    });
     await waitFor(() => txs().length === 5 && goal().savedCents === 195000);
     await deletePaySplit(again.id);
     await waitFor(() => txs().length === 1 && useData.getState().data.paySplits.length === 0);
@@ -773,7 +895,9 @@ describe('reparte tu quincena', () => {
     await loadDemoData();
     await waitFor(() => (useData.getState().data.paySplits.length ?? 0) > 3);
     expect(useData.getState().settings.paySplit?.demo).toBe(true);
-    expect(useData.getState().settings.paySplit?.items.map((i) => i.name)).toContain('Para mi mamá');
+    expect(useData.getState().settings.paySplit?.items.map((i) => i.name)).toContain(
+      'Para mi mamá',
+    );
     await clearDemoData();
     await waitFor(() => useData.getState().data.paySplits.length === 0);
     expect(useData.getState().settings.paySplit?.items).toEqual([]);

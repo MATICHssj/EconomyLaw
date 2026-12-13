@@ -1,6 +1,7 @@
 import {
   ACCOUNT_TYPE_ICONS,
   INSTITUTION_MAP,
+  LIABILITY_TYPES,
   addMonths,
   formatMoney,
   INCOME_KIND_INFO,
@@ -1076,6 +1077,63 @@ export function installmentPlanFromForm(p: {
   };
   plan.transactionId = tx.id;
   return { plan, tx };
+}
+
+// ——————————————————— Mover dinero entre tus cuentas ———————————————————
+
+/**
+ * Pasar dinero de una cuenta tuya a otra: traspaso, retiro al efectivo, pago de
+ * tarjeta o a tu inversión. No es gasto ni ingreso: solo cambia dónde está.
+ */
+export async function moveMoney(p: {
+  fromAccountId: string;
+  toAccountId: string;
+  amountCents: number;
+  date?: string;
+  note?: string;
+}): Promise<Transaction | null> {
+  const from = find('accounts', p.fromAccountId);
+  const to = find('accounts', p.toAccountId);
+  if (!from || !to || from.id === to.id || p.amountCents <= 0) return null;
+  const kind: Transaction['kind'] = LIABILITY_TYPES.has(to.type)
+    ? 'debt_payment'
+    : to.type === 'investment'
+      ? 'investment'
+      : 'transfer';
+  const description =
+    kind === 'debt_payment'
+      ? `Pago ${to.name}`
+      : to.type === 'cash'
+        ? `Retiro de ${from.name}`
+        : `${from.name} → ${to.name}`;
+  const stamp = new Date().toISOString();
+  const space: Space =
+    from.space === 'household' && to.space === 'household' ? 'household' : 'personal';
+  const tx: Transaction = {
+    id: newId(),
+    kind,
+    amountCents: p.amountCents,
+    currency: 'MXN',
+    amountMxnCents: p.amountCents,
+    accountId: from.id,
+    toAccountId: to.id,
+    categoryId: null,
+    tags: [],
+    description: description.slice(0, 200),
+    date: p.date ?? todayISO(),
+    createdAt: stamp,
+    updatedAt: stamp,
+    source: 'app',
+    status: 'cleared',
+    reconciled: false,
+    attachments: [],
+    ...(p.note?.trim() ? { note: p.note.trim().slice(0, 500) } : {}),
+  };
+  await commitWithUndo(
+    [{ space, col: 'transactions', before: null, after: tx }],
+    `Listo: ${formatMoney(p.amountCents)} de ${from.name} a ${to.name}`,
+  );
+  return tx;
 }
 
 // ——————————————————— Datos de ejemplo ———————————————————
