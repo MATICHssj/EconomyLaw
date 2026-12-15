@@ -2,6 +2,7 @@ import { useMemo, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router';
 import {
   CalendarClock,
+  Download,
   Home,
   LayoutGrid,
   ListOrdered,
@@ -13,6 +14,7 @@ import { useFeatures } from '@/lib/features';
 import { useUI } from '@/stores/ui';
 import { cx } from './ui';
 import { Logo } from './Logo';
+import { InstallBanner, isInstalled } from './InstallBanner';
 import { QuickCaptureBar } from '@/features/capture/QuickCaptureBar';
 import { SwipeTabs } from './SwipeTabs';
 import { useScrollManagement } from '@/lib/navigation';
@@ -86,12 +88,21 @@ export function Layout({ children }: { children: ReactNode }) {
             </NavLink>
           ))}
         </nav>
-        <div className="mt-auto px-2 text-xs text-muted">
+        {!isInstalled() && (
+          <NavLink
+            to="/instalar"
+            className="mt-auto mb-3 flex items-center gap-3 rounded-xl px-3 py-2.5 font-medium text-muted transition hover:bg-surface-2 hover:text-ink"
+          >
+            <Download className="h-5 w-5" /> Instalar la app
+          </NavLink>
+        )}
+        <div className={cx('px-2 text-xs text-muted', isInstalled() && 'mt-auto')}>
           Hecho en México 🇲🇽 · Tus datos son tuyos
         </div>
       </aside>
 
       <div className="min-w-0 flex-1">
+        <InstallBanner />
         {swUpdate && (
           <div className="flex items-center justify-center gap-3 bg-accent-600 px-4 py-2 text-sm text-white">
             Hay una versión nueva de la app.

@@ -22,6 +22,11 @@ allprojects {
         google()
         mavenCentral()
     }
+    // El plugin de "Entrar con Google" pide androidx.browser 1.9 (requiere SDK 36) y a la vez
+    // 1.4; fijamos 1.8, que funciona con el SDK 35 de esta app.
+    configurations.configureEach {
+        resolutionStrategy.force 'androidx.browser:browser:1.8.0'
+    }
 }
 
 task clean(type: Delete) {

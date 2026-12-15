@@ -27,6 +27,11 @@ export const config = {
   /** null = la app funciona en modo local (sin cuenta, solo este dispositivo). */
   firebase: env.MODE === 'single' ? null : firebaseConfig,
   vapidKey: env.VITE_FIREBASE_VAPID_KEY || pub.vapidKey,
+  /**
+   * "ID de cliente web" de Google (Firebase → Authentication → Google → Configuración
+   * del SDK web). Lo usa la app de Android para entrar con Google. No es secreto.
+   */
+  googleWebClientId: env.VITE_GOOGLE_WEB_CLIENT_ID || pub.googleWebClientId || '',
   /** URL del Cloudflare Worker (WhatsApp, IA, push, correos). */
   workerUrl: (env.VITE_WORKER_URL || pub.workerUrl).replace(/\/$/, ''),
   /** Número de WhatsApp del bot, con lada: 5215512345678 */

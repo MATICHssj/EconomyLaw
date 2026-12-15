@@ -50,6 +50,9 @@ importers:
       '@capacitor/share':
         specifier: ^7.0.4
         version: 7.0.4(@capacitor/core@7.6.10)
+      '@capgo/capacitor-social-login':
+        specifier: 7.20.0
+        version: 7.20.0(@capacitor/core@7.6.10)
       '@fina/bank-profiles':
         specifier: workspace:*
         version: link:../../packages/bank-profiles
@@ -789,6 +792,11 @@ packages:
 
   '@capacitor/synapse@1.0.4':
     resolution: {integrity: sha512-/C1FUo8/OkKuAT4nCIu/34ny9siNHr9qtFezu4kxm6GY1wNFxrCFWjfYx5C1tUhVGz3fxBABegupkpjXvjCHrw==}
+
+  '@capgo/capacitor-social-login@7.20.0':
+    resolution: {integrity: sha512-rHlEALFUonLe4sDG+qybDowh2/XDiHJ4DK9pShe1aPTGSrmA5j7kz8VbHYGqgof5xdyeC7pAY3+8PASTW+qGKg==}
+    peerDependencies:
+      '@capacitor/core': '>=7.0.0'
 
   '@cloudflare/kv-asset-handler@0.5.1':
     resolution: {integrity: sha512-48OysfSW3MkQY1XjkhkpPkgrEkOvgfoyHzA2eyX5wpzFpijC02uWigv3hkNdJdT3C7ybW/U17yYHXeR68pLeww==}
@@ -6789,6 +6797,10 @@ snapshots:
       '@capacitor/core': 7.6.10
 
   '@capacitor/synapse@1.0.4': {}
+
+  '@capgo/capacitor-social-login@7.20.0(@capacitor/core@7.6.10)':
+    dependencies:
+      '@capacitor/core': 7.6.10
 
   '@cloudflare/kv-asset-handler@0.5.1': {}
 

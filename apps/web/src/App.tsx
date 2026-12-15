@@ -21,6 +21,7 @@ import { LockScreen, useAutoLock } from '@/features/security/LockScreen';
 import { AuthScreen } from '@/features/auth/AuthScreen';
 import { VerifyEmailScreen } from '@/features/auth/VerifyEmailScreen';
 import { Onboarding } from '@/features/onboarding/Onboarding';
+import { useCloudMigration } from '@/features/auth/CloudMigration';
 import { HomePage } from '@/features/home/HomePage';
 import { useAutoSaveProcessor } from '@/lib/saving';
 import { useWidget } from '@/lib/widget';
@@ -181,6 +182,7 @@ export function App() {
   useLaunchParams();
   useAutoSaveProcessor();
   useWidget();
+  const migration = useCloudMigration();
 
   useEffect(() => {
     useSession.getState().init();
@@ -225,6 +227,7 @@ export function App() {
   else if (status === 'signedOut') content = <AuthScreen />;
   else if (status === 'verify') content = <VerifyEmailScreen />;
   else if (!ready) content = <Splash />;
+  else if (migration.busy) content = <Splash message="Subiendo tus datos a la nube…" />;
   else if (!profile?.onboarded) content = <Onboarding />;
   else if (locked) content = <LockScreen />;
   else content = <RouterProvider router={router} />;
@@ -235,6 +238,7 @@ export function App() {
       <Toasts />
       <IosInstallHint />
       <ConfirmHost />
+      {migration.sheet}
     </>
   );
 }

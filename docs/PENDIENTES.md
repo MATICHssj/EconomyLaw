@@ -1,11 +1,14 @@
 # Pendientes y mejoras futuras
 
 ## Para activar (solo el dueño puede)
-- [ ] Unir el Pull Request y activar GitHub Pages (GUIA-DUENO §1).
-- [ ] Crear el proyecto de Firebase y cargar variables/secretos (§2).
-- [ ] Cuenta de Cloudflare + token (§3).
-- [ ] App de Meta para WhatsApp (§4).
-- [ ] Llave de firma del APK (§5).
+Pasos detallados en [GUIA-DUENO.md](GUIA-DUENO.md):
+- [ ] §1 Unir el Pull Request y activar GitHub Pages.
+- [ ] §2 Crear el proyecto de Firebase: Google + correo, Firestore, app web, app Android (`mx.fina.app`), cuenta de servicio con rol “Administrador de Firebase”.
+- [ ] §3 Variables de GitHub (`VITE_FIREBASE_*`, `VITE_GOOGLE_WEB_CLIENT_ID`) y secreto `FIREBASE_SERVICE_ACCOUNT`.
+- [ ] §4 Llave de firma del APK y huellas SHA-1/SHA-256 en Firebase.
+- [ ] §5 Correr “Publicar web” y “APK de Android”, probar en web, Android, iPhone y sin internet; mejora de iPhone (dominio `web.app`).
+- [ ] §6 Cuenta de Cloudflare + token (opcional).
+- [ ] §7 App de Meta para WhatsApp (opcional).
 - [ ] Revisar con un abogado el aviso de privacidad y los términos.
 
 ## Siguientes mejoras sugeridas

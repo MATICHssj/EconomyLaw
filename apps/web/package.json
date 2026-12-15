@@ -19,6 +19,7 @@
     "@capacitor/filesystem": "^7.1.9",
     "@capacitor/local-notifications": "^7.0.7",
     "@capacitor/share": "^7.0.4",
+    "@capgo/capacitor-social-login": "7.20.0",
     "@fina/bank-profiles": "workspace:*",
     "@fina/core": "workspace:*",
     "@fina/parser": "workspace:*",

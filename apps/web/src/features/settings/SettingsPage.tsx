@@ -48,6 +48,8 @@ import {
 } from '@/lib/security';
 import { useData } from '@/stores/data';
 import { useSession } from '@/stores/session';
+import { setMigration, wantsMigration } from '@/lib/cloud';
+import { CloudSignInButtons } from '@/components/CloudSignIn';
 import { toast, useUI } from '@/stores/ui';
 import {
   Button,
@@ -103,30 +105,25 @@ export default function SettingsPage() {
           <>
             <p className="text-sm text-muted">
               Estás usando la app <b>sin cuenta</b>: tus datos viven solo en este dispositivo.
+              {hasCloud() &&
+                ' Inicia sesión y todo se sube a tu cuenta: lo ves en cualquier dispositivo y sigue funcionando sin internet.'}
             </p>
-            {hasCloud() && (
-              <Button
-                variant="soft"
-                onClick={async () => {
-                  localStorage.setItem('fina:migrate', '1');
-                  localStorage.removeItem('fina:mode');
-                  location.reload();
-                }}
-              >
-                Crear cuenta para sincronizar mis dispositivos
-              </Button>
-            )}
+            {hasCloud() && <CloudSignInButtons />}
           </>
         ) : (
           <>
             <p className="text-sm text-ink">{session.user?.email}</p>
             <AccountSecurity />
-            {localStorage.getItem('fina:migrate') === '1' && (
+            <p className="text-xs text-muted">
+              Tus datos se guardan en la nube y también en este dispositivo: puedes anotar sin
+              internet y se sincronizan solos al reconectar.
+            </p>
+            {wantsMigration() && (
               <Button
                 variant="soft"
                 onClick={async () => {
-                  const n = await uploadLocalData();
-                  localStorage.removeItem('fina:migrate');
+                  const n = await uploadLocalData({ withMeta: false });
+                  setMigration(false);
                   toast(`${n} registros subidos a tu cuenta`, 'success');
                 }}
               >

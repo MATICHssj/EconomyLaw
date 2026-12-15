@@ -24,8 +24,12 @@ jobs:
       VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.VITE_FIREBASE_STORAGE_BUCKET }}
       VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID }}
       VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
+      VITE_FIREBASE_VAPID_KEY: ${{ vars.VITE_FIREBASE_VAPID_KEY }}
+      # Para entrar con Google dentro de la app (selector de cuentas del teléfono).
+      VITE_GOOGLE_WEB_CLIENT_ID: ${{ vars.VITE_GOOGLE_WEB_CLIENT_ID }}
       VITE_WORKER_URL: ${{ vars.VITE_WORKER_URL }}
       VITE_WHATSAPP_NUMBER: ${{ vars.VITE_WHATSAPP_NUMBER }}
+      VITE_EMAIL_DOMAIN: ${{ vars.VITE_EMAIL_DOMAIN }}
       HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
       # Versión: 0.1.<número de compilación>. La app la usa para avisar "hay versión nueva".
       APP_VERSION: 0.1.${{ github.run_number }}

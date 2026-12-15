@@ -8,6 +8,7 @@ import { useData } from '@/stores/data';
 import { useFeatures } from '@/lib/features';
 import { useSession } from '@/stores/session';
 import { Card, LinkButton, PageHeader } from '@/components/ui';
+import { CloudSignInCard } from '@/components/CloudSignIn';
 import { useMissions } from '@/features/academy/missions';
 import { LESSONS, completedLessons } from '@/features/academy/lessons';
 import { PATHS, savedPath } from '@/features/academy/guides';
@@ -305,6 +306,7 @@ export default function MorePage() {
           Ajustes
         </LinkButton>
       </Card>
+      <CloudSignInCard where="more" />
       <Link
         to={next ? `/aprende/${next.id}` : '/aprende'}
         className="flex items-center gap-3 rounded-2xl border border-accent-200 bg-accent-50/70 p-3 transition hover:border-accent-400 dark:border-accent-900 dark:bg-accent-950/40"

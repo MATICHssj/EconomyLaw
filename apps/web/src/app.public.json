@@ -9,6 +9,7 @@
     "appId": ""
   },
   "vapidKey": "",
+  "googleWebClientId": "",
   "workerUrl": "",
   "whatsappNumber": "",
   "emailDomain": "",

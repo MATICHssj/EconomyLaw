@@ -35,6 +35,8 @@
 | 🛟 **Tus datos a salvo** | Respaldo y restauración con un toque (en el APK se guarda en Drive, WhatsApp o Archivos), aviso de respaldo si usas la app sin cuenta, y “¿Es el mismo gasto?” cuando el banco avisa de algo que ya anotaste. |
 | 🏦 **Bancos sin contraseñas** | Importa CSV/Excel/OFX de 13+ bancos sin duplicar, reenvía correos de “compra aprobada” o (Android) deja que lea solo las notificaciones de tu banco. |
 | 🎒 **Para cada quien** | Estudiante (“me dieron 500 de domingo”, beca, copias, lonche), trabajo con sueldo, por tu cuenta, negocio, hogar o jubilado: cambian ejemplos, preguntas, categorías y lecciones. |
+| ☁️ **Cuenta de Google y nube** | “Continuar con Google” abre el selector con todas tus cuentas (en la app de Android, el del propio teléfono). Tus datos viven en la nube y en tu teléfono: funciona sin internet y se sincroniza al reconectar. Si empezaste sin cuenta, al iniciar sesión lo que ya tenías se sube solo. |
+| 📲 **Instalar** | Apartado “Instala Fina”: en Android la app de verdad (APK, no depende de Chrome), en iPhone desde Safari (“Agregar a pantalla de inicio”) y en la computadora como programa. Aviso “Instalar” en el navegador del celular. |
 | 🔒 **Segura** | Reglas de Firestore estrictas y probadas, correo confirmado obligatorio, avisos y códigos de seguridad por correo, PIN/huella, modo discreto, CSP. “Reiniciar desde cero” y “Borrar mi cuenta” con varios candados y copia de rescate por 7 días. |
 
 ## Estructura
@@ -64,8 +66,9 @@ Sin configurar nada, la app funciona en **modo local** (los datos viven en el di
 
 ## Instalar la beta
 
-- **Página de descarga:** `https://matichssj.github.io/EconomyLaw/descargar/` (en Android baja el APK; en iPhone se agrega a la pantalla de inicio). Se publica al unir a `main` con GitHub Pages activado.
-- **Llave de firma** (para que las actualizaciones se instalen encima): `bash scripts/crear-llave-android.sh`.
+- **Página de descarga:** `https://matichssj.github.io/EconomyLaw/descargar/` (en Android baja el APK; en iPhone se agrega a la pantalla de inicio). Dentro de la app: Más → Instalar la app. Se publica al unir a `main` con GitHub Pages activado.
+- **Llave de firma** (para que las actualizaciones se instalen encima y funcione Google en Android): `bash scripts/crear-llave-android.sh` (también muestra la huella SHA-1 para Firebase).
+- **Publicar con cuenta de Google:** pasos 1 a 5 de la [guía del dueño](docs/GUIA-DUENO.md).
 - **Comentarios de la beta:** pon tu correo o WhatsApp de soporte en `apps/web/src/app.public.json`.
 
 ## Documentación

@@ -27,6 +27,9 @@ test('deslizar a los lados cambia de sección (sin chocar con las filas)', async
   await page.getByRole('button', { name: /datos de ejemplo/ }).click();
   await expect(page.getByText('Últimos movimientos')).toBeVisible();
 
+  // El aviso de "Instalar" va arriba; lo ocultamos para deslizar sobre el título.
+  await page.getByRole('button', { name: 'Ocultar aviso de instalar' }).click();
+
   // Inicio → Movimientos (deslizando a la izquierda sobre el saludo)
   await swipe(page, 330, 60, 60);
   await expect(page).toHaveURL(/#\/movimientos$/);

@@ -9,7 +9,10 @@ import {
   updatePassword,
   verifyBeforeUpdateEmail,
   getAuth,
+  indexedDBLocalPersistence,
+  initializeAuth,
   onAuthStateChanged,
+  signInWithCredential,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
@@ -27,6 +30,7 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 import { config } from '@/config';
+import { isCapacitor } from '@/lib/pwa';
 
 let app: FirebaseApp | null = null;
 let auth: Auth | null = null;
@@ -36,7 +40,11 @@ export function firebase(): { app: FirebaseApp; auth: Auth; db: Firestore } {
   if (!config.firebase) throw new Error('Firebase no está configurado');
   if (!app) {
     app = initializeApp(config.firebase);
-    auth = getAuth(app);
+    // En la app de Android no hay ventanas emergentes: la sesión se guarda en el
+    // teléfono (IndexedDB) y Google entra con el selector de cuentas nativo.
+    auth = isCapacitor()
+      ? initializeAuth(app, { persistence: indexedDBLocalPersistence })
+      : getAuth(app);
     auth.languageCode = 'es';
     db = initializeFirestore(app, {
       // Caché persistente = la app funciona sin internet y sincroniza al reconectar.
@@ -51,7 +59,51 @@ export function watchAuth(cb: (user: User | null) => void): () => void {
   return onAuthStateChanged(firebase().auth, cb);
 }
 
+let nativeGoogleReady = false;
+
+/**
+ * App de Android: abre el selector de cuentas de Google del teléfono y regresa
+ * la credencial para Firebase. Necesita el "ID de cliente web" de Firebase y la
+ * huella SHA-1 de la llave del APK registrada en Firebase (ver docs/GUIA-DUENO.md).
+ */
+async function nativeGoogleCredential() {
+  if (!config.googleWebClientId)
+    throw Object.assign(new Error('Falta el ID de cliente web de Google.'), {
+      code: 'fina/google-not-configured',
+    });
+  const { SocialLogin } = await import('@capgo/capacitor-social-login');
+  if (!nativeGoogleReady) {
+    await SocialLogin.initialize({ google: { webClientId: config.googleWebClientId } });
+    nativeGoogleReady = true;
+  }
+  try {
+    // Sin "scopes" extra: correo y perfil ya vienen incluidos.
+    const res = await SocialLogin.login({ provider: 'google', options: {} });
+    const idToken = (res.result as { idToken?: string | null }).idToken;
+    if (!idToken) throw new Error('Google no regresó la credencial');
+    return GoogleAuthProvider.credential(idToken);
+  } catch (e) {
+    throw Object.assign(new Error((e as Error)?.message ?? String(e)), {
+      code: nativeGoogleCode((e as Error)?.message ?? ''),
+    });
+  }
+}
+
+/** Traduce los errores del selector de cuentas de Android a códigos propios. */
+export function nativeGoogleCode(message: string): string {
+  if (/cancel/i.test(message)) return 'auth/popup-closed-by-user';
+  if (/28444|developer console|not set up|10:|DEVELOPER_ERROR/i.test(message))
+    return 'fina/google-sha1';
+  if (/no credentials|NoCredential/i.test(message)) return 'fina/google-no-account';
+  if (/network|7:/i.test(message)) return 'auth/network-request-failed';
+  return 'fina/google-native';
+}
+
 export async function signInGoogle(): Promise<void> {
+  if (isCapacitor()) {
+    await signInWithCredential(firebase().auth, await nativeGoogleCredential());
+    return;
+  }
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
   const { auth } = firebase();
@@ -121,6 +173,11 @@ export async function resetPassword(email: string): Promise<void> {
 }
 
 export async function logOut(): Promise<void> {
+  if (isCapacitor() && nativeGoogleReady) {
+    // Para que la próxima vez vuelva a mostrar todas tus cuentas.
+    const { SocialLogin } = await import('@capgo/capacitor-social-login');
+    await SocialLogin.logout({ provider: 'google' }).catch(() => {});
+  }
   await signOut(firebase().auth);
 }
 
@@ -148,6 +205,13 @@ export function authErrorMessage(e: unknown): string {
     'auth/missing-password': 'Escribe tu contraseña.',
     'auth/unauthorized-domain':
       'Este dominio no está autorizado en Firebase (Authentication → Settings → Authorized domains).',
+    'fina/google-not-configured':
+      'Entrar con Google en la app aún no está listo. Por ahora entra con tu correo.',
+    'fina/google-sha1':
+      'Google no reconoce esta versión de la app. Por ahora entra con tu correo (falta registrar la huella SHA-1 en Firebase).',
+    'fina/google-no-account':
+      'No hay una cuenta de Google en este teléfono. Agrégala en Ajustes → Cuentas o entra con tu correo.',
+    'fina/google-native': 'No se pudo entrar con Google. Intenta de nuevo o entra con tu correo.',
   };
   return map[code] ?? 'Algo salió mal. Intenta de nuevo.';
 }
@@ -179,6 +243,8 @@ export async function reauthenticate(password?: string): Promise<void> {
     if (!password)
       throw Object.assign(new Error('Escribe tu contraseña.'), { code: 'auth/missing-password' });
     await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email ?? '', password));
+  } else if (isCapacitor()) {
+    await reauthenticateWithCredential(u, await nativeGoogleCredential());
   } else {
     await reauthenticateWithPopup(u, new GoogleAuthProvider());
   }

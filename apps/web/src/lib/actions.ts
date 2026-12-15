@@ -1203,17 +1203,43 @@ export function hasDemoData(): boolean {
 
 // ——————————————————— Migración local → nube ———————————————————
 
-export async function uploadLocalData(): Promise<number> {
+async function readLocalData() {
   const { LocalBackend } = await import('./backend/local');
   const local = new LocalBackend();
-  const { meta, data } = await local.exportAll();
-  local.dispose();
+  try {
+    return await local.exportAll();
+  } finally {
+    local.dispose();
+  }
+}
+
+/** Cuánto hay guardado en este teléfono (modo sin cuenta), sin abrirlo como base activa. */
+export async function localDataSummary(): Promise<{
+  onboarded: boolean;
+  docs: number;
+  transactions: number;
+}> {
+  const { meta, data } = await readLocalData();
+  const docs = COLLECTIONS.reduce((n, col) => n + (data[col]?.length ?? 0), 0);
+  return {
+    onboarded: !!meta.profile?.onboarded,
+    docs,
+    transactions: data.transactions?.length ?? 0,
+  };
+}
+
+/**
+ * Sube lo de este teléfono a la cuenta activa. Con withMeta también tu perfil y
+ * ajustes (solo cuando la cuenta es nueva, para no pisar lo que ya tenía).
+ */
+export async function uploadLocalData({ withMeta = true } = {}): Promise<number> {
+  const { meta, data } = await readLocalData();
   const ops: WriteOp[] = [];
   for (const col of COLLECTIONS)
     for (const doc of data[col] ?? []) ops.push({ type: 'put', space: 'personal', col, doc });
   await useData.getState().write(ops);
-  if (meta.profile) await useData.getState().updateProfile(meta.profile);
-  if (meta.settings) await useData.getState().updateSettings(meta.settings);
+  if (withMeta && meta.profile) await useData.getState().updateProfile(meta.profile);
+  if (withMeta && meta.settings) await useData.getState().updateSettings(meta.settings);
   return ops.length;
 }
 
