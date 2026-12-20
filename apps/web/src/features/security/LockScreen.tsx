@@ -1,6 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Delete, Fingerprint } from 'lucide-react';
-import { checkPin, hasBiometric, hasPin, verifyBiometric } from '@/lib/security';
+import {
+  checkPin,
+  formatWait,
+  hasBiometric,
+  hasPin,
+  pinLength,
+  pinLockedUntil,
+  verifyBiometric,
+  verifyPin,
+} from '@/lib/security';
 import { useData } from '@/stores/data';
 import { useUI } from '@/stores/ui';
 import { LogoMark } from '@/components/Logo';
@@ -26,41 +35,70 @@ export function useAutoLock() {
 export function LockScreen() {
   const [pin, setPin] = useState('');
   const [error, setError] = useState(false);
+  const [lockedUntil, setLockedUntil] = useState(() => pinLockedUntil());
+  const [now, setNow] = useState(() => Date.now());
+  const len = pinLength();
+  const waiting = lockedUntil > now;
   const unlock = () => useUI.getState().setLocked(false);
 
   useEffect(() => {
     if (hasBiometric()) void verifyBiometric().then((ok) => ok && unlock());
   }, []);
 
+  // Cuenta regresiva mientras hay que esperar.
+  useEffect(() => {
+    if (!lockedUntil) return;
+    const t = setInterval(() => {
+      const n = Date.now();
+      setNow(n);
+      if (n >= lockedUntil) setLockedUntil(0);
+    }, 1000);
+    return () => clearInterval(t);
+  }, [lockedUntil]);
+
   useEffect(() => {
     if (pin.length < 4) return;
-    void checkPin(pin).then((ok) => {
-      if (ok) unlock();
-      else if (pin.length >= 6) {
-        setError(true);
-        setTimeout(() => {
-          setPin('');
-          setError(false);
-        }, 500);
-      }
+    // Sabemos cuántos dígitos tiene: se revisa una sola vez al terminar.
+    if (len && pin.length !== len) return;
+    if (!len && pin.length < 6) {
+      // PIN de antes (sin largo guardado): se prueba sin contar como error.
+      void checkPin(pin).then((ok) => ok && unlock());
+      return;
+    }
+    void verifyPin(pin).then((r) => {
+      if (r.ok) return unlock();
+      setError(true);
+      setTimeout(() => {
+        setPin('');
+        setError(false);
+        setNow(Date.now());
+        setLockedUntil(r.lockedUntil);
+      }, 500);
     });
-  }, [pin]);
+  }, [pin, len]);
 
-  const press = (d: string) => setPin((p) => (p.length < 6 ? p + d : p));
+  const press = (d: string) => {
+    if (waiting) return;
+    setPin((p) => (p.length < (len ?? 6) ? p + d : p));
+  };
 
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-8 px-6">
       <LogoMark className="h-14 w-14" />
       <div className="text-center">
         <h1 className="text-xl font-bold text-ink">Ingresa tu PIN</h1>
-        <p className="text-sm text-muted">Tus finanzas están protegidas</p>
+        <p className="text-sm text-muted" aria-live="polite">
+          {waiting
+            ? `Demasiados intentos. Espera ${formatWait(lockedUntil - now)} para intentar de nuevo.`
+            : 'Tus finanzas están protegidas'}
+        </p>
       </div>
       <div
         className={cx('flex gap-3', error && 'animate-pop')}
         aria-live="polite"
         aria-label={`${pin.length} dígitos`}
       >
-        {Array.from({ length: 6 }, (_, i) => (
+        {Array.from({ length: len ?? 6 }, (_, i) => (
           <span
             key={i}
             className={cx(

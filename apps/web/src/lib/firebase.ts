@@ -24,9 +24,11 @@ import {
   type User,
 } from 'firebase/auth';
 import {
+  clearIndexedDbPersistence,
   initializeFirestore,
   persistentLocalCache,
   persistentMultipleTabManager,
+  terminate,
   type Firestore,
 } from 'firebase/firestore';
 import { config } from '@/config';
@@ -170,6 +172,19 @@ export function passwordStrength(pw: string): { score: number; ok: boolean; mess
 
 export async function resetPassword(email: string): Promise<void> {
   await sendPasswordResetEmail(firebase().auth, email);
+}
+
+/**
+ * Borra la copia sin internet (caché de Firestore) de este dispositivo. Tus
+ * datos siguen en tu cuenta; al volver a entrar se descargan otra vez.
+ */
+export async function clearCloudCache(): Promise<void> {
+  if (!db) return;
+  const current = db;
+  db = null;
+  await terminate(current);
+  // Si hay otra pestaña de Fina abierta, no se puede borrar ahora: se intenta en la próxima.
+  await clearIndexedDbPersistence(current).catch(() => {});
 }
 
 export async function logOut(): Promise<void> {

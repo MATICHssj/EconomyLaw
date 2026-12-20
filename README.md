@@ -37,7 +37,7 @@
 | 🎒 **Para cada quien** | Estudiante (“me dieron 500 de domingo”, beca, copias, lonche), trabajo con sueldo, por tu cuenta, negocio, hogar o jubilado: cambian ejemplos, preguntas, categorías y lecciones. |
 | ☁️ **Cuenta de Google y nube** | “Continuar con Google” abre el selector con todas tus cuentas (en la app de Android, el del propio teléfono). Tus datos viven en la nube y en tu teléfono: funciona sin internet y se sincroniza al reconectar. Si empezaste sin cuenta, al iniciar sesión lo que ya tenías se sube solo. |
 | 📲 **Instalar** | Apartado “Instala Fina”: en Android la app de verdad (APK, no depende de Chrome), en iPhone desde Safari (“Agregar a pantalla de inicio”) y en la computadora como programa. Aviso “Instalar” en el navegador del celular. |
-| 🔒 **Segura** | Reglas de Firestore estrictas y probadas, correo confirmado obligatorio, avisos y códigos de seguridad por correo, PIN/huella, modo discreto, CSP. “Reiniciar desde cero” y “Borrar mi cuenta” con varios candados y copia de rescate por 7 días. |
+| 🔒 **Segura** | Reglas de Firestore estrictas y probadas, correo confirmado obligatorio, avisos y códigos de seguridad por correo, PIN/huella con límite de intentos, modo discreto, CSP en la web, Android solo por HTTPS y sin respaldos, actualizaciones verificadas con tu firma y cierre de sesión que no deja rastro. “Reiniciar desde cero” y “Borrar mi cuenta” con varios candados y copia de rescate por 7 días. |
 
 ## Estructura
 

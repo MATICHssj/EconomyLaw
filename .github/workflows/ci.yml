@@ -38,9 +38,14 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Instalar Chromium
         run: pnpm --filter @fina/web exec playwright install --with-deps chromium
+      # Con la política de seguridad de la web (CSP): si algo choca con ella, falla aquí.
       - run: pnpm --filter @fina/web build
+        env:
+          WEB_CSP: '1'
       - name: Bienvenida → anotar → movimientos, y página de descarga
         run: pnpm --filter @fina/web e2e
+        env:
+          WEB_CSP: '1'
 
   rules:
     name: Reglas de seguridad (emulador de Firestore)

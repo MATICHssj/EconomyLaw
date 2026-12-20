@@ -29,6 +29,11 @@ android {
             }
         }
     }
+    // Paquete para Google Play (PLAY_STORE=true): sin el permiso de instalar
+    // actualizaciones, porque ahí las actualiza la tienda.
+    if (System.getenv("PLAY_STORE") == "true") {
+        sourceSets.release.manifest.srcFile 'src/play/AndroidManifest.xml'
+    }
     buildTypes {
         release {
             if (System.getenv("ANDROID_KEYSTORE_PATH")) signingConfig signingConfigs.release

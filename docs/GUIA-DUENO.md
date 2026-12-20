@@ -9,6 +9,7 @@ Esta guía es para ti, sin tecnicismos. Todo lo que aparece aquí es **gratis y 
 | [3. Conectar la app con Firebase](#3-conectar-la-app-con-firebase-variables-de-github) | Que la web y la app de Android usen tu Firebase | 10 min |
 | [4. Llave de Android y huella SHA-1](#4-llave-de-android-y-huella-sha-1) | Entrar con Google dentro de la app de Android y actualizar sin desinstalar | 10 min |
 | [5. Publicar y probar](#5-publicar-y-probar-en-tus-teléfonos) | Todo funcionando en web, Android y iPhone | 15 min |
+| [Seguridad de tus cuentas](#seguridad) (muy recomendado) | Que nadie más pueda entrar a tu GitHub, Google o Firebase | 15 min |
 | [6. Cloudflare](#6-cloudflare-servidor-gratuito) (opcional) | Recordatorios con la app cerrada, IA, correos | 15 min |
 | [7. WhatsApp](#7-whatsapp-bot) (opcional) | El bot de WhatsApp | 30 min |
 
@@ -191,10 +192,91 @@ Safari protege mucho la privacidad y a veces bloquea el regreso de Google cuando
 3. Tú lo unes (**Merge pull request**), o me dices “únelo”.
 4. GitHub publica solo:
    - **Web y iPhone**: en 3 a 5 minutos. La app muestra “Hay una versión nueva → Actualizar”.
-   - **Android**: sale un `fina.apk` nuevo en Releases. La app avisa “Hay versión nueva” y se instala **encima**, sin perder nada (gracias a la llave del paso 4).
+   - **Android**: sale un `fina.apk` nuevo en Releases. La app avisa **“Hay una versión nueva → Actualizar”** y hace todo **ella misma, sin abrir Chrome**:
+     1. La descarga dentro de la app (se ve el avance).
+     2. Revisa que de verdad sea Fina y que esté **firmada con tu llave** del paso 4. Si no, la borra y no la instala.
+     3. Abre el instalador de Android → la persona toca **Actualizar**. Se instala **encima**, sin perder nada.
+     - La **primera vez**, Android pide permiso: **Permitir de esta fuente** para Fina (solo una vez). Al regresar, sigue sola.
+     - También se puede buscar a mano: **Ajustes → (abajo) Buscar actualización**.
 5. Los datos de la gente **no se tocan** en una actualización: viven en su cuenta (nube) y en su teléfono.
 
 **Reiniciar desde cero** sigue disponible para cada persona en **Ajustes → Tus datos → Reiniciar desde cero**. Pide confirmación fuerte, da 5 segundos para arrepentirse y puede guardar una copia de rescate por 7 días.
+
+---
+
+## Seguridad
+
+### Lo que Fina ya hace sola
+
+**Tus datos en la nube**
+- Cada persona solo puede leer y escribir **sus propios datos**, y solo con el **correo confirmado** (Google ya viene confirmado). Lo revisan las reglas de la base de datos en el servidor de Google, no la app; las prueba GitHub en cada cambio.
+- En pareja, el hogar compartido solo lo ven sus integrantes. Para unirse hace falta un código que vence.
+- La base de datos revisa cada dato: montos enteros, fechas válidas y tamaños máximos.
+- Fina **nunca** pide ni guarda contraseñas del banco. Del recibo de nómina no guarda RFC, CURP ni número de seguro social.
+
+**La app de Android**
+- Solo se conecta por **HTTPS** y solo confía en los certificados del sistema. Aunque alguien instale un certificado “espía” en el teléfono, no puede leer lo que manda Fina.
+- **No** se copia a respaldos de Google ni al pasar a otro teléfono: tus datos y tu sesión no salen por ahí. En un teléfono nuevo inicias sesión y todo regresa de tu cuenta.
+- Las **actualizaciones** se descargan dentro de la app, sin Chrome. Solo se aceptan desde las Releases de tu repositorio, y solo si están **firmadas con tu llave**: si alguien te manda un APK falso, Fina no lo instala.
+- Con **PIN**: Fina sale en blanco en “apps recientes”, no deja tomar capturas y el widget oculta los montos.
+- El modo de depuración está apagado en la versión publicada. Los componentes internos (widget, lector de notificaciones) no están abiertos a otras apps.
+
+**El PIN**
+- Nunca se guarda el PIN, solo una “huella” lenta de calcular (PBKDF2 con 210,000 vueltas y sal aleatoria). Así no se puede adivinar probando millones de PINs.
+- Tras 5 errores hay que esperar, y la espera crece (30 s, 1, 5 y 15 minutos, y luego 1 hora).
+- Para **quitar** el PIN hay que escribirlo. Así nadie lo quita si dejas el teléfono abierto.
+
+**Al cerrar sesión**
+- Se borra del dispositivo la copia sin internet de tus datos y se limpian el widget y los avisos programados.
+- El dispositivo deja de recibir notificaciones de esa cuenta. Tus datos siguen en tu cuenta.
+
+**La página web**
+- Tiene una **política de seguridad (CSP)**: el navegador solo carga código de Fina y de Google. No ejecuta scripts de otros sitios, aunque alguien lograra meter texto raro.
+- En Firebase Hosting, además, nadie puede meter Fina dentro de otra página para engañarte.
+- Las dependencias con fallos de seguridad conocidos se actualizaron. Lo que queda son herramientas que solo corren en GitHub para compilar; no van dentro de la app.
+
+### Lo que haces tú (una sola vez)
+
+**S.1 Verificación en 2 pasos** (lo más importante)
+Si alguien entra a tu cuenta de Google o de GitHub, podría publicar una versión falsa. Actívala en las cuentas que usaste en esta guía:
+1. Google: <https://myaccount.google.com/signinoptions/twosv> → **Comenzar** → sigue los pasos (lo más cómodo es la app de Google en tu teléfono).
+2. GitHub: <https://github.com/settings/security> → **Two-factor authentication** → **Enable** → usa una app de códigos (Google Authenticator, por ejemplo). **Guarda los códigos de recuperación** en un lugar seguro.
+3. Cloudflare (si hiciste el paso 6): **Mi perfil → Autenticación → Autenticación de dos factores**.
+
+**S.2 Proteger la rama principal**
+Así nada llega a la app publicada sin pasar por un Pull Request con las pruebas en verde.
+1. En el repositorio: **Settings → Rules → Rulesets → New ruleset → New branch ruleset**.
+2. **Ruleset name**: `main`. **Enforcement status**: **Active**.
+3. **Target branches → Add target → Include default branch**.
+4. Marca: **Restrict deletions**, **Require a pull request before merging** (deja *Required approvals* en 0, porque eres tú solo), **Require status checks to pass** → **Add checks** → agrega `Pruebas, tipos y compilación`, `Recorrido de la app (Playwright)` y `Reglas de seguridad (emulador de Firestore)`, y **Block force pushes**.
+5. **Create**.
+
+**S.3 Avisos de seguridad de GitHub** (gratis)
+1. **Settings → Advanced Security** (o **Code security**).
+2. Activa **Dependabot alerts** y **Dependabot security updates**: te avisa si una pieza que usa Fina tiene un fallo y propone el arreglo.
+3. Activa **Secret Protection** (*Secret scanning*) y **Push protection**: si alguien intenta subir una contraseña o llave al repositorio por error, GitHub lo bloquea.
+
+**S.4 Firebase: cuentas más seguras**
+1. Firebase → **Authentication → Configuración** (*Settings*) → **Política de contraseñas** (*Password policy*) → **Aplicar** (*Enforce*). Mínimo **8** caracteres; marca **exigir número** → **Guardar**. (Solo aplica a quien entra con correo.)
+2. Misma pestaña → **Acciones del usuario** (*User actions*) → que esté activada **Protección contra la enumeración de correos** (*Email enumeration protection*). Así nadie puede averiguar qué correos tienen cuenta en Fina.
+3. ⚙️ → **Usuarios y permisos** (*Users and permissions*): que solo aparezcas **tú**.
+4. **No pongas tarjeta en Firebase** (quédate en el plan **Spark**). Así nadie puede generarte cobros aunque abuse de la app.
+
+**S.5 Tu llave de Android**
+1. Guarda `fina-llave.keystore` en **dos** lugares (por ejemplo tu Google Drive y una memoria USB) y su contraseña en un gestor de contraseñas.
+2. Si alguien más la consigue, podría firmar una “actualización” falsa. Nunca la mandes por chat ni la subas al repositorio.
+
+**S.6 (Avanzado, opcional) Limitar la clave de la web**
+La clave `VITE_FIREBASE_API_KEY` no es secreta, pero puedes hacer que solo funcione desde tus direcciones:
+1. <https://console.cloud.google.com/apis/credentials> (proyecto **Fina**) → **Claves de API** → **Browser key (auto created by Firebase)**.
+2. **Restricciones de aplicaciones** → **Sitios web** → agrega estas 4, cada una con **Agregar**:
+   - `https://matichssj.github.io/*`
+   - `https://<ID>.web.app/*`
+   - `https://<ID>.firebaseapp.com/*`
+   - `https://localhost/*` (es la app de Android; **sin esta, la app deja de funcionar**)
+3. **Guardar**. Espera 5 minutos y prueba entrar en la web **y** en la app de Android. Si algo falla, vuelve aquí y elige **Ninguna** para regresar como estaba.
+
+**Más adelante (cuando haya más gente usándola):** activar **App Check** en Firebase. Revisa que las peticiones vengan de tu app real y no de un programa que imita a Fina. Cuando quieras, me dices y lo preparo.
 
 ---
 
@@ -206,7 +288,7 @@ Safari protege mucho la privacidad y a veces bloquea el regreso de Google cuando
 4. Tu **Account ID** está en la barra derecha de “Workers & Pages”.
 5. En GitHub:
    - **Secrets**: `CLOUDFLARE_API_TOKEN` (paso 3) y `PHONE_HASH_SALT` (inventa 30 letras y números al azar).
-   - **Variables**: `CLOUDFLARE_ACCOUNT_ID`, `WORKER_KV_ID` (paso 2), `FIREBASE_PROJECT_ID`, `APP_URL` (`https://<tu-proyecto>.web.app`), `ALLOWED_ORIGINS` (`https://<tu-proyecto>.web.app,https://matichssj.github.io`).
+   - **Variables**: `CLOUDFLARE_ACCOUNT_ID`, `WORKER_KV_ID` (paso 2), `FIREBASE_PROJECT_ID`, `APP_URL` (`https://<tu-proyecto>.web.app`), `ALLOWED_ORIGINS` (`https://<tu-proyecto>.web.app,https://<tu-proyecto>.firebaseapp.com,https://matichssj.github.io,https://localhost`). El último, `https://localhost`, es la app de Android: sin él, la app no puede hablar con el servidor.
 6. Actions → “Publicar servidor” → **Run workflow**. Al terminar, tu servidor queda en `https://fina-api.<tu-subdominio>.workers.dev`. Ábrelo y agrega `/health`: debe decir `"ok": true`.
 7. Crea la variable `VITE_WORKER_URL` con esa dirección y vuelve a correr “Publicar web”.
 
@@ -242,7 +324,7 @@ Sobre iPhone: Apple no deja instalar apps fuera de su tienda. La forma gratis es
 | | Google Play | App Store (iPhone) |
 |---|---|---|
 | Cuenta | Pago único de 25 USD | 99 USD al año (Apple Developer Program) |
-| Qué se sube | Archivo `.aab` (`./gradlew bundleRelease`, firmado con tu llave del paso 4) | Proyecto iOS de Capacitor (`npx cap add ios`), compilado en una Mac con Xcode o en un servicio en la nube con Mac |
+| Qué se sube | Archivo `fina.aab`: sale solo en cada Release (Actions → “APK de Android”), firmado con tu llave del paso 4 y sin el permiso de autoactualizarse (en Play, la tienda la actualiza) | Proyecto iOS de Capacitor (`npx cap add ios`), compilado en una Mac con Xcode o en un servicio en la nube con Mac |
 | Revisión | Horas a pocos días | 1 a 3 días |
 | Requisitos | Ficha con capturas, aviso de privacidad (ya hay borrador) | Lo mismo + revisión más estricta |
 
@@ -293,6 +375,10 @@ Con unos cientos de usuarios activos todo sigue en $0. Si algún día creces, el
 | Entras pero sale “No tienes permiso para esa acción” | Las reglas de la base de datos no se publicaron. Revisa en Actions que “Publicar web” → *Publicar reglas* esté en verde (paso 2.8, rol “Administrador de Firebase”). Atajo: Firebase → Firestore Database → **Reglas**, pega el contenido de `firebase/firestore.rules` y toca **Publicar**. |
 | “Publicar en Firebase Hosting” sale en rojo | No pasa nada grave: la web sigue en GitHub Pages. Revisa el rol del paso 2.8. |
 | El APK no se instala encima del anterior | El anterior era de prueba (sin llave). Desinstálalo una vez e instala el nuevo; desde ahí ya se instalan encima. |
+| Al actualizar desde la app: “Esta versión de Fina se instaló de otro lado” | Es lo mismo: la que tienes es de prueba (firmada con otra llave) y Fina se niega a instalar algo con firma distinta. Si usas la app **sin cuenta**, primero Ajustes → Tus datos → **Exportar respaldo**. Luego desinstala, instala desde la página de descarga y entra con tu cuenta (o restaura el respaldo). |
+| Al actualizar pide “Permitir de esta fuente” | Normal, solo la primera vez: es Android pidiendo que Fina pueda instalar **su propia** actualización. Actívalo y regresa a Fina. |
+| No puedo tomar capturas de pantalla de Fina | Es a propósito cuando tienes **PIN**: así nadie ve tus montos en “apps recientes”. Para tomar capturas, quita el PIN en Ajustes → Seguridad. |
+| “Demasiados intentos. Espera…” en el PIN | Tras 5 PINs incorrectos hay que esperar (30 s, luego 1, 5, 15 minutos y 1 hora). Con huella entras sin esperar. Si olvidaste el PIN y tienes cuenta: borra los datos de la app en Ajustes del teléfono y vuelve a entrar con Google; tus datos regresan de la nube. |
 | La web no cambia después de unir cambios | Actions → “Publicar web” en verde; en el celular, cierra y abre la app (se actualiza sola). |
 | El bot no contesta | `…workers.dev/health` debe decir `whatsapp: true`; en Meta, el webhook suscrito a `messages`; revisa los registros en Cloudflare → Workers → fina-api → Logs. |
 | No llegan notificaciones | Ajustes → Notificaciones → Activar; en iPhone la app debe estar instalada en la pantalla de inicio. |

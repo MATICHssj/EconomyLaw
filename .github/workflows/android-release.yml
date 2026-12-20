@@ -66,9 +66,11 @@ jobs:
           chmod +x gradlew
           ./gradlew :app:testDebugUnitTest --no-daemon
           if [ "$HAS_KEY" = "true" ]; then
-            ./gradlew assembleRelease bundleRelease --no-daemon
+            ./gradlew assembleRelease --no-daemon
             cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/fina.apk"
-            # Para Google Play (se sube en la consola de Play).
+            # Para Google Play (se sube en la consola de Play): sin el permiso de
+            # instalar actualizaciones, porque ahí las actualiza la tienda.
+            PLAY_STORE=true ./gradlew bundleRelease --no-daemon
             cp app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/fina.aab"
           else
             ./gradlew assembleDebug --no-daemon

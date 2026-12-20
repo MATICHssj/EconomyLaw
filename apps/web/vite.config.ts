@@ -5,6 +5,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
+import { cspString, workerOrigin } from './src/csp';
 
 const BRAND = { name: 'Fina', themeColor: '#4f46e5', background: '#f7f7f9' };
 
@@ -25,6 +26,19 @@ export default defineConfig(({ mode }) => {
     });
     plugins.push(viteSingleFile());
   } else {
+    if (process.env.WEB_CSP === '1') {
+      // Versión web publicada: política de seguridad como <meta> (ver src/csp.ts).
+      const pub = JSON.parse(readFileSync(fileURLToPath(new URL('./src/app.public.json', import.meta.url)), 'utf8')) as { workerUrl?: string };
+      const worker = workerOrigin(process.env.VITE_WORKER_URL || pub.workerUrl);
+      const csp = cspString({ extraConnect: worker ? [worker] : [] });
+      plugins.push({
+        name: 'web-csp',
+        transformIndexHtml: {
+          order: 'pre',
+          handler: (html) => html.replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${csp}" />`),
+        },
+      });
+    }
     plugins.push(
       VitePWA({
         strategies: 'injectManifest',

@@ -5,7 +5,7 @@ import { hasWorker } from '@/config';
 import { workerFetch } from '@/lib/api';
 import { exportAllJson } from '@/lib/exporter';
 import { deleteAccount, resetEverything } from '@/lib/reset';
-import { checkPin, hasPin } from '@/lib/security';
+import { formatWait, hasPin, verifyPin } from '@/lib/security';
 import { useData } from '@/stores/data';
 import { useSession } from '@/stores/session';
 import { toast } from '@/stores/ui';
@@ -169,7 +169,15 @@ export function DangerSheet({
     setError(null);
     setBusy(true);
     try {
-      if (pinNeeded && !(await checkPin(pin))) throw new Error('El PIN no es correcto.');
+      if (pinNeeded) {
+        const r = await verifyPin(pin);
+        if (!r.ok)
+          throw new Error(
+            r.lockedUntil
+              ? `El PIN no es correcto. Espera ${formatWait(r.lockedUntil - Date.now())} para intentar de nuevo.`
+              : 'El PIN no es correcto.',
+          );
+      }
       if (withPassword) {
         const fb = await import('@/lib/firebase');
         await fb.reauthenticate(password).catch((e: unknown) => {

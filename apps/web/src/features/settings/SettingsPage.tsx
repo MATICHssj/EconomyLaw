@@ -38,13 +38,16 @@ import {
 import { exportAllJson } from '@/lib/exporter';
 import { enablePush, pushStatus } from '@/lib/notifications';
 import { isCapacitor } from '@/lib/pwa';
-import { checkForUpdate, openApkDownload } from '@/lib/updates';
+import { checkForUpdate, startUpdate } from '@/lib/updates';
 import {
   biometricAvailable,
   clearPin,
   enrollBiometric,
+  formatWait,
   hasBiometric,
+  hasPin,
   setPin,
+  verifyPin,
 } from '@/lib/security';
 import { useData } from '@/stores/data';
 import { useSession } from '@/stores/session';
@@ -82,6 +85,9 @@ export default function SettingsPage() {
   const session = useSession();
   const [pinOpen, setPinOpen] = useState(false);
   const [pin, setPinValue] = useState('');
+  const [pinOffOpen, setPinOffOpen] = useState(false);
+  const [pinOffValue, setPinOffValue] = useState('');
+  const [pinOffError, setPinOffError] = useState<string | null>(null);
   const [push, setPush] = useState(pushStatus());
   const level: Level = profile?.level ?? 'basic';
   const changes = overrideSummary(level, settings.featureOverrides);
@@ -446,11 +452,20 @@ export default function SettingsPage() {
         />
         <Toggle
           label="Bloqueo con PIN"
-          description="Pide un PIN al abrir la app."
+          description={
+            isCapacitor()
+              ? 'Pide un PIN al abrir la app. Además, Fina se oculta en apps recientes y no deja tomar capturas.'
+              : 'Pide un PIN al abrir la app.'
+          }
           checked={settings.pinEnabled}
           onChange={(v) => {
             if (v) setPinOpen(true);
-            else {
+            else if (hasPin()) {
+              // Para quitarlo hay que saberlo: así nadie lo quita si dejas el teléfono abierto.
+              setPinOffValue('');
+              setPinOffError(null);
+              setPinOffOpen(true);
+            } else {
               clearPin();
               void updateSettings({ pinEnabled: false });
             }
@@ -584,13 +599,8 @@ export default function SettingsPage() {
             className="font-medium text-accent-600"
             onClick={async () => {
               const u = await checkForUpdate(true).catch(() => null);
-              if (u?.available) {
-                toast(
-                  `Hay una versión nueva (${u.latest}). Se descarga y la instalas encima.`,
-                  'info',
-                );
-                openApkDownload();
-              } else
+              if (u?.available) void startUpdate(u);
+              else
                 toast(
                   u ? 'Ya tienes la versión más reciente.' : 'No pude revisar. ¿Tienes internet?',
                   u ? 'success' : 'error',
@@ -644,6 +654,56 @@ export default function SettingsPage() {
           value={pin}
           onChange={(e) => setPinValue(e.target.value.replace(/\D/g, ''))}
           hint="Se guarda cifrado solo en este dispositivo."
+        />
+      </Sheet>
+      <Sheet
+        open={pinOffOpen}
+        onClose={() => setPinOffOpen(false)}
+        title="Quitar el PIN"
+        footer={
+          <Button
+            block
+            variant="danger"
+            disabled={!/^\d{4,6}$/.test(pinOffValue)}
+            onClick={async () => {
+              const r = await verifyPin(pinOffValue);
+              if (!r.ok) {
+                setPinOffValue('');
+                setPinOffError(
+                  r.lockedUntil
+                    ? `El PIN no es correcto. Espera ${formatWait(r.lockedUntil - Date.now())} para intentar de nuevo.`
+                    : 'El PIN no es correcto.',
+                );
+                return;
+              }
+              clearPin();
+              await updateSettings({ pinEnabled: false });
+              setPinOffOpen(false);
+              toast('PIN quitado');
+            }}
+          >
+            Quitar PIN
+          </Button>
+        }
+      >
+        <Input
+          label="Escribe tu PIN actual"
+          type="password"
+          inputMode="numeric"
+          autoComplete="current-password"
+          maxLength={6}
+          value={pinOffValue}
+          onChange={(e) => {
+            setPinOffError(null);
+            setPinOffValue(e.target.value.replace(/\D/g, ''));
+          }}
+          hint={
+            pinOffError ? (
+              <span className="text-rose-600 dark:text-rose-400" role="alert">
+                {pinOffError}
+              </span>
+            ) : undefined
+          }
         />
       </Sheet>
     </div>

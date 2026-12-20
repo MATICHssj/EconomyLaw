@@ -32,9 +32,11 @@ Usa una cuenta de Gmail para la app (p. ej. `fina.avisos@gmail.com`):
 Sin estos secretos todo funciona igual, pero los candados 5 y 8 se omiten (siguen PIN, contraseña o Google, la palabra y la cuenta regresiva). Gmail permite unos 500 correos al día.
 
 ## En el dispositivo
-- **Bloqueo con PIN** (hash SHA-256 con sal, nunca en texto) y **huella / Face ID** vía WebAuthn. Se vuelve a pedir tras 1 minuto en segundo plano.
-- **Modo discreto** para ocultar montos.
-- Caché local de Firestore / IndexedDB protegida por el aislamiento del navegador.
+- **Bloqueo con PIN**: se guarda solo una huella **PBKDF2-SHA256 con 210,000 vueltas y sal aleatoria** (los PINs de versiones anteriores, con SHA-256, se actualizan solos al entrar). Comparación sin atajos de tiempo. **Huella / Face ID** vía WebAuthn. Se vuelve a pedir tras 1 minuto en segundo plano.
+- **Límite de intentos**: tras 5 PINs incorrectos hay que esperar 30 s, luego 1, 5 y 15 min, y después 1 hora por intento. Aplica en la pantalla de bloqueo, en “Reiniciar/Borrar” y al quitar el PIN.
+- **Quitar el PIN pide el PIN actual.**
+- **Modo discreto** para ocultar montos. Con PIN o modo discreto, el **widget** de Android no muestra montos.
+- **Cerrar sesión limpia el dispositivo**: borra la caché sin internet de Firestore (IndexedDB), limpia el widget, cancela los avisos programados (llevan nombres y montos), da de baja el token de notificaciones de esa cuenta y recarga la app.
 
 ## Base de datos (`firebase/firestore.rules`)
 - Cada usuario solo lee y escribe `users/{su uid}`, y solo con el **correo confirmado**.
@@ -56,15 +58,31 @@ Sin estos secretos todo funciona igual, pero los candados 5 y 8 se omiten (sigue
 - Correo saliente por **SMTP con TLS** (puerto 465) a través de `cloudflare:sockets`; direcciones validadas contra inyección de encabezados.
 
 ## Web
-- Encabezados en Firebase Hosting: **CSP** sin scripts en línea, `frame-ancestors 'none'`, **HSTS**, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`.
-- Sin dependencias de terceros en tiempo de ejecución fuera de Firebase.
+- **CSP** definida en un solo lugar (`apps/web/src/csp.ts`): sin scripts en línea ni `eval` (Zod corre en modo `jitless`), `object-src 'none'`, `base-uri 'self'`, solo los orígenes de Firebase/Google, el Worker, el tipo de cambio y GitHub.
+  - **GitHub Pages**: va como `<meta>` en `index.html` (se compila con `WEB_CSP=1`).
+  - **Firebase Hosting**: el mismo texto como encabezado, más `frame-ancestors 'none'`. Una prueba revisa que las dos copias sean iguales.
+  - Las pruebas e2e de CI corren **con** la CSP y fallan si el navegador bloquea algo.
+- Encabezados en Firebase Hosting: **HSTS**, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`.
+- Sin dependencias de terceros en tiempo de ejecución fuera de Firebase. Las dependencias con avisos de seguridad se fijan a versiones corregidas (`pnpm.overrides` en `package.json`); lo que queda en `pnpm audit` son herramientas de desarrollo que no se incluyen en la app.
 
 ## Android
+- **Solo HTTPS** (`network_security_config.xml`): tráfico sin cifrar prohibido y solo certificados del sistema (un certificado instalado por el usuario o por malware no puede interceptar).
+- **Sin respaldos**: `allowBackup=false` y `data_extraction_rules.xml` excluyen todo de los respaldos en la nube y de la copia entre teléfonos (datos financieros y tokens de sesión no salen del teléfono).
+- **Pantalla protegida con PIN** (`FLAG_SECURE`): en blanco en “apps recientes”, sin capturas ni grabación.
+- Depuración del WebView desactivada en producción; `allowMixedContent` apagado.
+- Componentes no exportados (widget, lector de notificaciones, FileProvider). El FileProvider solo comparte la **caché privada** (exportaciones y la actualización), no el almacenamiento del teléfono.
+- **Actualizaciones dentro de la app** (`UpdaterPlugin.java`), sin navegador:
+  1. Descarga solo por HTTPS y solo de `github.com` (y su almacenamiento de Releases), siguiendo redirecciones una por una. Límite de 200 MB.
+  2. Si GitHub publica la huella SHA-256 del archivo, la compara.
+  3. Antes de instalar revisa el APK: mismo paquete `mx.fina.app`, versión **más nueva** y **certificado de firma igual** al de la app instalada. Si algo no cuadra, borra el archivo.
+  4. Abre el instalador del sistema; Android vuelve a exigir la misma firma.
+  - Si la app vino de **Google Play**, no busca actualizaciones en GitHub. El `.aab` para Play se compila **sin** el permiso `REQUEST_INSTALL_PACKAGES`.
 - Lector de notificaciones **opcional**, con pantalla de privacidad previa y **lista blanca** de apps bancarias; procesa en el teléfono.
 - APK firmado con llave guardada en GitHub Secrets.
 - **Tarjetas por NFC** (opcional, solo cuando tú tocas “Acercar tarjeta”): se leen únicamente los datos públicos que la tarjeta da a cualquier terminal, con una consulta de $0 y sin PIN. El número completo se usa solo en memoria del código nativo (`EmvReader.java`) para sacar los **últimos 4 dígitos** y se borra al instante; nunca llega a la app web, ni se guarda, ni se envía. No se lee el nombre del titular y el CVV no viaja por NFC. Probado con tarjetas simuladas (`EmvReaderTest.java`).
 
 ## Recomendado (gratis) al activar Firebase
+- Pasos detallados para el dueño en [GUIA-DUENO.md → Seguridad](GUIA-DUENO.md#seguridad): verificación en 2 pasos, reglas de rama, Dependabot y escaneo de secretos, política de contraseñas y protección contra enumeración, restricción de la clave web.
 - **App Check** con reCAPTCHA (Firebase → App Check): bloquea clientes que no sean tu app.
 - Alertas de presupuesto en Google Cloud (aunque el plan Spark no cobra).
 - Revisar mensualmente Authentication → Usuarios y los registros del Worker.

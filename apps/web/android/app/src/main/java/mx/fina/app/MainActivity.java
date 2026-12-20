@@ -10,6 +10,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(BankNotificationsPlugin.class);
         registerPlugin(CardNfcPlugin.class);
         registerPlugin(WidgetPlugin.class);
+        registerPlugin(UpdaterPlugin.class);
+        registerPlugin(PrivacyPlugin.class);
         super.onCreate(savedInstanceState);
         handleWidget(getIntent());
     }

@@ -69,10 +69,21 @@ export function widgetContent(
   return { title: 'Fina', amount: 'Anota tu gasto', subtitle: 'Toca + para empezar' };
 }
 
+/** Al cerrar sesión: el widget deja de mostrar montos. */
+export async function clearWidget(): Promise<void> {
+  if (!isCapacitor()) return;
+  await Widget.update({
+    title: 'Fina',
+    amount: 'Abre la app',
+    subtitle: 'para ver cuánto puedes gastar',
+  }).catch(() => {});
+}
+
 /** Mantiene el widget al día y abre "anotar" si lo tocaste desde ahí. */
 export function useWidget() {
   const f = useFinance();
-  const privacy = useData((s) => s.settings.privacyMode);
+  // Con PIN o modo discreto, el widget no muestra montos (se ve sin desbloquear).
+  const privacy = useData((s) => s.settings.privacyMode || s.settings.pinEnabled);
   const profile = useData((s) => s.profile);
   const ready = useData((s) => s.ready);
   const native = isCapacitor();

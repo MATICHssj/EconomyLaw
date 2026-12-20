@@ -13,6 +13,41 @@ import type { useFinance } from './finance';
  */
 export type PushResult = 'granted' | 'denied' | 'unsupported' | 'needs-setup' | 'error';
 
+/** Token de avisos de este navegador (para darlo de baja al cerrar sesión). */
+const PUSH_TOKEN_KEY = 'fina:push-token';
+
+/**
+ * Al cerrar sesión: este dispositivo deja de recibir avisos de esa cuenta.
+ * Debe llamarse ANTES de cerrar la sesión (necesita permiso para borrar).
+ */
+export async function forgetThisDevice(uid: string): Promise<void> {
+  let token: string | null = null;
+  try {
+    token = localStorage.getItem(PUSH_TOKEN_KEY);
+    localStorage.removeItem(PUSH_TOKEN_KEY);
+  } catch {
+    /* sin almacenamiento */
+  }
+  if (!token || !hasCloud()) return;
+  const { firebase } = await import('./firebase');
+  const { doc, deleteDoc } = await import('firebase/firestore');
+  await deleteDoc(doc(firebase().db, 'users', uid, 'devices', token)).catch(() => {});
+  const { getMessaging, deleteToken, isSupported } = await import('firebase/messaging');
+  if (await isSupported().catch(() => false))
+    await deleteToken(getMessaging(firebase().app)).catch(() => {});
+}
+
+/** Android: quita los avisos de pagos ya programados (llevan nombres y montos). */
+export async function cancelLocalReminders(): Promise<void> {
+  if (!isCapacitor()) return;
+  const { LocalNotifications } = await import('@capacitor/local-notifications');
+  const pending = await LocalNotifications.getPending();
+  if (pending.notifications.length)
+    await LocalNotifications.cancel({
+      notifications: pending.notifications.map((n) => ({ id: n.id })),
+    });
+}
+
 export async function enablePush(): Promise<PushResult> {
   if (isCapacitor()) {
     const { LocalNotifications } = await import('@capacitor/local-notifications');
@@ -35,6 +70,11 @@ export async function enablePush(): Promise<PushResult> {
     });
     const { doc, setDoc } = await import('firebase/firestore');
     const uid = useSession.getState().user!.uid;
+    try {
+      localStorage.setItem(PUSH_TOKEN_KEY, token);
+    } catch {
+      /* sin almacenamiento */
+    }
     await setDoc(doc(firebase().db, 'users', uid, 'devices', token), {
       platform: /iphone|ipad/i.test(navigator.userAgent)
         ? 'ios'

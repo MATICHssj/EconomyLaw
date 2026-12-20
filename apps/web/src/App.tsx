@@ -13,6 +13,7 @@ import { Layout } from '@/components/Layout';
 import { ConfirmHost, Toasts } from '@/components/ui';
 import { Splash } from '@/components/Splash';
 import { IosInstallHint } from '@/components/IosInstallHint';
+import { UpdateSheet } from '@/components/UpdateSheet';
 import { notifyIfUpdate } from '@/lib/updates';
 import { CaptureSheet } from '@/features/capture/CaptureSheet';
 import { EditTransactionSheet } from '@/features/transactions/EditTransactionSheet';
@@ -25,6 +26,7 @@ import { useCloudMigration } from '@/features/auth/CloudMigration';
 import { HomePage } from '@/features/home/HomePage';
 import { useAutoSaveProcessor } from '@/lib/saving';
 import { useWidget } from '@/lib/widget';
+import { useScreenPrivacy } from '@/lib/screenPrivacy';
 import { TransactionsPage } from '@/features/transactions/TransactionsPage';
 
 const BudgetPage = lazy(() => import('@/features/budget/BudgetPage'));
@@ -182,6 +184,7 @@ export function App() {
   useLaunchParams();
   useAutoSaveProcessor();
   useWidget();
+  useScreenPrivacy();
   const migration = useCloudMigration();
 
   useEffect(() => {
@@ -239,6 +242,7 @@ export function App() {
       <IosInstallHint />
       <ConfirmHost />
       {migration.sheet}
+      {isCapacitor() && <UpdateSheet />}
     </>
   );
 }

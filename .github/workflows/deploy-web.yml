@@ -44,6 +44,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @fina/web build
+        env:
+          # Política de seguridad (CSP) dentro de la página: GitHub Pages no deja poner encabezados.
+          WEB_CSP: '1'
       - uses: actions/upload-artifact@v4
         with:
           name: web-dist

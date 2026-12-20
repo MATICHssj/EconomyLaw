@@ -1,4 +1,8 @@
 import { z } from 'zod';
+
+// Sin "eval": así la app funciona con una política de seguridad estricta (CSP)
+// y el navegador no reporta bloqueos. Validar es apenas un poco más lento.
+z.config({ jitless: true });
 import { PERSONAS } from './personas';
 
 /**

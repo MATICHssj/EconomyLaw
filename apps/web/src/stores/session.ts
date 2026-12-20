@@ -162,12 +162,25 @@ export const useSession = create<SessionState>((set, get) => ({
   },
 
   async signOut() {
-    const { mode } = get();
+    const { mode, user } = get();
     writeMode(null);
+    if (mode === 'firebase' && user) {
+      // Antes de salir: este dispositivo deja de recibir avisos de la cuenta.
+      const { forgetThisDevice } = await import('@/lib/notifications');
+      await forgetThisDevice(user.uid).catch(() => {});
+    }
     useData.getState().detach();
     if (mode === 'firebase') {
       const fb = await import('@/lib/firebase');
       await fb.logOut();
+      // No dejar rastro en el teléfono: copia sin internet, widget y avisos.
+      const { clearWidget } = await import('@/lib/widget');
+      const { cancelLocalReminders } = await import('@/lib/notifications');
+      await Promise.allSettled([fb.clearCloudCache(), clearWidget(), cancelLocalReminders()]);
+      set({ status: 'signedOut', mode: null, user: null });
+      // Empieza limpio (nada de la cuenta anterior queda en memoria).
+      location.reload();
+      return;
     }
     set({ status: config.firebase ? 'signedOut' : 'ready', mode: null, user: null });
     if (!config.firebase) get().startLocal();
