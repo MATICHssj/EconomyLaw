@@ -13,6 +13,7 @@
   "workerUrl": "",
   "whatsappNumber": "",
   "emailDomain": "",
+  "androidApp": false,
   "appStoreUrl": "",
   "playStoreUrl": "",
   "feedbackEmail": "",

@@ -17,12 +17,14 @@ Esta guía es para ti, sin tecnicismos. Todo lo que aparece aquí es **gratis y 
 
 ---
 
+> **Solo la web (lo más rápido para compartir Fina):** basta el paso 1. Se instala desde el navegador en Android y iPhone, y los datos quedan en cada dispositivo. Los pasos 2 y 3 agregan cuentas y nube. El APK (paso 4) está en pausa: se compila solo a mano y, cuando esté publicado con tu llave, pon `"androidApp": true` en `apps/web/src/app.public.json` para ofrecerlo en Instalar.
+
 ## 1. Unir el Pull Request y activar la página
 
 1. En GitHub abre tu repositorio **MATICHssj/EconomyLaw** → pestaña **Pull requests** → abre el de Fina.
 2. Baja hasta el final y toca el botón verde **“Merge pull request”** → **“Confirm merge”**. (O dime “une el PR” y lo hago yo.)
 3. Ve a **Settings** (Configuración) del repositorio → menú izquierdo **Pages** → en **“Source”** elige **“GitHub Actions”**. No hay que guardar nada más.
-4. Ve a la pestaña **Actions**. Verás “Publicar web” y “APK de Android” trabajando (círculo amarillo). Espera a que queden en verde ✅ (3 a 8 minutos).
+4. Ve a la pestaña **Actions**. Verás “Publicar web” trabajando (círculo amarillo). Espera a que quede en verde ✅ (3 a 8 minutos).
 5. Tu app queda en **`https://matichssj.github.io/EconomyLaw/`** y la página de descarga en **`https://matichssj.github.io/EconomyLaw/descargar/`**.
 
 En este punto la app ya funciona, pero **sin cuenta** (cada teléfono guarda lo suyo). Los pasos 2 a 4 activan Google y la nube.

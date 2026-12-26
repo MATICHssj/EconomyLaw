@@ -38,6 +38,11 @@ export const config = {
   whatsappNumber: env.VITE_WHATSAPP_NUMBER || pub.whatsappNumber,
   apkUrl:
     env.VITE_APK_URL ?? 'https://github.com/MATICHssj/EconomyLaw/releases/latest/download/fina.apk',
+  /**
+   * ¿Ya hay APK publicado? Mientras sea false, en Android se ofrece la app web
+   * (instalable desde el navegador) y no se enlaza un archivo que no existe.
+   */
+  androidApp: pub.androidApp,
   emailDomain: env.VITE_EMAIL_DOMAIN || pub.emailDomain,
   /** Cuando la app esté en las tiendas, la página Instalar manda ahí. */
   appStoreUrl: env.VITE_APP_STORE_URL || pub.appStoreUrl,

@@ -75,10 +75,26 @@ test('anotar con formulario: monto, en qué fue y "ayer"', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Pagos' })).toBeVisible();
 });
 
-test('la página de descarga muestra el botón de Android', async ({ page }) => {
+test('la página de descarga ofrece la web, y el APK solo si ya existe', async ({ page }) => {
+  const api = 'https://api.github.com/repos/**';
+  const cors = { 'Access-Control-Allow-Origin': '*' };
+  await page.route(api, (r) => r.fulfill({ status: 404, headers: cors, json: {} }));
   await page.goto('./descargar/index.html');
-  await expect(page.getByRole('link', { name: 'Descargar para Android' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Cómo instalarla' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Abrir Fina' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Descargar para Android' })).toBeHidden();
+
+  await page.unroute(api);
+  await page.route(api, (r) =>
+    r.fulfill({
+      headers: cors,
+      json: { tag_name: 'v0.1.9', assets: [{ name: 'fina.apk', size: 9_000_000 }] },
+    }),
+  );
+  await page.reload();
+  await expect(page.getByRole('link', { name: 'Descargar para Android' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Abrir Fina' })).toBeHidden();
+  await expect(page.getByText('Permitir de esta fuente')).toBeVisible();
 });
 
 test('estudiante: "me dieron 500 de domingo" y "copias 12" con sus categorías', async ({ page }) => {

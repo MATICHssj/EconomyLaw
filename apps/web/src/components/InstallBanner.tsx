@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { Download, X } from 'lucide-react';
+import { config } from '@/config';
 import { isCapacitor, isStandalone, platform } from '@/lib/pwa';
 
 const SNOOZE = 'fina:install-snooze';
@@ -28,7 +29,9 @@ export function InstallBanner() {
       <Download className="h-5 w-5 shrink-0 text-accent-600" strokeWidth={1.75} aria-hidden />
       <p className="min-w-0 flex-1 text-sm text-ink">
         {p === 'android'
-          ? 'Instala la app de Android: con su ícono y sin depender de Chrome.'
+          ? config.androidApp
+            ? 'Instala la app de Android: con su ícono y sin depender de Chrome.'
+            : 'Instala Fina en tu teléfono: con su ícono y funciona sin internet.'
           : 'Agrega Fina a tu iPhone: con su ícono y funciona sin internet.'}
       </p>
       <Link
