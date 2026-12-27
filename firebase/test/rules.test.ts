@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, arrayUnion, deleteDoc, collection, getDocs } from 'firebase/firestore';
+import { arrayRemove, arrayUnion, collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
 
 let env: RulesTestEnvironment;
 const tx = (id: string, extra: Record<string, unknown> = {}) => ({ id, kind: 'expense', amountCents: 3000, amountMxnCents: 3000, date: '2025-11-20', description: 'galleta', tags: [], ...extra });
@@ -159,6 +159,24 @@ describe('hogar / pareja', () => {
     await assertSucceeds(setDoc(doc(beto, 'households/h1/transactions/t1'), tx('t1')));
     await assertSucceeds(getDoc(doc(ana, 'households/h1/transactions/t1')));
     await assertFails(getDoc(doc(eve, 'households/h1/transactions/t1')));
+    // Totales compartidos: cada quien escribe solo los suyos y extraños no los ven
+    const sum = (uid: string) => ({ uid, updatedAt: '2026-12-01', months: {}, now: {}, cards: [], shares: ['earned'] });
+    await assertSucceeds(setDoc(doc(beto, 'households/h1/summaries/beto'), sum('beto')));
+    await assertSucceeds(getDoc(doc(ana, 'households/h1/summaries/beto')));
+    await assertFails(getDoc(doc(eve, 'households/h1/summaries/beto')));
+    await assertFails(setDoc(doc(ana, 'households/h1/summaries/beto'), sum('beto')));
+    await assertFails(deleteDoc(doc(ana, 'households/h1/summaries/beto')));
+    await assertFails(setDoc(doc(eve, 'households/h1/summaries/eve'), sum('eve')));
+    await assertFails(setDoc(doc(beto, 'households/h1/summaries/beto'), { ...sum('beto'), transactions: [] }));
+    await assertSucceeds(deleteDoc(doc(beto, 'households/h1/summaries/beto')));
+    // Salir: quita sus totales y a sí mismo en un solo paso
+    await assertSucceeds(setDoc(doc(beto, 'households/h1/summaries/beto'), sum('beto')));
+    const salir = writeBatch(beto);
+    salir.delete(doc(beto, 'households/h1/summaries/beto'));
+    salir.update(doc(beto, 'households/h1'), { members: arrayRemove('beto') });
+    await assertSucceeds(salir.commit());
+    await assertFails(getDoc(doc(beto, 'households/h1')));
+    await assertSucceeds(updateDoc(doc(beto, 'households/h1'), { members: arrayUnion('beto'), 'memberNames.beto': 'Beto', joinCode: 'ABCDEF' }));
     // Nadie puede expulsar a otro
     await assertFails(updateDoc(doc(beto, 'households/h1'), { members: ['beto'] }));
     // Un código vencido no sirve

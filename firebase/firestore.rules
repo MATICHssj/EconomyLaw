@@ -186,6 +186,21 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/householdInvites/$(request.resource.data.joinCode)).data.expiresAtMs > request.time.toMillis();
       allow delete: if false;
 
+      // Totales que cada quien elige compartir (nunca sus movimientos): los lee el hogar y
+      // solo su dueño los escribe o los quita.
+      match /summaries/{uid} {
+        allow read: if isMember(hid);
+        allow create, update: if isMember(hid) && request.auth.uid == uid
+          && request.resource.data.uid == uid
+          && request.resource.data.keys().hasOnly(['uid', 'updatedAt', 'months', 'now', 'cards', 'shares'])
+          && smallString(request.resource.data.updatedAt, 40)
+          && request.resource.data.months is map && request.resource.data.months.size() <= 3
+          && request.resource.data.now is map && request.resource.data.now.size() <= 8
+          && request.resource.data.cards is list && request.resource.data.cards.size() <= 20
+          && request.resource.data.shares is list && request.resource.data.shares.size() <= 4;
+        allow delete: if isMember(hid) && request.auth.uid == uid;
+      }
+
       match /{col}/{docId} {
         allow read: if isMember(hid) && allowedCollection(col);
         allow create, update: if isMember(hid) && allowedCollection(col)

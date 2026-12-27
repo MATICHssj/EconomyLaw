@@ -1,3 +1,4 @@
+import { leaveHousehold } from './household';
 import { openDB } from 'idb';
 import { COLLECTIONS, type Settings } from '@fina/core';
 import { config, hasWorker } from '@/config';
@@ -111,6 +112,12 @@ function clearLocalProgress() {
 
 const usesServer = () => useSession.getState().mode === 'firebase' && hasWorker();
 
+/** Sin servidor: sal del hogar antes de borrar, para no dejar tus totales a la vista. */
+async function leaveCloudHousehold() {
+  const h = useData.getState().household;
+  if (h && !h.local) await leaveHousehold(h.id);
+}
+
 /** Borra tus datos (movimientos, cuentas, metas, perfil…) y conserva cuenta, PIN y apariencia. */
 export async function resetEverything(opts: { code?: string; keepRescue: boolean }): Promise<void> {
   const s = useData.getState();
@@ -123,6 +130,7 @@ export async function resetEverything(opts: { code?: string; keepRescue: boolean
     await workerFetch('/api/account/reset', { code: opts.code, device: deviceLabel() });
   } else {
     if (!s.backend) throw new Error('No hay datos que borrar.');
+    await leaveCloudHousehold();
     await s.backend.wipe();
     await s.updateSettings(kept);
   }
@@ -141,6 +149,7 @@ export async function deleteAccount(opts: { code?: string }): Promise<void> {
   if (usesServer()) {
     await workerFetch('/api/account/delete', { code: opts.code, device: deviceLabel() });
   } else {
+    await leaveCloudHousehold();
     await s.backend?.wipe();
     if (session.mode === 'firebase' && config.firebase) {
       const fb = await import('@/lib/firebase');

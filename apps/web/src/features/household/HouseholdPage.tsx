@@ -56,11 +56,18 @@ function LocalSetup() {
   const [myName, setMyName] = useState(profileName);
   const [partnerName, setPartnerName] = useState('');
   const [usual, setUsual] = useState<DayWhose>('mine');
+  const [phones, setPhones] = useState<'each' | 'one'>('each');
   const [busy, setBusy] = useState(false);
   async function start() {
     setBusy(true);
     try {
-      await createLocalHousehold({ myName, partnerName, splitMode: 'equal', usualWhose: usual });
+      await createLocalHousehold({
+        myName,
+        partnerName,
+        splitMode: 'equal',
+        usualWhose: usual,
+        perPhone: phones === 'each',
+      });
       toast('Listo: ya pueden llevar su dinero en pareja.', 'success');
     } catch (e) {
       toast((e as Error).message, 'error');
@@ -92,6 +99,23 @@ function LocalSetup() {
           placeholder="Sam"
         />
         <div>
+          <p className="mb-1.5 text-sm font-medium text-ink">¿Dónde anota cada quien?</p>
+          <Segmented<'each' | 'one'>
+            label="¿Dónde anota cada quien?"
+            value={phones}
+            onChange={setPhones}
+            options={[
+              { value: 'each', label: 'Cada quien en su teléfono' },
+              { value: 'one', label: 'Los dos en este' },
+            ]}
+          />
+          <p className="mt-1.5 text-xs text-muted">
+            {phones === 'each'
+              ? 'Aquí llevas lo tuyo y lo que pagues de los dos. Tu pareja hace lo mismo en el suyo.'
+              : 'Los dos anotan aquí y marcan de quién es cada cuenta y cada gasto.'}
+          </p>
+        </div>
+        <div>
           <p className="mb-1.5 text-sm font-medium text-ink">En el día a día, normalmente…</p>
           <Segmented<DayWhose>
             label="En el día a día, normalmente"
@@ -110,9 +134,13 @@ function LocalSetup() {
           Empezar en pareja
         </Button>
         <p className="text-xs text-muted">
-          Se guarda solo en este teléfono y lo usan los dos aquí. Se reparte 50 / 50; luego lo
-          pueden cambiar (según ingreso, una persona pone el dinero, fondo común…).
-          {hasCloud() && ' ¿Cada quien con su teléfono? Entra con tu cuenta e invita a tu pareja.'}
+          Se reparte 50 / 50; luego lo pueden cambiar (según ingreso, una persona pone el dinero,
+          fondo común…).{' '}
+          {phones === 'one'
+            ? 'Se guarda solo en este teléfono.'
+            : hasCloud()
+              ? 'Por ahora se guarda solo en este teléfono. Para juntar lo de los dos, entra con tu cuenta e invita a tu pareja.'
+              : 'Por ahora se guarda solo en este teléfono. Juntar los dos teléfonos llegará con las cuentas.'}
         </p>
       </Card>
     </div>
@@ -320,11 +348,29 @@ function HouseholdView({ household }: { household: Household }) {
       <PageHeader
         title={`${household.name}`}
         subtitle={
-          household.local ? 'Los dos en este teléfono' : `${household.members.length} integrantes`
+          household.perPhone
+            ? 'Cada quien en su teléfono'
+            : household.local
+              ? 'Los dos en este teléfono'
+              : `${household.members.length} integrantes`
         }
         back
       />
       <DayToDay household={household} />
+      {household.local && (
+        <Card className="space-y-2">
+          <CardTitle>¿Dónde anota cada quien?</CardTitle>
+          <Segmented<'each' | 'one'>
+            label="¿Dónde anota cada quien?"
+            value={household.perPhone ? 'each' : 'one'}
+            onChange={(v) => void updateHousehold(household.id, { perPhone: v === 'each' })}
+            options={[
+              { value: 'each', label: 'Cada quien en su teléfono' },
+              { value: 'one', label: 'Los dos en este' },
+            ]}
+          />
+        </Card>
+      )}
       <Card>
         <CardTitle>Cuentas claras · {formatMonthKey(month)}</CardTitle>
         <HouseholdSummary household={household} month={balance} names={names} uid={uid} />

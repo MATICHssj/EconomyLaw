@@ -17,13 +17,8 @@ import {
   type Transaction,
 } from '@fina/core';
 import { commitWithUndo, currentSpace, defaultAccountId } from '@/lib/actions';
-import {
-  defaultSaveTarget,
-  hasSaveTarget,
-  moveToSavings,
-  saveTargetLabel,
-} from '@/lib/saving';
-import { useFinance } from '@/lib/finance';
+import { defaultSaveTarget, hasSaveTarget, moveToSavings, saveTargetLabel } from '@/lib/saving';
+import { useFinance, useMoneyDocs } from '@/lib/finance';
 import { useFeatures } from '@/lib/features';
 import { useData, useDocs } from '@/stores/data';
 import { Button, Card, CardTitle, Money } from '@/components/ui';
@@ -51,8 +46,7 @@ const write = (k: string, v: string) => {
 export function IncomeSplitCard() {
   const f = useFinance();
   const on = useFeatures();
-  const txs = useDocs('transactions');
-  const accounts = useDocs('accounts');
+  const { accounts, transactions: txs } = useMoneyDocs();
   const [dismissed, setDismissed] = useState(() => read('fina:split-done'));
   const settings = useData((s) => s.settings);
   const splitSavePct =
@@ -190,7 +184,7 @@ export function IncomeSplitCard() {
 /** Los primeros días del mes: así te fue el mes pasado (con link al resumen completo). */
 export function MonthCloseCard() {
   const f = useFinance();
-  const txs = useDocs('transactions');
+  const { transactions: txs } = useMoneyDocs();
   const plans = useDocs('installmentPlans');
   const categories = useData((s) => s.data.categories);
   const last = addMonthsKey(monthKey(f.today), -1);

@@ -26,6 +26,7 @@ test('pareja en este teléfono: hoy compartimos todo y luego ese día cada quien
   await page.getByRole('button', { name: 'Empezar en pareja' }).click();
   await expect(page.getByRole('heading', { name: 'Ale y Sam' })).toBeVisible();
   await expect(page.getByText('El día a día')).toBeVisible();
+  await expect(page.getByText('Cada quien en su teléfono').first()).toBeVisible();
 
   // Inicio: hoy compartimos todo.
   await page.getByRole('link', { name: 'Inicio', exact: true }).click();
@@ -64,6 +65,20 @@ test('pareja en este teléfono: hoy compartimos todo y luego ese día cada quien
   await expect(
     page.getByRole('button', { name: /Cómo pagaron este día: De los dos/ }),
   ).toBeVisible();
+
+  // Inicio: en Personal cuenta solo mi mitad; en Pareja, todo.
+  await page.getByRole('link', { name: 'Inicio', exact: true }).click();
+  await expect(page.getByRole('radio', { name: 'Personal' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await expect(page.locator('main')).toContainText('$250');
+  await page.getByRole('radio', { name: 'Pareja', exact: true }).click();
+  await expect(page.locator('li').filter({ hasText: 'Gastaron' }).first()).toContainText('$500');
+  await expect(page.getByText(/Lo personal de Sam vive en su teléfono/)).toBeVisible();
+  // Se recuerda al volver a abrir.
+  await page.reload();
+  await expect(page.getByText('Gastaron')).toBeVisible();
 
   expect(errors).toEqual([]);
 });

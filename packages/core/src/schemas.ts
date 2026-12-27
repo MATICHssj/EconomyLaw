@@ -233,6 +233,15 @@ export const PaySplitPlanSchema = z.object({
 });
 export type PaySplitPlan = z.infer<typeof PaySplitPlanSchema>;
 
+/** Qué totales tuyos ve tu pareja (nunca tus movimientos). */
+export const CoupleShareSchema = z.object({
+  earned: z.boolean().default(false),
+  spent: z.boolean().default(false),
+  have: z.boolean().default(false),
+  cards: z.boolean().default(false),
+});
+export type CoupleShare = z.infer<typeof CoupleShareSchema>;
+
 export const SettingsSchema = z.object({
   theme: z.enum(['system', 'light', 'dark']).default('system'),
   accent: z.enum(['indigo', 'violet', 'blue', 'emerald']).default('indigo'),
@@ -290,6 +299,8 @@ export const SettingsSchema = z.object({
   saving: SavingSettingsSchema.default(SavingSettingsSchema.parse({})),
   /** Reparte tu quincena: tus conceptos (ahorro, lo de mamá, gastos, inversión…). */
   paySplit: PaySplitPlanSchema.optional(),
+  /** En pareja con dos cuentas: qué totales tuyos ve tu pareja. Todo empieza apagado. */
+  coupleShare: CoupleShareSchema.default(CoupleShareSchema.parse({})),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 
@@ -900,6 +911,8 @@ export const HouseholdSchema = z.object({
   dayWhose: z.object({ date: isoDate, whose: z.enum(['mine', 'both']) }).optional(),
   /** Pareja en un solo teléfono (sin cuenta): el hogar vive solo en este dispositivo. */
   local: z.boolean().optional(),
+  /** Sin cuenta pero cada quien en su teléfono: aquí solo está lo tuyo y lo que anotes de los dos. */
+  perPhone: z.boolean().optional(),
   createdBy: z.string(),
   createdAt: z.string(),
   joinCode: z.string().optional(),

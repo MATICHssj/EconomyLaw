@@ -67,6 +67,7 @@ test('yo, mi pareja y los dos', async ({ page }) => {
   await start(page, true);
   await page.goto('./#/hogar');
   await page.getByLabel('Nombre de tu pareja').fill('Sam');
+  await page.getByRole('radio', { name: 'Los dos en este' }).click();
   await page.getByRole('button', { name: 'Empezar en pareja' }).click();
   await page.getByRole('link', { name: 'Ver lo tuyo, lo de tu pareja y lo de los dos' }).click();
   await expect(page.getByText('Gastaron')).toBeVisible();

@@ -10,8 +10,10 @@ export function OwnerField({
   value: string | undefined;
   onChange: (v: string | undefined) => void;
 }) {
-  const { partner } = usePartner();
+  const { partner, household } = usePartner();
   if (!partner) return null;
+  // Con cada quien en su teléfono, las cuentas de tu pareja están en el suyo.
+  const onePhone = !!household?.local && !household.perPhone;
   return (
     <div>
       <p className="mb-1.5 text-sm font-medium text-ink">¿De quién es?</p>
@@ -21,7 +23,9 @@ export function OwnerField({
         onChange={(v) => onChange(v === 'me' ? undefined : v === BOTH ? BOTH : partner.uid)}
         options={[
           { value: 'me', label: 'Mía' },
-          { value: 'partner', label: `De ${partner.name}` },
+          ...(onePhone || value === partner.uid
+            ? [{ value: 'partner', label: `De ${partner.name}` }]
+            : []),
           { value: BOTH, label: 'De los dos' },
         ]}
       />

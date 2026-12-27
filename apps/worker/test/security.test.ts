@@ -77,6 +77,9 @@ describe('códigos de seguridad por correo', () => {
   it('reiniciar: con el código correcto borra tus datos y conserva cuenta, seguridad y apariencia', async () => {
     const { call, store, mailer, lastCode } = setup();
     await seed(store);
+    await store.patch('users/ana', { profile: { householdId: 'h1' } });
+    await store.set('households/h1', { members: ['ana', 'beto'] });
+    await store.set('households/h1/summaries/ana', { uid: 'ana' });
     await call('/api/security/code', { purpose: 'reset' });
     const code = lastCode();
     const bad = await call('/api/account/reset', { code: code === '000000' ? '111111' : '000000' });
@@ -89,6 +92,8 @@ describe('códigos de seguridad por correo', () => {
     expect(await store.list('users/ana/transactions')).toHaveLength(0);
     expect(await store.list('users/ana/accounts')).toHaveLength(0);
     expect(await store.list('users/ana/devices')).toHaveLength(1);
+    expect(await store.get('households/h1/summaries/ana')).toBeNull();
+    expect(await store.get('households/h1')).toEqual({ members: ['beto'] });
     expect(await store.get('users/ana')).toEqual({ settings: { theme: 'dark', pinEnabled: true } });
     expect(mailer.sent.at(-1)!.subject).toBe('Se reinició tu Fina');
     expect(mailer.sent.at(-1)!.text).toContain('Chrome en Android');

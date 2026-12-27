@@ -6,6 +6,7 @@ import {
   monthEnd,
   monthKey,
   monthStart,
+  type CoupleShare,
   type PersonMoney,
 } from '@fina/core';
 import {
@@ -17,6 +18,7 @@ import {
   PageHeader,
   Segmented,
   Tip,
+  Toggle,
 } from '@/components/ui';
 import { useCardPots } from '@/lib/cardpots';
 import { useToday } from '@/lib/finance';
@@ -35,13 +37,67 @@ const NOW_ROWS: Row[] = [
   { key: 'cardsCents', label: 'Debe en tarjetas', hint: 'Lo que le toca pagar.' },
 ];
 
-/** Yo, mi pareja y los dos: cada quien lleva lo suyo y aquí se junta. */
+/** La misma vista del panel Pareja de Inicio, en su propia pantalla. */
 export default function CouplePage() {
+  return (
+    <div className="space-y-4">
+      <PageHeader
+        title="Yo, mi pareja y los dos"
+        subtitle="Cada quien lleva lo suyo; aquí se junta."
+        back
+      />
+      <CouplePanel />
+    </div>
+  );
+}
+
+const SHARE_OPTIONS: Array<{ key: keyof CoupleShare; label: string; hint: string }> = [
+  { key: 'earned', label: 'Cuánto gano', hint: 'El total que te entró en el mes.' },
+  { key: 'spent', label: 'Cuánto gasto y pago', hint: 'Solo el total, no en qué.' },
+  { key: 'have', label: 'Cuánto tengo e invierto', hint: 'La suma, no cada cuenta.' },
+  { key: 'cards', label: 'Cuánto debo en tarjetas', hint: 'El nombre y el saldo de cada una.' },
+];
+
+/** Dos cuentas: cada quien decide qué totales suyos ve la otra persona. */
+function ShareCard({ partnerName }: { partnerName: string }) {
+  const share = useData((s) => s.settings.coupleShare);
+  const update = useData((s) => s.updateSettings);
+  return (
+    <Card className="space-y-3">
+      <CardTitle>Qué ve {partnerName} de lo tuyo</CardTitle>
+      <p className="text-sm text-muted">
+        Solo totales de este mes y el pasado. Tus movimientos personales nunca se comparten.
+      </p>
+      {SHARE_OPTIONS.map((o) => (
+        <Toggle
+          key={o.key}
+          label={o.label}
+          description={o.hint}
+          checked={share[o.key]}
+          onChange={(v) => void update({ coupleShare: { ...share, [o.key]: v } })}
+        />
+      ))}
+    </Card>
+  );
+}
+
+const SHARE_OF: Record<Row['key'], keyof CoupleShare> = {
+  earnedCents: 'earned',
+  spentCents: 'spent',
+  paidCents: 'spent',
+  haveCents: 'have',
+  investedCents: 'have',
+  cardsCents: 'cards',
+};
+
+/** Panel Pareja: lo que gana, gasta, tiene y debe cada quien, y los dos juntos. */
+export function CouplePanel() {
   const { household, uid, partner } = usePartner();
   const accounts = useData((s) => s.data.accounts);
   const transactions = useData((s) => s.data.transactions);
   const investments = useData((s) => s.data.investments);
   const cards = useCardPots();
+  const summaries = useData((s) => s.summaries);
   const today = useToday();
   const [view, setView] = useState<string>('both');
   const [last, setLast] = useState(false);
@@ -59,21 +115,45 @@ export default function CouplePage() {
             cards,
             from: monthStart(month),
             to: monthEnd(month),
+            month,
+            summaries: summaries ?? [],
           })
         : null,
-    [household, uid, accounts, cards, transactions, investments, month],
+    [household, uid, accounts, cards, transactions, investments, month, summaries],
   );
   if (!d || !partner || !household)
     return (
-      <div className="space-y-4">
-        <PageHeader title="Yo, mi pareja y los dos" back />
-        <EmptyState
-          emoji="i:people"
-          title="Primero activen el modo pareja"
-          text="Cada quien lleva su dinero como quiera y aquí ven lo de cada uno y lo de los dos juntos."
-          action={<LinkButton to="/hogar">Activar modo pareja</LinkButton>}
-        />
-      </div>
+      <EmptyState
+        emoji="i:people"
+        title={household ? 'Falta que se una tu pareja' : 'Primero activen el modo pareja'}
+        text={
+          household
+            ? 'Mándale tu código de invitación. Entra con su cuenta en su teléfono y aquí ven lo de los dos.'
+            : 'Cada quien lleva su dinero como quiera y aquí ven lo de cada uno y lo de los dos juntos.'
+        }
+        action={
+          <LinkButton to="/hogar">
+            {household ? 'Invitar a mi pareja' : 'Activar modo pareja'}
+          </LinkButton>
+        }
+      />
+    );
+  const partnerSummary = summaries?.find((s) => s.uid === partner.uid);
+  /** Lo personal de tu pareja que no está en este teléfono y no comparte. */
+  const partial = (p: PersonMoney, key: Row['key']) =>
+    p.uid === partner.uid &&
+    (household.local ? !!household.perPhone : !partnerSummary?.shares.includes(SHARE_OF[key]));
+  const anyPartial = [...MONTH_ROWS, ...NOW_ROWS].some((r) =>
+    d.people.some((p) => partial(p, r.key)),
+  );
+  const amount = (p: PersonMoney, key: Row['key'], className: string) =>
+    partial(p, key) && p[key] === 0 ? (
+      <span className="shrink-0 text-xs text-muted">sin datos</span>
+    ) : (
+      <span className={className}>
+        <Money cents={p[key]} />
+        {partial(p, key) && '*'}
+      </span>
     );
   const name = (p: PersonMoney) => (p.uid === uid ? 'Tú' : p.name);
   const single = d.people.find((p) => p.uid === view);
@@ -88,9 +168,7 @@ export default function CouplePage() {
               <span className="font-medium text-ink">{r.label}</span>
               <span className="block text-xs text-muted">{r.hint}</span>
             </dt>
-            <dd>
-              <Money cents={single[r.key]} className="font-bold text-ink" />
-            </dd>
+            <dd>{amount(single, r.key, 'font-bold text-ink')}</dd>
           </div>
         ))}
       </dl>
@@ -125,7 +203,7 @@ export default function CouplePage() {
                         style={{ width: `${(Math.max(0, p[r.key]) / max) * 100}%` }}
                       />
                     </span>
-                    <Money cents={p[r.key]} className="shrink-0 text-ink" />
+                    {amount(p, r.key, 'shrink-0 text-ink')}
                   </li>
                 ))}
               </ul>
@@ -137,11 +215,6 @@ export default function CouplePage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader
-        title="Yo, mi pareja y los dos"
-        subtitle="Cada quien lleva lo suyo; aquí se junta."
-        back
-      />
       <Segmented
         label="¿De quién?"
         value={view}
@@ -180,16 +253,39 @@ export default function CouplePage() {
           ¿Quién debe qué en las tarjetas?
         </LinkButton>
       </Card>
-      {household.local ? (
-        !partnerOwns && (
-          <Tip>
-            Para ver lo de {partner.name}, abre sus cuentas y tarjetas en Cuentas → Editar y elige{' '}
-            <b>De {partner.name}</b> en “¿De quién es?”.
-          </Tip>
-        )
-      ) : (
+      {!!partnerSummary?.cards.length && view !== uid && (
+        <Card>
+          <CardTitle>Tarjetas de {partner.name}</CardTitle>
+          <ul className="space-y-2">
+            {partnerSummary.cards.map((c, i) => (
+              <li key={i} className="flex justify-between gap-3 text-ink">
+                <span className="min-w-0 truncate">{c.name}</span>
+                <Money cents={c.owedCents} className="font-semibold" />
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+      {anyPartial && (
         <Tip>
-          Lo personal de {partner.name} es privado: aquí solo entra lo tuyo y lo que comparten.
+          {household.perPhone ? (
+            <>
+              * Lo personal de {partner.name} vive en su teléfono. Cuando los dos entren con su
+              cuenta, aquí se juntará lo que cada quien elija compartir.
+            </>
+          ) : (
+            <>
+              * {partner.name} no comparte ese total: solo cuenta lo que ven los dos. Lo puede
+              prender en su teléfono, en este mismo panel.
+            </>
+          )}
+        </Tip>
+      )}
+      {!household.local && <ShareCard partnerName={partner.name} />}
+      {household.local && !household.perPhone && !partnerOwns && (
+        <Tip>
+          Para ver lo de {partner.name}, abre sus cuentas y tarjetas en Cuentas → Editar y elige{' '}
+          <b>De {partner.name}</b> en “¿De quién es?”.
         </Tip>
       )}
     </div>

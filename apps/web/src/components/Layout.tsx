@@ -17,6 +17,7 @@ import { Logo } from './Logo';
 import { InstallBanner, isInstalled } from './InstallBanner';
 import { QuickCaptureBar } from '@/features/capture/QuickCaptureBar';
 import { SwipeTabs } from './SwipeTabs';
+import { CoupleSharePublisher } from '@/lib/coupleShare';
 import { useScrollManagement } from '@/lib/navigation';
 
 interface NavItem {
@@ -102,6 +103,7 @@ export function Layout({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="min-w-0 flex-1">
+        <CoupleSharePublisher />
         <InstallBanner />
         {swUpdate && (
           <div className="flex items-center justify-center gap-3 bg-accent-600 px-4 py-2 text-sm text-white">

@@ -16,7 +16,7 @@ import {
   quincenaOf,
   summarizePeriod,
 } from '@fina/core';
-import { useFinance } from '@/lib/finance';
+import { useFinance, useMoneyDocs } from '@/lib/finance';
 import { DueSoonStrip } from '@/features/payments/DueSoon';
 import { useData, useDocs } from '@/stores/data';
 import { useUI } from '@/stores/ui';
@@ -38,8 +38,7 @@ export function KeyNumbers() {
   const settings = useData((s) => s.settings);
   const on = useFeatures();
   const loans = useData((s) => s.data.loans);
-  const accounts = useDocs('accounts');
-  const txs = useDocs('transactions');
+  const { accounts, transactions: txs } = useMoneyDocs();
   const plans = useDocs('installmentPlans');
   const openCheck = useUI((s) => s.setBalanceCheck);
   const byQuincena = settings.periodView === 'quincena';
