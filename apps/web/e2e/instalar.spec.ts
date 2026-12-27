@@ -15,30 +15,27 @@ async function startWithDemo(page: Page) {
   await expect(page.getByText(/Buen[oa]s/)).toBeVisible();
 }
 
-test('instalar en Android: la app de verdad (APK), no la de Chrome', async ({ page }) => {
+test('instalar en Android: la app web mientras no haya APK', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await startWithDemo(page);
 
   // En el navegador del celular aparece el aviso para instalar.
   const banner = page.getByText(
-    'Instala la app de Android: con su ícono y sin depender de Chrome.',
+    'Instala Fina en tu teléfono: con su ícono y funciona sin internet.',
   );
   await expect(banner).toBeVisible();
   await page.getByRole('link', { name: 'Instalar', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Instala Fina' })).toBeVisible();
   await expect(banner).toBeHidden();
 
-  // Android viene elegido: un solo botón al APK y los pasos.
+  // Android viene elegido, con los pasos de la web y sin enlazar un APK que no existe.
   await expect(page.getByRole('radio', { name: 'Android' })).toHaveAttribute(
     'aria-checked',
     'true',
   );
-  const apk = page.getByRole('link', { name: 'Descargar Fina para Android' });
-  await expect(apk).toHaveAttribute('href', /fina\.apk$/);
-  await expect(page.getByText(/no depende de Chrome/)).toBeVisible();
-  await expect(page.getByText('Permitir de esta fuente')).toBeVisible();
-  await expect(page.getByText(/Desde Chrome/)).toHaveCount(0);
+  await expect(page.getByText('Agregar a la pantalla principal')).toBeVisible();
+  await expect(page.locator('a[href$=".apk"]')).toHaveCount(0);
 
   // iPhone: desde Safari, agregar a la pantalla de inicio.
   await page.getByRole('radio', { name: 'iPhone' }).click();

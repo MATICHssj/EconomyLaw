@@ -9,7 +9,7 @@ import {
   Smartphone,
   WifiOff,
 } from 'lucide-react';
-import { config } from '@/config';
+import { config, hasCloud } from '@/config';
 import { isCapacitor, isStandalone, platform } from '@/lib/pwa';
 import { toast, useUI } from '@/stores/ui';
 import { Button, Card, CardTitle, PageHeader, Segmented } from '@/components/ui';
@@ -35,7 +35,7 @@ function Steps({ children }: { children: React.ReactNode }) {
 const linkClass =
   'flex h-12 items-center justify-center gap-2 rounded-xl px-4 font-semibold transition';
 
-/** Cómo instalar Fina: Android = app de verdad (APK), iPhone = desde Safari, compu = programa. */
+/** Cómo instalar Fina: Android = APK si ya está publicado, si no la app web, iPhone = desde Safari, compu = programa. */
 export default function InstallPage() {
   const installEvent = useUI((s) => s.installEvent);
   const setInstallEvent = useUI((s) => s.setInstallEvent);
@@ -84,7 +84,59 @@ export default function InstallPage() {
         ]}
       />
 
-      {device === 'android' && (
+      {device === 'android' && !config.androidApp && !inApp && (
+        <Card className="space-y-4">
+          <CardTitle>
+            <span className="flex items-center gap-2">
+              <Smartphone className="h-5 w-5" strokeWidth={1.75} aria-hidden /> Android
+            </span>
+          </CardTitle>
+          <p className="text-sm text-muted">
+            Se instala desde <b className="text-ink">Chrome</b>. Queda con su ícono, abre en su
+            propia ventana y funciona sin internet.
+          </p>
+          {installEvent && detected === 'android' && (
+            <Button
+              block
+              size="lg"
+              onClick={async () => {
+                await installEvent.prompt();
+                await installEvent.userChoice;
+                setInstallEvent(null);
+              }}
+            >
+              <Download className="h-5 w-5" aria-hidden /> Instalar Fina
+            </Button>
+          )}
+          <Steps>
+            <li>
+              Abre esta página en <b>Chrome</b>. Si llegaste desde WhatsApp o Instagram, toca el
+              menú <b>⋮</b> y elige <b>“Abrir en Chrome”</b>.
+            </li>
+            <li>
+              Toca el menú <b>⋮</b> de arriba a la derecha.
+            </li>
+            <li>
+              Elige <b>“Instalar app”</b> o <b>“Agregar a la pantalla principal”</b> y confirma.
+            </li>
+            <li>
+              Abre Fina desde su ícono
+              {hasCloud() && (
+                <>
+                  {' '}
+                  y entra con <b>“Iniciar sesión con Google”</b>
+                </>
+              )}
+              .
+            </li>
+          </Steps>
+          <p className="rounded-xl bg-surface-2 p-3 text-xs text-muted">
+            Se actualiza sola cuando hay una versión nueva.
+          </p>
+        </Card>
+      )}
+
+      {device === 'android' && (config.androidApp || inApp) && (
         <Card className="space-y-4">
           <CardTitle>
             <span className="flex items-center gap-2">
@@ -206,7 +258,14 @@ export default function InstallPage() {
               Deja activado <b>“Abrir como app web”</b> si aparece y toca <b>Agregar</b>.
             </li>
             <li>
-              Abre Fina desde su ícono y entra con <b>“Iniciar sesión con Google”</b>.
+              Abre Fina desde su ícono
+              {hasCloud() && (
+                <>
+                  {' '}
+                  y entra con <b>“Iniciar sesión con Google”</b>
+                </>
+              )}
+              .
             </li>
           </Steps>
         </Card>
@@ -244,7 +303,9 @@ export default function InstallPage() {
               Haz clic en el ícono de instalar <b>⊕</b> en la barra de direcciones (o menú ⋮ →{' '}
               <b>“Instalar Fina”</b>).
             </li>
-            <li>Inicia sesión con la misma cuenta de Google que en tu teléfono: ves lo mismo.</li>
+            {hasCloud() && (
+              <li>Inicia sesión con la misma cuenta de Google que en tu teléfono: ves lo mismo.</li>
+            )}
           </Steps>
           {pageUrl && (
             <div className="flex flex-wrap gap-2">
@@ -269,8 +330,9 @@ export default function InstallPage() {
         <div className="text-sm">
           <p className="font-semibold text-ink">Funciona sin internet</p>
           <p className="text-muted">
-            Lo que anotes se guarda en tu teléfono al momento. Si iniciaste sesión, también se sube
-            a la nube en cuanto vuelve la señal, y lo ves en todos tus dispositivos.
+            {hasCloud()
+              ? 'Lo que anotes se guarda en tu teléfono al momento. Si iniciaste sesión, también se sube a la nube en cuanto vuelve la señal, y lo ves en todos tus dispositivos.'
+              : 'Lo que anotes se guarda en este dispositivo.'}
           </p>
         </div>
       </Card>

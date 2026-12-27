@@ -6,6 +6,7 @@ import {
   moveHomeSection,
   toggleHomeSection,
 } from '@fina/core';
+import { config } from '@/config';
 import { isCapacitor } from '@/lib/pwa';
 import { useData } from '@/stores/data';
 import { toast } from '@/stores/ui';
@@ -136,23 +137,25 @@ export default function HomeLayoutPage() {
         )}
       </Card>
 
-      <Card className="space-y-2">
-        <CardTitle>Widget en tu teléfono (Android)</CardTitle>
-        <p className="text-sm text-muted">
-          Ve cuánto puedes gastar hoy sin abrir la app, y anota un gasto con un toque.
-        </p>
-        {isCapacitor() ? (
-          <ol className="list-decimal space-y-1 pl-5 text-sm text-ink">
-            <li>Mantén presionado un espacio vacío de la pantalla de tu teléfono.</li>
-            <li>Toca “Widgets” y busca Fina.</li>
-            <li>Arrástralo a donde quieras.</li>
-          </ol>
-        ) : (
-          <LinkButton to="/instalar" variant="soft" size="sm">
-            Bajar la app de Android
-          </LinkButton>
-        )}
-      </Card>
+      {(config.androidApp || isCapacitor()) && (
+        <Card className="space-y-2">
+          <CardTitle>Widget en tu teléfono (Android)</CardTitle>
+          <p className="text-sm text-muted">
+            Ve cuánto puedes gastar hoy sin abrir la app, y anota un gasto con un toque.
+          </p>
+          {isCapacitor() ? (
+            <ol className="list-decimal space-y-1 pl-5 text-sm text-ink">
+              <li>Mantén presionado un espacio vacío de la pantalla de tu teléfono.</li>
+              <li>Toca “Widgets” y busca Fina.</li>
+              <li>Arrástralo a donde quieras.</li>
+            </ol>
+          ) : (
+            <LinkButton to="/instalar" variant="soft" size="sm">
+              Bajar la app de Android
+            </LinkButton>
+          )}
+        </Card>
+      )}
 
       <Tip emoji="i:sliders">
         Tus cambios se guardan solos. Si algo no te gusta, “Dejarlo como venía” lo regresa.

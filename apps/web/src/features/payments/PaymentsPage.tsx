@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
+import { config } from '@/config';
 import { BellRing, CreditCard, Plus, TriangleAlert } from 'lucide-react';
 import {
   addDays,
@@ -262,8 +263,9 @@ export default function PaymentsPage() {
         <BellRing className="mt-0.5 h-5 w-5 shrink-0 text-accent-600" />
         <div className="text-sm">
           <p className="text-ink">
-            Te aviso antes de cada pago: en el teléfono (APK) aunque no tengas internet, y por
-            WhatsApp o notificación cuando tengas cuenta.
+            {config.androidApp
+              ? 'Te aviso antes de cada pago: en el teléfono (APK) aunque no tengas internet, y por WhatsApp o notificación cuando tengas cuenta.'
+              : 'Al abrir Fina ves aquí y en Inicio los pagos que se acercan.'}
           </p>
           <Link to="/ajustes" className="mt-1 inline-block font-semibold text-accent-700">
             Configurar avisos

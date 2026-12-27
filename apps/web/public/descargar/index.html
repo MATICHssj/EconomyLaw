@@ -30,6 +30,7 @@
       </header>
 
       <section class="cta" aria-live="polite">
+        <a id="cta-android-web" class="btn primary" href="../#/instalar" hidden>Abrir Fina</a>
         <a id="cta-android" class="btn primary" href="https://github.com/MATICHssj/EconomyLaw/releases/latest/download/fina.apk" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" /></svg>
           Descargar para Android
@@ -66,6 +67,12 @@
           <button role="tab" id="tab-ios" aria-controls="steps-ios" aria-selected="false" type="button">iPhone</button>
         </div>
         <ol id="steps-android" class="steps" role="tabpanel" aria-labelledby="tab-android">
+          <li><b>Abre esta página en Chrome</b> (si estás en WhatsApp o Instagram, toca “⋮” → “Abrir en Chrome”) y toca <b>“Abrir Fina”</b>.</li>
+          <li>Toca el menú <b>⋮</b> de arriba a la derecha.</li>
+          <li>Elige <b>“Instalar app”</b> o <b>“Agregar a la pantalla principal”</b> y confirma.</li>
+          <li>Abre Fina desde su ícono: se abre en su propia ventana, funciona sin internet y <b>se actualiza sola</b>.</li>
+        </ol>
+        <ol id="steps-android-apk" class="steps" role="tabpanel" aria-labelledby="tab-android" hidden>
           <li><b>Toca “Descargar para Android”.</b> Se baja el archivo <code>fina.apk</code> (pesa como una foto).</li>
           <li><b>Ábrelo</b> desde la notificación de descarga o desde la app <i>Archivos → Descargas</i>.</li>
           <li>Si el teléfono pregunta, toca <b>Configuración → “Permitir de esta fuente”</b> y regresa. Es normal: Android lo pide con cualquier app que no viene de la Play Store.</li>
@@ -79,16 +86,16 @@
             <svg class="inline" viewBox="0 0 24 24" aria-label="ícono de compartir"><path d="M12 3v12m0-12L8 7m4-4 4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1" /></svg>
             (abajo en el centro; en iOS más nuevo está dentro del menú “···”).</li>
           <li>Desliza y elige <b>“Agregar a pantalla de inicio”</b> (si no la ves, toca “Ver más”). Deja activado “Abrir como app web” y toca <b>“Agregar”</b>.</li>
-          <li>Abre Fina desde su ícono: se abre en su propia ventana, sin la barra de Safari, funciona sin internet y <b>se actualiza sola</b>. Inicia sesión con <b>Google</b>.</li>
+          <li>Abre Fina desde su ícono: se abre en su propia ventana, sin la barra de Safari, funciona sin internet y <b>se actualiza sola</b>.</li>
         </ol>
-        <p class="note" id="ios-note" hidden>En iPhone, Fina funciona igual, salvo leer las notificaciones del banco (Apple no lo permite). Puedes anotar por WhatsApp o reenviando los correos de tu banco.</p>
+        <p class="note" id="ios-note" hidden>En iPhone, Fina funciona igual<span data-apk hidden>, salvo leer las notificaciones del banco (Apple no lo permite)</span>.</p>
       </section>
 
       <section class="card">
         <h2>Lo que puedes hacer</h2>
         <ul class="features">
-          <li><b>Anota en una línea:</b> “tacos 120”, “uber 85 con nu”, “+15000 quincena”. También por voz o WhatsApp.</li>
-          <li><b>Gastos automáticos</b> (Android): lee solo los avisos de compra de tu banco.</li>
+          <li><b>Anota en una línea:</b> “tacos 120”, “uber 85 con nu”, “+15000 quincena”. También por voz.</li>
+          <li data-apk hidden><b>Gastos automáticos</b> (Android): lee solo los avisos de compra de tu banco.</li>
           <li><b>Tarjetas y MSI:</b> fecha de corte, pago para no generar intereses y avisos antes de la fecha límite.</li>
           <li><b>Pagos pendientes, metas y viajes</b> con cuánto apartar cada quincena.</li>
           <li><b>En pareja:</b> gastos compartidos y cuentas claras.</li>
@@ -107,11 +114,11 @@
 
       <section class="card faq">
         <h2>Preguntas</h2>
-        <details>
+        <details data-apk hidden>
           <summary>¿Por qué Android dice “app desconocida”?</summary>
           <p>Porque por ahora Fina se descarga desde esta página y no desde la Play Store. Es la misma app; cuando esté en la tienda podrás instalarla desde ahí.</p>
         </details>
-        <details>
+        <details data-apk hidden>
           <summary>¿Es una app de verdad o una página de Chrome?</summary>
           <p>En Android es una app de verdad (APK): se instala en el teléfono y abre sola, sin Chrome. No uses “Instalar app” del menú de Chrome: eso solo crea un acceso al navegador. En iPhone se agrega desde Safari y abre en su propia ventana, como app.</p>
         </details>
@@ -121,11 +128,11 @@
         </details>
         <details>
           <summary>¿Cómo me actualizo?</summary>
-          <p>En Android, Fina te avisa cuando hay versión nueva: tocas “Actualizar” y se instala encima, sin perder nada. En iPhone se actualiza sola.</p>
+          <p>Se actualiza sola al abrirla con internet, sin perder nada.<span data-apk hidden> Si instalaste el APK de Android, Fina te avisa: tocas “Actualizar” y se instala encima.</span></p>
         </details>
         <details>
           <summary>¿Necesito crear cuenta?</summary>
-          <p>No. Puedes usarla sin cuenta y todo se guarda en tu teléfono. Si inicias sesión con Google (o tu correo), tus datos se guardan en la nube y en tu teléfono, y los ves en cualquier dispositivo. Si empezaste sin cuenta, al iniciar sesión lo que ya tenías se sube solo.</p>
+          <p>No. Puedes usarla sin cuenta y todo se guarda en tu teléfono. Si la app te ofrece iniciar sesión, así tus datos también quedan en la nube. Exporta una copia de vez en cuando desde Ajustes.</p>
         </details>
         <details>
           <summary>Estoy probando la beta, ¿cómo mando comentarios?</summary>

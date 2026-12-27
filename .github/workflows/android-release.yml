@@ -5,10 +5,10 @@ name: APK de Android
 # Para firmar con TU llave (necesario para que las actualizaciones se instalen encima):
 #   secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD.
 # Sin ellos se genera un APK de prueba (debug).
+# Por ahora solo a mano (Actions → APK de Android → Run workflow): Fina se publica
+# primero como web. Para que salga con cada cambio, vuelve a agregar `push` a main y
+# pon "androidApp": true en apps/web/src/app.public.json.
 on:
-  push:
-    branches: [main]
-    paths: ['apps/web/**', 'packages/**', '.github/workflows/android-release.yml']
   workflow_dispatch:
 
 permissions:
@@ -48,6 +48,10 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: android-actions/setup-android@v3
+        with:
+          # Por defecto pide también "tools", que Google ya retiró y hace fallar el paso.
+          # Lo demás (plataforma y build-tools) lo descarga Gradle.
+          packages: platform-tools
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @fina/web build
       - run: npx cap sync android
