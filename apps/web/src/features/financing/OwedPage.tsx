@@ -15,6 +15,7 @@ import {
   ProgressBar,
   cx,
 } from '@/components/ui';
+import { PotsLink } from '@/features/cardpots/PotSelect';
 import { FinancingSheet } from './FinancingSheet';
 
 const SECTIONS: Array<{
@@ -152,6 +153,7 @@ export default function OwedPage() {
                   </span>
                 </CardTitle>
                 <p className="-mt-1 text-xs text-muted">{sec.hint}</p>
+                {sec.kind === 'card' && <PotsLink>¿Quién debe qué?</PotsLink>}
                 <ul className="divide-y divide-line">
                   {list.map((i) => (
                     <li key={i.id} className="space-y-1.5 py-2.5">

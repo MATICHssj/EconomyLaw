@@ -1,9 +1,11 @@
 import { addDays, addMonths, addMonthsKey, daysInMonth, makeISODate, monthKey, splitISO, type ISODate } from './dates';
+import { assignToPot } from './cardpots';
 import { financingStatus } from './financing';
 import { FinancingPlanSchema } from './schemas';
 import type {
   Account,
   Budget,
+  CardPot,
   CollectionMap,
   Debt,
   Goal,
@@ -405,7 +407,21 @@ export function generateDemoData(today: ISODate, now = new Date().toISOString())
     return { id: splitId, date: q.date, incomeCents: quincena, incomeTxId: q.id, accountId: `${DEMO_PREFIX}bbva`, lines, createdAt: now };
   });
 
+  // ¿Quién debe qué?: el viaje que viene (ya se está pagando), uno que ya pasó y lo de un hijo.
+  const me = { id: 'yo', name: 'Yo', isMe: true, weight: 1 };
+  const sam = { id: 'sam', name: 'Sam', isMe: false, weight: 1 };
+  const nu = `${DEMO_PREFIX}nu`;
+  const pot = (p: Pick<CardPot, 'id' | 'name' | 'kind' | 'members'> & Partial<CardPot>): CardPot => ({ accountId: nu, openingCents: 0, archived: false, createdAt: now, ...p });
+  const cardPots: CardPot[] = [
+    pot({ id: `${DEMO_PREFIX}pot_playa`, name: trip.name, kind: 'project', members: [me, sam], tripId }),
+    pot({ id: `${DEMO_PREFIX}pot_pasado`, name: 'Viaje a Guadalajara (ya pasó)', kind: 'project', members: [me, sam], openingCents: 360000 }),
+    pot({ id: `${DEMO_PREFIX}pot_leo`, name: 'Leo', kind: 'person', members: [{ id: 'leo', name: 'Leo', isMe: false, weight: 1 }], openingCents: 85000 }),
+  ];
+  Object.assign(flight, assignToPot(flight, cardPots[0]!));
+  tx({ kind: 'loan_collected', amountCents: 150000, date: addDays(today, -6), description: 'Abono de Sam: Viaje a Guadalajara', accountId: nu, person: 'Sam', cardPotId: cardPots[1]!.id, cardPotMemberId: 'sam' });
+
   return {
+    cardPots,
     paySplits,
     payslips,
     wishes,

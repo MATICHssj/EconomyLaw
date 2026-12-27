@@ -33,6 +33,7 @@ import {
   CardTitle,
   Input,
   MoneyInput,
+  LinkButton,
   PageHeader,
   Segmented,
   Tip,
@@ -328,6 +329,11 @@ function HouseholdView({ household }: { household: Household }) {
         <CardTitle>Cuentas claras · {formatMonthKey(month)}</CardTitle>
         <HouseholdSummary household={household} month={balance} names={names} uid={uid} />
       </Card>
+      {household.members.length > 1 && (
+        <LinkButton to="/hogar/juntos" variant="soft" className="w-full">
+          Ver lo tuyo, lo de tu pareja y lo de los dos
+        </LinkButton>
+      )}
       {!household.local && (
         <Card className="space-y-3">
           <CardTitle>Invitar</CardTitle>

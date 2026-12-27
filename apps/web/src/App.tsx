@@ -34,6 +34,9 @@ const MorePage = lazy(() => import('@/pages/MorePage'));
 const AccountsPage = lazy(() => import('@/features/accounts/AccountsPage'));
 const AccountDetailPage = lazy(() => import('@/features/accounts/AccountDetailPage'));
 const CardsPage = lazy(() => import('@/features/accounts/CardsPage'));
+const CardPotsPage = lazy(() => import('@/features/cardpots/CardPotsPage'));
+const CardPotPage = lazy(() => import('@/features/cardpots/CardPotPage'));
+const CouplePage = lazy(() => import('@/features/household/CouplePage'));
 const RecurringPage = lazy(() => import('@/features/recurring/RecurringPage'));
 const GoalsPage = lazy(() => import('@/features/goals/GoalsPage'));
 const ReportsPage = lazy(() => import('@/features/reports/ReportsPage'));
@@ -138,6 +141,9 @@ const router = createHashRouter([
       { path: '/garantias', element: <WarrantiesPage /> },
       { path: '/nomina', element: <PayrollPage /> },
       { path: '/reparto', element: <PaySplitPage /> },
+      { path: '/tarjetas/quien-debe', element: <CardPotsPage /> },
+      { path: '/tarjetas/quien-debe/:id', element: <CardPotPage /> },
+      { path: '/hogar/juntos', element: <CouplePage /> },
       { path: '/bancos', element: <BanksPage /> },
       { path: '/etiquetas', element: <TagsPage /> },
       { path: '/inicio-a-tu-gusto', element: <HomeLayoutPage /> },

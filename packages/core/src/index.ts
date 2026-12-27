@@ -35,3 +35,5 @@ export * from './home';
 export * from './payroll';
 export * from './paysplit';
 export * from './banks';
+export * from './cardpots';
+export * from './couple';

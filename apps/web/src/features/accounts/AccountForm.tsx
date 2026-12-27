@@ -1,3 +1,4 @@
+import { OwnerField } from '@/features/household/OwnerField';
 import { useEffect, useState } from 'react';
 import { Loader2, Nfc, Trash2 } from 'lucide-react';
 import {
@@ -332,6 +333,14 @@ export function AccountForm({
           placeholder="Ej. BBVA nómina"
           maxLength={60}
         />
+        <Input
+          label="¿Para qué la usas? (opcional)"
+          value={draft.purpose ?? ''}
+          onChange={(e) => set('purpose', e.target.value || undefined)}
+          placeholder={isCredit ? 'Ej. Súper y gasolina' : 'Ej. Nómina y renta'}
+          maxLength={80}
+        />
+        <OwnerField value={draft.ownerUid} onChange={(v) => set('ownerUid', v)} />
         <MoneyInput
           label={isCredit ? 'Saldo que debes hoy' : 'Saldo inicial'}
           value={isCredit ? -draft.openingBalanceCents : draft.openingBalanceCents}

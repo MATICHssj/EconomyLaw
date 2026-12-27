@@ -51,6 +51,7 @@ import {
   cx,
 } from '@/components/ui';
 import { TransactionRow } from '@/features/transactions/TransactionRow';
+import { TripPotCard } from '@/features/cardpots/TripPotCard';
 import { TripIcon } from './TripIcon';
 import { TripSheet } from './TripSheet';
 
@@ -281,6 +282,7 @@ function SummaryTab({
           />
         </Card>
       </div>
+      <TripPotCard trip={trip} />
       {trip.notes && (
         <Card>
           <CardTitle>Notas</CardTitle>

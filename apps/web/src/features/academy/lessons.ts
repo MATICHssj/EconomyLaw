@@ -163,6 +163,23 @@ const BASE_LESSONS: Lesson[] = [
     },
   },
   {
+    id: 'quien-debe',
+    emoji: 'i:people',
+    title: 'Una tarjeta, varias personas: ¿quién debe qué?',
+    minutes: 2,
+    track: 'app',
+    level: 'basic',
+    body: [
+      'El banco te da **un solo saldo** por tarjeta. Pero ahí puede haber compras tuyas, de tu pareja, de un hijo y de un viaje que pagan entre varios.',
+      'En **¿Quién debe qué?** agrega a **una persona** (todo lo suyo le toca a ella) o **algo entre varios** (un viaje, un seguro) y di cuántas partes le tocan a cada quien.',
+      'Marca las compras de cada cosa. En tus gastos **solo cuenta tu parte**, no el total de la tarjeta.',
+      'Cuando alguien abone, anótalo: si fue **directo a la tarjeta**, baja la deuda; si **te lo dio a ti**, esa persona ya no debe, pero ahora te toca a ti pagarlo.',
+      'Sirve igual para un viaje **que ya pasó** y se sigue pagando que para uno **que apenas viene**.',
+      'Una vez al mes toca **Cuadrar** y escribe el saldo de la app de tu banco. Si la diferencia es $0, no falta nada por anotar.',
+    ],
+    tryIt: { label: 'Repartir mi tarjeta', to: '/tarjetas/quien-debe' },
+  },
+  {
     id: 'msi',
     emoji: '🗓️',
     title: 'Meses sin intereses: cuándo sí y cuándo no',

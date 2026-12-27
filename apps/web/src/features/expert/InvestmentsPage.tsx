@@ -9,6 +9,7 @@ import {
   type Investment,
 } from '@fina/core';
 import { deleteDoc, saveDoc } from '@/lib/actions';
+import { OwnerField, OwnerLabel } from '@/features/household/OwnerField';
 import { useData } from '@/stores/data';
 import {
   Button,
@@ -105,6 +106,7 @@ export default function InvestmentsPage() {
                     <p className="font-semibold text-ink">{inv.name}</p>
                     <p className="text-sm text-muted">
                       {TYPE_LABELS[inv.type]}
+                      <OwnerLabel ownerUid={inv.ownerUid} />
                       {inv.expectedAnnualRate
                         ? ` · ~${Math.round(inv.expectedAnnualRate * 1000) / 10} % anual`
                         : ''}
@@ -203,6 +205,7 @@ function InvestmentSheet({ value, onClose }: { value: Investment | null; onClose
           onChange={(e) => setD({ ...d, type: e.target.value as Investment['type'] })}
           options={INVESTMENT_TYPES.map((t) => ({ value: t, label: TYPE_LABELS[t] }))}
         />
+        <OwnerField value={d.ownerUid} onChange={(ownerUid) => setD({ ...d, ownerUid })} />
         <MoneyInput
           label="Valor actual"
           value={d.currentValueCents}
