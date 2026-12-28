@@ -170,3 +170,8 @@ body {
 [data-density='compact'] main {
   --spacing: 0.215rem;
 }
+
+/* Las barras para escribir ya resaltan su borde completo: sin un segundo recuadro adentro. */
+.focus-within\:border-accent-500 > input:focus-visible {
+  outline: none;
+}

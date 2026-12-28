@@ -36,7 +36,7 @@ export const NAV_CHOICES: Array<{ to: string; label: string; icon: string; featu
   { to: '/inversiones', label: 'Inversiones', icon: 'i:chartLine', feature: 'investments' },
   { to: '/metas', label: 'Metas', icon: 'i:target', feature: 'goals' },
   { to: '/viajes', label: 'Viajes', icon: 'i:luggage', feature: 'trips' },
-  { to: '/calendario', label: 'Calendario', icon: 'i:calendar', feature: 'calendar' },
+  { to: '/calendario', label: 'Agenda', icon: 'i:calendar', feature: 'calendar' },
   { to: '/reportes', label: 'Reportes', icon: 'i:chartColumn', feature: 'reports' },
 ];
 
@@ -93,8 +93,8 @@ export const APP_STYLES: AppStyle[] = [
     icon: 'i:card',
     top: ['numbers', 'capture', 'metrics', 'shortcuts', 'alerts'],
     hide: ['ant'],
-    nav: ['/tarjetas', '/pagos'],
-    shortcuts: ['/tarjetas/quien-debe', '/debes', '/movimientos', '/calendario'],
+    nav: ['/tarjetas', '/calendario'],
+    shortcuts: ['/tarjetas/quien-debe', '/debes', '/movimientos', '/pagos'],
     metrics: ['cards', 'othersOwe', 'dueSoon', 'available'],
     features: ['creditCards', 'installments', 'payments', 'calendar'],
   }),
@@ -141,7 +141,7 @@ export const APP_STYLES: AppStyle[] = [
     icon: 'i:check',
     top: ['numbers', 'capture', 'perDay', 'recent'],
     hide: ['metrics', 'shortcuts', 'savings', 'nextStep', 'couple', 'trip', 'sheets', 'topCategories', 'ant', 'assistant'],
-    nav: ['/movimientos', '/pagos'],
+    nav: ['/movimientos', '/calendario'],
   }),
 ];
 

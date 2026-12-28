@@ -71,7 +71,7 @@ export function projectCashFlow(params: {
     }
   }
 
-  const hasIncomeRecurring = params.recurring.some((r) => r.active && r.template.kind === 'income');
+  const hasIncomeRecurring = params.recurring.some((r) => r.active && r.frequency !== 'once' && r.template.kind === 'income');
   const fromSources = hasIncomeRecurring ? [] : upcomingIncome(params.sources ?? [], addDays(today, 1), to, params.transactions);
   for (const n of fromSources) {
     // Si el monto cambia, con lo de un mes flojo.

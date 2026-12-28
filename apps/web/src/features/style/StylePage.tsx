@@ -207,7 +207,7 @@ function NavBar() {
   const on = useFeatures();
   const named = useLabels();
   const available = NAV_CHOICES.filter((c) => !c.feature || on(c.feature));
-  const usual = ['/movimientos', on('budgets') ? '/presupuesto' : '/pagos'];
+  const usual = ['/movimientos', on('calendar') ? '/calendario' : '/pagos'];
   const mine = settings.nav.filter((to) => available.some((a) => a.to === to));
   const now = [...mine, ...usual.filter((u) => !mine.includes(u))].slice(0, 2);
   const put = (i: number, to: string) => {

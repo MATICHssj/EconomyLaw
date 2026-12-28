@@ -71,8 +71,8 @@ test('anotar con formulario: monto, en qué fue y "ayer"', async ({ page }) => {
   await page.goto('./#/movimientos');
   await expect(page.getByText('Clase de natación de Mateo', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Ayer' })).toBeVisible();
-  // En la barra, para el nivel Básico: Pagos (Aprende vive en Más).
-  await expect(page.getByRole('link', { name: 'Pagos' })).toBeVisible();
+  // En la barra, para todos los niveles: la Agenda (Aprende vive en Más).
+  await expect(page.getByRole('link', { name: 'Agenda' })).toBeVisible();
 });
 
 test('la página de descarga ofrece la web, y el APK solo si ya existe', async ({ page }) => {

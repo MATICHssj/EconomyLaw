@@ -113,7 +113,7 @@ test('Fina a tu modo: estilo, barra, nombre propio y deshacer', async ({ page })
 
   await page.goto('./#/a-tu-modo');
   await page.getByRole('radio', { name: /Solo lo esencial/ }).click();
-  await expect(bar.getByRole('link', { name: 'Pagos' })).toBeVisible();
+  await expect(bar.getByRole('link', { name: 'Agenda' })).toBeVisible();
   await page.getByRole('button', { name: 'Deshacer' }).last().click();
   await expect(bar.getByRole('link', { name: 'Mis plásticos' })).toBeVisible();
   expect(errors).toEqual([]);

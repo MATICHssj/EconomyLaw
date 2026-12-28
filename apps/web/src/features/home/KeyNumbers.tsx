@@ -1,22 +1,8 @@
-import { useFeatures } from '@/lib/features';
 import { Link } from 'react-router';
 import { ArrowDownLeft, ArrowUpRight, ChevronRight, CreditCard, RefreshCw } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useMemo } from 'react';
-import {
-  addDays,
-  addQuincenas,
-  daysBetween,
-  daysLeftInMonth,
-  formatMoney,
-  formatMonthKey,
-  monthEnd,
-  monthStart,
-  percent,
-  payPeriodWords,
-  quincenaOf,
-  summarizePeriod,
-} from '@fina/core';
+import { addDays, addQuincenas, daysBetween, formatMoney, formatMonthKey, monthEnd, monthStart, percent, payPeriodWords, quincenaOf, summarizePeriod } from '@fina/core';
 import { useFinance, useMoneyDocs, usePayday } from '@/lib/finance';
 import { DueSoonStrip } from '@/features/payments/DueSoon';
 import { useData, useDocs } from '@/stores/data';
@@ -37,7 +23,6 @@ function checkedLabel(ago: number | null): string {
 export function KeyNumbers() {
   const f = useFinance();
   const settings = useData((s) => s.settings);
-  const on = useFeatures();
   const loans = useData((s) => s.data.loans);
   const { accounts, transactions: txs } = useMoneyDocs();
   const plans = useDocs('installmentPlans');
@@ -104,7 +89,6 @@ export function KeyNumbers() {
     : f.prevSamePoint.spentCents
       ? percent(f.spentToDate - f.prevSamePoint.spentCents, f.prevSamePoint.spentCents)
       : null;
-  const organized = on('budgets');
   const left = income - spent;
 
   const tiles: Array<{
@@ -296,7 +280,7 @@ export function KeyNumbers() {
 
       <DueSoonStrip />
 
-      {(income > 0 || (organized && f.budgetTotal > 0)) && (
+      {income > 0 && (
         <div className="space-y-3 border-t border-line px-4 py-3">
           {income > 0 && (
             <div>
@@ -317,29 +301,6 @@ export function KeyNumbers() {
                 status={spent > income ? 'over' : spent > income * 0.85 ? 'warn' : 'accent'}
                 label={`Gastaste el ${percent(spent, income)} % de lo que te entró`}
               />
-            </div>
-          )}
-          {organized && f.budgetTotal > 0 && (
-            <div>
-              <div className="mb-1 flex items-baseline justify-between gap-2 text-sm">
-                <span className="text-muted">Presupuesto del mes</span>
-                <span className="text-xs text-muted">quedan {daysLeftInMonth(f.today)} días</span>
-              </div>
-              <ProgressBar
-                value={percent(f.budgetSpent, f.budgetTotal)}
-                status={
-                  f.budgetSpent > f.budgetTotal
-                    ? 'over'
-                    : f.budgetSpent > f.budgetTotal * 0.8
-                      ? 'warn'
-                      : 'accent'
-                }
-                label="Presupuesto del mes"
-              />
-              <p className="mt-1 text-xs text-muted">
-                Llevas <Money cents={f.budgetSpent} className="font-semibold text-ink" /> de{' '}
-                <Money cents={f.budgetTotal} />
-              </p>
             </div>
           )}
         </div>

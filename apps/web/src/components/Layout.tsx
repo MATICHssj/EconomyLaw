@@ -7,7 +7,6 @@ import {
   Home,
   LayoutGrid,
   ListOrdered,
-  PiggyBank,
   Plus,
   RefreshCw,
 } from 'lucide-react';
@@ -32,9 +31,9 @@ interface NavItem {
 
 function useNavItems(): NavItem[] {
   const on = useFeatures();
-  // Aprende vive en Más; en su lugar, lo que tienes que pagar (útil desde el primer día).
-  const third: NavItem = on('budgets')
-    ? { to: '/presupuesto', label: 'Presupuesto', icon: PiggyBank }
+  // Aprende vive en Más; en su lugar, la agenda: qué toca pagar y cuándo (útil desde el primer día).
+  const third: NavItem = on('calendar')
+    ? { to: '/calendario', label: 'Agenda', icon: CalendarClock }
     : { to: '/pagos', label: 'Pagos', icon: CalendarClock };
   const chosen = useData((s) => s.settings.nav);
   const named = useLabels();
@@ -45,10 +44,7 @@ function useNavItems(): NavItem[] {
     const icon = to === '/movimientos' ? ListOrdered : (iconFromValue(c.icon) ?? LayoutGrid);
     return [{ to, label: c.label, icon }];
   });
-  const usual: NavItem[] = [
-    { to: '/movimientos', label: 'Movimientos', icon: ListOrdered },
-    third,
-  ];
+  const usual: NavItem[] = [{ to: '/movimientos', label: 'Movimientos', icon: ListOrdered }, third];
   const middle = [...mine, ...usual.filter((u) => !mine.some((m) => m.to === u.to))]
     .slice(0, 2)
     .map((x) => ({ ...x, label: named(x.to, x.label) }));
