@@ -80,6 +80,10 @@ const PayrollPage = lazy(() => import('@/features/payroll/PayrollPage'));
 const PaySplitPage = lazy(() => import('@/features/paysplit/PaySplitPage'));
 const BanksPage = lazy(() => import('@/features/accounts/BanksPage'));
 const TagsPage = lazy(() => import('@/features/control/TagsPage'));
+const StylePage = lazy(() => import('@/features/style/StylePage'));
+const SheetsPage = lazy(() => import('@/features/sheets/SheetsPage'));
+const SheetPage = lazy(() => import('@/features/sheets/SheetPage'));
+const GrowthPage = lazy(() => import('@/features/tools/GrowthPage'));
 const HomeLayoutPage = lazy(() => import('@/features/home/HomeLayoutPage'));
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'));
 const InstallPage = lazy(() => import('@/pages/InstallPage'));
@@ -146,6 +150,10 @@ const router = createHashRouter([
       { path: '/hogar/juntos', element: <CouplePage /> },
       { path: '/bancos', element: <BanksPage /> },
       { path: '/etiquetas', element: <TagsPage /> },
+      { path: '/a-tu-modo', element: <StylePage /> },
+      { path: '/hojas', element: <SheetsPage /> },
+      { path: '/hojas/:id', element: <SheetPage /> },
+      { path: '/herramientas/invertir', element: <GrowthPage /> },
       { path: '/inicio-a-tu-gusto', element: <HomeLayoutPage /> },
       { path: '/debes', element: <OwedPage /> },
       { path: '/niveles', element: <LevelsPage /> },

@@ -27,6 +27,7 @@ import {
   PayslipSchema,
   PaySplitSchema,
   CardPotSchema,
+  TrackerSchema,
 } from './schemas';
 
 /**
@@ -55,6 +56,7 @@ export const COLLECTION_SCHEMAS: { [K in CollectionName]: z.ZodType<CollectionMa
   payslips: PayslipSchema,
   paySplits: PaySplitSchema,
   cardPots: CardPotSchema,
+  trackers: TrackerSchema,
 } as { [K in CollectionName]: z.ZodType<CollectionMap[K]> };
 
 export const COLLECTION_LABELS: Record<CollectionName, string> = {
@@ -78,6 +80,7 @@ export const COLLECTION_LABELS: Record<CollectionName, string> = {
   payslips: 'recibos de nómina',
   paySplits: 'repartos de quincena',
   cardPots: 'partes de tus tarjetas',
+  trackers: 'hojas',
 };
 
 export interface ParsedBackup {

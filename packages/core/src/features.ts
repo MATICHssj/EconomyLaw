@@ -50,6 +50,7 @@ export const FEATURES = {
   warranties: { level: 'basic', label: 'Garantías y tickets', pro: false },
   tags: { level: 'basic', label: 'Gastos por persona o cosa', pro: false },
   payroll: { level: 'basic', label: 'Recibo de nómina', pro: false },
+  trackers: { level: 'basic', label: 'Mis hojas', pro: false },
   paySplit: { level: 'basic', label: 'Reparte tu quincena', pro: false },
 } as const satisfies Record<string, { level: Level; label: string; pro: boolean }>;
 
@@ -114,6 +115,7 @@ export const LEVEL_DETAILS: Record<
       'Gastos hormiga y resumen de la semana',
       'Pagos pendientes, tus tarjetas, compras a plazos, tus ingresos y tu recibo de nómina',
       'Reparte tu quincena en conceptos: ahorro, lo de mamá, tus gastos, inversión, viajes y otros',
+      'Mis hojas: tablas a tu medida (pagos de un viaje, casa entre varios, tu ventita…)',
       'Lista de deseos con espera y lo que no gastaste',
       'Viajes y lecciones cortas en Aprende',
     ],
@@ -209,6 +211,7 @@ export const FEATURE_HINTS: Record<FeatureId, string> = {
   warranties: 'Foto del ticket y hasta cuándo dura la garantía.',
   tags: 'Cuánto se va en el coche, la mascota, mamá o cada hijo.',
   payroll: 'Sube el XML de tu recibo: qué te descuentan, qué cambió y tu año.',
+  trackers: 'Tablas a tu medida, como en Excel, con las cuentas ya hechas.',
   paySplit: 'Divide cada pago en conceptos: ahorro, lo de mamá, tus gastos, inversión, viajes y otros.',
 };
 

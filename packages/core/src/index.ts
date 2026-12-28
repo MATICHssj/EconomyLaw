@@ -38,3 +38,6 @@ export * from './paysplit';
 export * from './banks';
 export * from './cardpots';
 export * from './couple';
+export * from './trackers';
+export * from './growth';
+export * from './style';

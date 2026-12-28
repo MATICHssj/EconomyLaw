@@ -246,7 +246,7 @@ export type CoupleShare = z.infer<typeof CoupleShareSchema>;
 
 export const SettingsSchema = z.object({
   theme: z.enum(['system', 'light', 'dark']).default('system'),
-  accent: z.enum(['indigo', 'violet', 'blue', 'emerald']).default('indigo'),
+  accent: z.enum(['indigo', 'violet', 'blue', 'emerald', 'teal', 'rose', 'orange', 'graphite']).default('indigo'),
   fontScale: z.enum(['sm', 'md', 'lg', 'xl']).default('md'),
   /** Íconos de línea sencillos (por defecto) o emojis. */
   iconStyle: z.enum(['simple', 'emoji']).default('simple'),
@@ -295,6 +295,17 @@ export const SettingsSchema = z.object({
       hidden: z.array(z.string().max(30)).max(30).default([]),
     })
     .default({ order: [], hidden: [] }),
+  /** Tu Fina a tu modo: el último estilo que elegiste (solo para marcarlo). */
+  style: z.string().max(30).optional(),
+  /** Los dos lugares libres de la barra (rutas). Vacío = como viene. */
+  nav: z.array(z.string().max(60)).max(2).default([]),
+  /** Atajos y números que pusiste en Inicio. */
+  shortcuts: z.array(z.string().max(60)).max(8).default([]),
+  metrics: z.array(z.string().max(30)).max(6).default([]),
+  /** Cómo le dices tú a cada sección: { '/reparto': 'Mis sobres' }. */
+  labels: z.record(z.string().max(60), z.string().max(30)).default({}),
+  /** Más espacio o más cosas en la pantalla. */
+  density: z.enum(['cozy', 'compact']).default('cozy'),
   /** Modo sencillo: letras grandes y solo lo esencial. */
   simpleMode: z.boolean().default(false),
   /** Ahorro automático: págate primero, alcancía de redondeo y lista de deseos. */
@@ -648,6 +659,13 @@ export const InvestmentSchema = z.object({
   updatedAt: z.string(),
   createdAt: z.string(),
   archived: z.boolean().default(false),
+  /** Con cuánto cerró cada mes. */
+  history: z
+    .array(z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/), valueCents: positiveCents }))
+    .max(240)
+    .optional(),
+  /** A quién le quedaría si tú faltas (como lo tienes en tu banco). */
+  beneficiaries: z.string().max(120).optional(),
   /** Modo pareja: de quién es (uid) o 'both'. Si falta, es tuya. */
   ownerUid: z.string().optional(),
 });
@@ -922,6 +940,46 @@ export const HouseholdSchema = z.object({
 export type Household = z.infer<typeof HouseholdSchema>;
 export type DayWhose = 'mine' | 'both';
 
+// ——————————————————— Mis hojas ———————————————————
+
+export const TRACKER_MODES = ['sum', 'remaining', 'pending', 'balance', 'profit', 'compare', 'shared', 'checks'] as const;
+export type TrackerMode = (typeof TRACKER_MODES)[number];
+export const TRACKER_COLUMN_TYPES = ['text', 'money', 'date', 'check', 'person', 'choice', 'flow'] as const;
+
+export const TrackerColumnSchema = z.object({
+  id: z.string().max(40),
+  name: z.string().min(1).max(40),
+  type: z.enum(TRACKER_COLUMN_TYPES),
+  options: z.array(z.string().max(40)).max(30).optional(),
+});
+export type TrackerColumn = z.infer<typeof TrackerColumnSchema>;
+
+export const TrackerRowSchema = z.object({
+  id: z.string().max(40),
+  /** Valor por columna. Los montos van en centavos; 'in' / 'out' en "Entra o sale". */
+  v: z.record(z.string().max(40), z.union([z.string().max(200), z.number(), z.boolean()])),
+});
+export type TrackerRow = z.infer<typeof TrackerRowSchema>;
+
+/** Una hoja hecha a tu medida: tus columnas, tus renglones y qué calcula. */
+export const TrackerSchema = z.object({
+  id: z.string(),
+  name: z.string().min(1).max(60),
+  icon: z.string().max(40).default('i:note'),
+  mode: z.enum(TRACKER_MODES).default('sum'),
+  template: z.string().max(30).optional(),
+  goalCents: positiveCents.optional(),
+  people: z.array(z.string().max(40)).max(12).default([]),
+  columns: z.array(TrackerColumnSchema).min(1).max(14),
+  rows: z.array(TrackerRowSchema).max(400).default([]),
+  /** Se ve en Inicio. */
+  pinned: z.boolean().default(false),
+  archived: z.boolean().default(false),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type Tracker = z.infer<typeof TrackerSchema>;
+
 /** Mapa nombre de colección → tipo de documento. */
 export interface CollectionMap {
   accounts: Account;
@@ -944,6 +1002,7 @@ export interface CollectionMap {
   payslips: Payslip;
   paySplits: PaySplit;
   cardPots: CardPot;
+  trackers: Tracker;
 }
 export type CollectionName = keyof CollectionMap;
 
@@ -968,6 +1027,7 @@ export const COLLECTIONS: CollectionName[] = [
   'payslips',
   'paySplits',
   'cardPots',
+  'trackers',
 ];
 
 /** Colecciones que se pueden compartir en el espacio del hogar (modo pareja). */

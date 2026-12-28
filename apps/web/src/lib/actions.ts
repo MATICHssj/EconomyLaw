@@ -43,6 +43,8 @@ import {
   type Recurring,
   type Rule,
   type Transaction,
+  addToMonth,
+  type Investment,
 } from '@fina/core';
 import { ruleFromCorrection, type ParseContext, type ParsedEntry } from '@fina/parser';
 import { getDocs, useData } from '@/stores/data';
@@ -548,7 +550,11 @@ export function entryToChanges(
           col: 'investments',
           before: clean(inv),
           after: {
-            ...clean(inv),
+            ...addToMonth(
+              clean(inv) as Investment,
+              monthKey(entry.date),
+              entry.amountMxnCents,
+            ),
             contributions: [...inv.contributions, contribution],
             currentValueCents: inv.currentValueCents + entry.amountMxnCents,
             updatedAt: stamp,

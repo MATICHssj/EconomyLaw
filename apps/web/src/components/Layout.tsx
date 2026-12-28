@@ -1,4 +1,5 @@
 import { useMemo, type ReactNode } from 'react';
+import { NAV_CHOICES } from '@fina/core';
 import { NavLink, useLocation } from 'react-router';
 import {
   CalendarClock,
@@ -11,6 +12,9 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { useFeatures } from '@/lib/features';
+import { useLabels } from '@/lib/destinations';
+import { useData } from '@/stores/data';
+import { iconFromValue } from './icons';
 import { useUI } from '@/stores/ui';
 import { cx } from './ui';
 import { Logo } from './Logo';
@@ -32,10 +36,25 @@ function useNavItems(): NavItem[] {
   const third: NavItem = on('budgets')
     ? { to: '/presupuesto', label: 'Presupuesto', icon: PiggyBank }
     : { to: '/pagos', label: 'Pagos', icon: CalendarClock };
-  return [
-    { to: '/', label: 'Inicio', icon: Home },
+  const chosen = useData((s) => s.settings.nav);
+  const named = useLabels();
+  // Los dos lugares libres: los que elegiste (si siguen prendidos) y luego los de siempre.
+  const mine: NavItem[] = chosen.flatMap((to) => {
+    const c = NAV_CHOICES.find((x) => x.to === to);
+    if (!c || (c.feature && !on(c.feature))) return [];
+    const icon = to === '/movimientos' ? ListOrdered : (iconFromValue(c.icon) ?? LayoutGrid);
+    return [{ to, label: c.label, icon }];
+  });
+  const usual: NavItem[] = [
     { to: '/movimientos', label: 'Movimientos', icon: ListOrdered },
     third,
+  ];
+  const middle = [...mine, ...usual.filter((u) => !mine.some((m) => m.to === u.to))]
+    .slice(0, 2)
+    .map((x) => ({ ...x, label: named(x.to, x.label) }));
+  return [
+    { to: '/', label: 'Inicio', icon: Home },
+    ...middle,
     { to: '/mas', label: 'Más', icon: LayoutGrid },
   ];
 }
@@ -75,7 +94,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <NavLink
               key={it.to}
               to={it.to}
-              end={it.to === '/'}
+              end={it.to === '/' || it.to === '/tarjetas'}
               className={({ isActive }) =>
                 cx(
                   'flex items-center gap-3 rounded-xl px-3 py-2.5 font-medium transition',
@@ -163,7 +182,7 @@ function TabLink({ item }: { item: NavItem }) {
   return (
     <NavLink
       to={item.to}
-      end={item.to === '/'}
+      end={item.to === '/' || item.to === '/tarjetas'}
       className={({ isActive }) =>
         cx(
           'flex flex-col items-center gap-0.5 py-2 text-[0.7rem] font-medium transition',
@@ -172,7 +191,7 @@ function TabLink({ item }: { item: NavItem }) {
       }
     >
       <item.icon className="h-6 w-6" />
-      {item.label}
+      <span className="max-w-full truncate px-0.5">{item.label}</span>
     </NavLink>
   );
 }

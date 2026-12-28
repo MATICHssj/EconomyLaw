@@ -64,6 +64,8 @@ service cloud.firestore {
         col != 'paySplits' || validPaySplit(d)
       ) && (
         col != 'cardPots' || validCardPot(d)
+      ) && (
+        col != 'trackers' || validTracker(d)
       );
     }
     function validPayslip(d) {
@@ -80,6 +82,18 @@ service cloud.firestore {
         && isCents(d.incomeCents)
         && d.lines is list
         && d.lines.size() <= 30;
+    }
+    function validTracker(d) {
+      return smallString(d.name, 60)
+        && d.name.size() >= 1
+        && d.mode in ['sum', 'remaining', 'pending', 'balance', 'profit', 'compare', 'shared', 'checks']
+        && d.columns is list
+        && d.columns.size() >= 1
+        && d.columns.size() <= 14
+        && d.rows is list
+        && d.rows.size() <= 400
+        && (!('people' in d) || (d.people is list && d.people.size() <= 12))
+        && (!('goalCents' in d) || isCents(d.goalCents));
     }
     function validCardPot(d) {
       return smallString(d.name, 60)
@@ -110,7 +124,7 @@ service cloud.firestore {
     }
     function allowedCollection(col) {
       return col in ['accounts', 'transactions', 'categories', 'rules', 'budgets', 'recurring', 'goals', 'debts',
-        'installmentPlans', 'loans', 'splits', 'tandas', 'investments', 'snapshots', 'cfdi', 'trips', 'wishes', 'payslips', 'paySplits', 'cardPots'];
+        'installmentPlans', 'loans', 'splits', 'tandas', 'investments', 'snapshots', 'cfdi', 'trips', 'wishes', 'payslips', 'paySplits', 'cardPots', 'trackers'];
     }
 
     // ── Datos personales ──────────────────────────────────────────────────

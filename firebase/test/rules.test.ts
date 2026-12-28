@@ -101,6 +101,18 @@ describe('datos personales', () => {
     await assertFails(setDoc(doc(ana, 'users/ana/cardPots/p1'), { ...pot, kind: 'otro' }));
     await assertFails(getDoc(doc(env.authenticatedContext('beto', { email_verified: true }).firestore(), 'users/ana/cardPots/p1')));
   });
+  it('mis hojas: tamaño limitado y solo de quien las hizo', async () => {
+    const ana = env.authenticatedContext('ana', { email_verified: true }).firestore();
+    const sheet = { id: 'h1', name: 'Pagos', icon: 'i:card', mode: 'remaining', goalCents: 500000, people: ['Ana'], columns: [{ id: 'a', name: 'Monto', type: 'money' }], rows: [{ id: 'r', v: { a: 100 } }], pinned: false, archived: false, createdAt: 'x', updatedAt: 'x' };
+    const ref = doc(ana, 'users/ana/trackers/h1');
+    await assertSucceeds(setDoc(ref, sheet));
+    await assertFails(setDoc(ref, { ...sheet, name: '' }));
+    await assertFails(setDoc(ref, { ...sheet, mode: 'otro' }));
+    await assertFails(setDoc(ref, { ...sheet, goalCents: -1 }));
+    await assertFails(setDoc(ref, { ...sheet, columns: [] }));
+    await assertFails(setDoc(ref, { ...sheet, rows: Array.from({ length: 401 }, () => ({ id: 'r', v: {} })) }));
+    await assertFails(getDoc(doc(env.authenticatedContext('beto', { email_verified: true }).firestore(), 'users/ana/trackers/h1')));
+  });
   it('viajes: fechas válidas y nombre corto', async () => {
     const ana = env.authenticatedContext('ana', { email_verified: true }).firestore();
     const trip = { id: 'v1', name: 'Cancún', startDate: '2026-04-01', endDate: '2026-04-05', items: [], budget: { food: 250000 } };

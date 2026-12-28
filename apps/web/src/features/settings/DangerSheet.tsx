@@ -31,6 +31,7 @@ const ONE: Partial<Record<CollectionName, string>> = {
   payslips: 'recibo de nómina',
   paySplits: 'reparto de quincena',
   cardPots: 'quién debe qué en tus tarjetas',
+  trackers: 'hoja',
 };
 
 const COPY: Record<

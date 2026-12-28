@@ -1,15 +1,19 @@
 import { useEffect, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import {
+  addToMonth,
   INVESTMENT_TYPES,
   futureValue,
   investmentReturn,
+  monthKey,
+  percent,
   newId,
   todayISO,
   type Investment,
 } from '@fina/core';
 import { deleteDoc, saveDoc } from '@/lib/actions';
 import { OwnerField, OwnerLabel } from '@/features/household/OwnerField';
+import { InvestmentMonths } from './InvestmentMonths';
 import { useData } from '@/stores/data';
 import {
   Button,
@@ -19,6 +23,7 @@ import {
   Money,
   MoneyInput,
   PageHeader,
+  Segmented,
   Select,
   Sheet,
   Stat,
@@ -41,6 +46,7 @@ export default function InvestmentsPage() {
   const investments = useData((s) => s.data.investments);
   const [editing, setEditing] = useState<Investment | null>(null);
   const [contrib, setContrib] = useState<Investment | null>(null);
+  const [view, setView] = useState<'now' | 'months'>('now');
   const active = investments.filter((i) => !i.archived);
   const totals = active.reduce(
     (acc, i) => {
@@ -87,7 +93,20 @@ export default function InvestmentsPage() {
           }
         />
       </div>
-      {active.length === 0 ? (
+      {active.length > 0 && (
+        <Segmented
+          label="Vista"
+          value={view}
+          onChange={setView}
+          options={[
+            { value: 'now', label: 'Hoy' },
+            { value: 'months', label: 'Mes a mes' },
+          ]}
+        />
+      )}
+      {active.length > 0 && view === 'months' ? (
+        <InvestmentMonths list={active} />
+      ) : active.length === 0 ? (
         <EmptyState
           emoji="📈"
           title="Pon tu dinero a trabajar"
@@ -110,7 +129,13 @@ export default function InvestmentsPage() {
                       {inv.expectedAnnualRate
                         ? ` · ~${Math.round(inv.expectedAnnualRate * 1000) / 10} % anual`
                         : ''}
+                      {active.length > 1 && totals.value > 0
+                        ? ` · ${percent(inv.currentValueCents, totals.value)} % del total`
+                        : ''}
                     </p>
+                    {inv.beneficiaries && (
+                      <p className="text-sm text-muted">Beneficiarios: {inv.beneficiaries}</p>
+                    )}
                   </div>
                   <div className="text-right">
                     <Money cents={inv.currentValueCents} className="text-lg font-bold text-ink" />
@@ -219,6 +244,13 @@ function InvestmentSheet({ value, onClose }: { value: Investment | null; onClose
           onChange={(e) => setD({ ...d, expectedAnnualRate: (Number(e.target.value) || 0) / 100 })}
           hint="Solo para proyecciones. No es una promesa de rendimiento."
         />
+        <Input
+          label="Beneficiarios (opcional)"
+          value={d.beneficiaries ?? ''}
+          maxLength={120}
+          onChange={(e) => setD({ ...d, beneficiaries: e.target.value })}
+          placeholder="Los que registraste en tu banco"
+        />
       </div>
     </Sheet>
   );
@@ -244,7 +276,7 @@ function ContributionSheet({ inv, onClose }: { inv: Investment | null; onClose: 
             void saveDoc(
               'investments',
               {
-                ...inv,
+                ...(amount ? addToMonth(inv, monthKey(todayISO()), amount) : inv),
                 contributions: amount
                   ? [...inv.contributions, { date: todayISO(), amountCents: amount }]
                   : inv.contributions,

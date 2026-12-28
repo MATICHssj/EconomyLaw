@@ -40,6 +40,8 @@ import { CoupleCard } from '@/features/household/CoupleCard';
 import { TodayShareCard } from '@/features/household/TodayShare';
 import { BackupReminder } from '@/components/BackupReminder';
 import { DuplicatesCard } from '@/components/DuplicatesCard';
+import { MyNumbers, MyShortcuts } from './MyNumbers';
+import { PinnedSheets } from '@/features/sheets/SheetSummary';
 import { KeyNumbers } from './KeyNumbers';
 import { MonthCloseCard } from './HomeExtras';
 import { PaySplitHomeCard } from '@/features/paysplit/PaySplitHomeCard';
@@ -137,6 +139,9 @@ function HomeContent() {
           )}
       </>
     ),
+    shortcuts: <MyShortcuts />,
+    metrics: <MyNumbers f={f} />,
+    sheets: on('trackers') ? <PinnedSheets /> : null,
     savings: (
       <>
           <PaySplitHomeCard />
@@ -419,13 +424,22 @@ function HomeContent() {
           <Fragment key={x.id}>{sections[x.id]}</Fragment>
         ))}
 
+      <div className="flex flex-wrap justify-center gap-1">
+      <Link
+        to="/a-tu-modo"
+        className="flex w-fit items-center gap-1.5 rounded-full px-3 py-2 text-sm text-muted transition hover:bg-surface-2 hover:text-ink"
+      >
+        <Sparkles className="h-4 w-4" aria-hidden />
+        Fina a tu modo
+      </Link>
       <Link
         to="/inicio-a-tu-gusto"
-        className="mx-auto flex w-fit items-center gap-1.5 rounded-full px-3 py-2 text-sm text-muted transition hover:bg-surface-2 hover:text-ink"
+        className="flex w-fit items-center gap-1.5 rounded-full px-3 py-2 text-sm text-muted transition hover:bg-surface-2 hover:text-ink"
       >
         <SlidersHorizontal className="h-4 w-4" aria-hidden />
         Acomodar Inicio
       </Link>
+      </div>
         </>
       )}
     </div>

@@ -16,10 +16,14 @@ export function useThemeEffect() {
   const theme = useData((s) => s.settings.theme);
   const accent = useData((s) => s.settings.accent);
   const fontScale = useData((s) => s.settings.fontScale);
+  const density = useData((s) => s.settings.density);
   const simple = useData((s) => s.settings.simpleMode);
   useEffect(() => {
     applyAccent(accent);
   }, [accent]);
+  useEffect(() => {
+    document.documentElement.dataset.density = simple ? 'cozy' : density;
+  }, [density, simple]);
   useEffect(() => {
     // Modo sencillo: al menos letra grande.
     document.documentElement.dataset.font =

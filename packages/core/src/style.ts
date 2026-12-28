@@ -1,0 +1,171 @@
+import type { FeatureId } from './features';
+import type { HomeSectionId } from './home';
+import { HOME_SECTIONS } from './home';
+import type { Settings } from './schemas';
+
+// ——————————————————— Tu Fina a tu modo ———————————————————
+
+/** Números que puedes poner en Inicio. */
+export const METRICS = {
+  available: 'Lo que tengo',
+  perDay: 'Puedo gastar al día',
+  spentToday: 'Gasté hoy',
+  spentWeek: 'Gasté en 7 días',
+  spentMonth: 'Gasté este mes',
+  earnedMonth: 'Me entró este mes',
+  cards: 'Debo en tarjetas',
+  othersOwe: 'Me deben de mis tarjetas',
+  dueSoon: 'Por pagar en 30 días',
+  invested: 'Invertido',
+  saved: 'En mis metas',
+  netWorth: 'Tengo menos debo',
+} as const;
+export type MetricId = keyof typeof METRICS;
+export const isMetric = (id: string): id is MetricId => Object.hasOwn(METRICS, id);
+
+/** Lo que puede ir en los dos lugares libres de la barra. */
+export const NAV_CHOICES: Array<{ to: string; label: string; icon: string; feature?: FeatureId }> = [
+  { to: '/movimientos', label: 'Movimientos', icon: 'i:layers' },
+  { to: '/pagos', label: 'Pagos', icon: 'i:calendarClock', feature: 'payments' },
+  { to: '/presupuesto', label: 'Presupuesto', icon: 'i:piggy', feature: 'budgets' },
+  { to: '/tarjetas', label: 'Tarjetas', icon: 'i:card', feature: 'creditCards' },
+  { to: '/tarjetas/quien-debe', label: 'Quién debe', icon: 'i:people', feature: 'creditCards' },
+  { to: '/hojas', label: 'Mis hojas', icon: 'i:note', feature: 'trackers' },
+  { to: '/bancos', label: 'Bancos', icon: 'i:bank' },
+  { to: '/reparto', label: 'Reparto', icon: 'i:chartPie', feature: 'paySplit' },
+  { to: '/inversiones', label: 'Inversiones', icon: 'i:chartLine', feature: 'investments' },
+  { to: '/metas', label: 'Metas', icon: 'i:target', feature: 'goals' },
+  { to: '/viajes', label: 'Viajes', icon: 'i:luggage', feature: 'trips' },
+  { to: '/calendario', label: 'Calendario', icon: 'i:calendar', feature: 'calendar' },
+  { to: '/reportes', label: 'Reportes', icon: 'i:chartColumn', feature: 'reports' },
+];
+
+export type StyleId = 'original' | 'sheet' | 'cards' | 'couple' | 'invest' | 'business' | 'calm';
+
+export interface AppStyle {
+  id: StyleId;
+  label: string;
+  hint: string;
+  icon: string;
+  /** Lo que va arriba en Inicio, en orden; lo demás queda debajo. */
+  top: HomeSectionId[];
+  hide: HomeSectionId[];
+  nav: string[];
+  shortcuts: string[];
+  metrics: MetricId[];
+  periodView: Settings['periodView'];
+  density: Settings['density'];
+  features: FeatureId[];
+}
+
+const style = (s: Partial<AppStyle> & Pick<AppStyle, 'id' | 'label' | 'hint' | 'icon'>): AppStyle => ({
+  top: [],
+  hide: [],
+  nav: [],
+  shortcuts: [],
+  metrics: [],
+  periodView: 'month',
+  density: 'cozy',
+  features: [],
+  ...s,
+});
+
+export const APP_STYLES: AppStyle[] = [
+  style({ id: 'original', label: 'Como viene', hint: 'Un poco de todo, según tu nivel.', icon: 'i:layers' }),
+  style({
+    id: 'sheet',
+    label: 'Como mi Excel',
+    hint: 'Por quincena, compacto, con tus hojas y tus bancos a la mano.',
+    icon: 'i:note',
+    top: ['numbers', 'capture', 'sheets', 'metrics', 'shortcuts', 'recent'],
+    hide: ['nextStep', 'ant', 'assistant'],
+    nav: ['/movimientos', '/hojas'],
+    shortcuts: ['/bancos', '/tarjetas/quien-debe', '/quincenas', '/importar'],
+    metrics: ['available', 'cards', 'invested', 'netWorth'],
+    periodView: 'quincena',
+    density: 'compact',
+    features: ['trackers', 'investments', 'netWorth', 'accounts', 'import'],
+  }),
+  style({
+    id: 'cards',
+    label: 'Mis tarjetas primero',
+    hint: 'Cuánto debes, cuándo pagas y de quién es cada compra.',
+    icon: 'i:card',
+    top: ['numbers', 'capture', 'metrics', 'shortcuts', 'alerts'],
+    hide: ['ant'],
+    nav: ['/tarjetas', '/pagos'],
+    shortcuts: ['/tarjetas/quien-debe', '/debes', '/movimientos', '/calendario'],
+    metrics: ['cards', 'othersOwe', 'dueSoon', 'available'],
+    features: ['creditCards', 'installments', 'payments', 'calendar'],
+  }),
+  style({
+    id: 'couple',
+    label: 'En pareja',
+    hint: 'Lo de los dos arriba: quién pagó, quién debe y qué sigue.',
+    icon: 'i:heart',
+    top: ['numbers', 'capture', 'couple', 'shortcuts', 'sheets', 'trip'],
+    hide: ['nextStep', 'ant'],
+    nav: ['/movimientos', '/tarjetas/quien-debe'],
+    shortcuts: ['/hogar/juntos', '/hogar', '/viajes', '/hojas'],
+    metrics: ['cards', 'othersOwe'],
+    features: ['household', 'trips', 'trackers', 'creditCards'],
+  }),
+  style({
+    id: 'invest',
+    label: 'Ahorrar e invertir',
+    hint: 'Tus inversiones, metas y lo que apartas de cada pago.',
+    icon: 'i:chartLine',
+    top: ['numbers', 'metrics', 'capture', 'savings', 'shortcuts'],
+    hide: ['ant'],
+    nav: ['/inversiones', '/metas'],
+    shortcuts: ['/reparto', '/patrimonio', '/herramientas/invertir', '/movimientos'],
+    metrics: ['invested', 'saved', 'netWorth', 'available'],
+    features: ['investments', 'goals', 'netWorth', 'paySplit', 'autoSave'],
+  }),
+  style({
+    id: 'business',
+    label: 'Mi negocito',
+    hint: 'Lo que entra, lo que te deben y la ganancia de lo que vendes.',
+    icon: 'i:store',
+    top: ['numbers', 'capture', 'sheets', 'metrics', 'shortcuts'],
+    hide: ['ant', 'nextStep'],
+    nav: ['/movimientos', '/hojas'],
+    shortcuts: ['/ingresos', '/personas', '/pagos', '/etiquetas'],
+    metrics: ['earnedMonth', 'spentMonth', 'dueSoon', 'available'],
+    features: ['trackers', 'income', 'loans', 'tags', 'payments'],
+  }),
+  style({
+    id: 'calm',
+    label: 'Solo lo esencial',
+    hint: 'Anotar, cuánto queda por día y tus últimos movimientos.',
+    icon: 'i:check',
+    top: ['numbers', 'capture', 'perDay', 'recent'],
+    hide: ['metrics', 'shortcuts', 'savings', 'nextStep', 'couple', 'trip', 'sheets', 'topCategories', 'ant', 'assistant'],
+    nav: ['/movimientos', '/pagos'],
+  }),
+];
+
+/** Lo que cambia en tus ajustes al elegir un estilo. Tus datos no se tocan. */
+export function applyStyle(
+  id: StyleId,
+  settings: Pick<Settings, 'featureOverrides'>,
+  isOn: (feature: FeatureId) => boolean,
+): Partial<Settings> {
+  const s = APP_STYLES.find((x) => x.id === id) ?? APP_STYLES[0]!;
+  const overrides = { ...settings.featureOverrides };
+  for (const f of s.features) if (!isOn(f)) overrides[f] = true;
+  return {
+    style: s.id,
+    simpleMode: false,
+    home: {
+      order: s.top.length ? [...s.top, ...HOME_SECTIONS.filter((x) => !s.top.includes(x))] : [],
+      hidden: [...s.hide],
+    },
+    nav: [...s.nav],
+    shortcuts: [...s.shortcuts],
+    metrics: [...s.metrics],
+    periodView: s.periodView,
+    density: s.density,
+    featureOverrides: overrides,
+  };
+}

@@ -13,15 +13,8 @@ import { useMissions } from '@/features/academy/missions';
 import { LESSONS, completedLessons } from '@/features/academy/lessons';
 import { PATHS, savedPath } from '@/features/academy/guides';
 import { getVisits } from '@/lib/navigation';
+import { DESTINATIONS, SECTIONS, useLabels, type Tile } from '@/lib/destinations';
 
-interface Tile {
-  to: string;
-  emoji: string;
-  label: string;
-  feature?: FeatureId;
-  /** Otras palabras con las que se puede buscar. */
-  keywords?: string;
-}
 
 /** Opciones de Ajustes que la gente busca por su nombre. */
 const SETTINGS_SHORTCUTS: Array<{ label: string; to: string; keywords: string }> = [
@@ -84,189 +77,6 @@ const SETTINGS_SHORTCUTS: Array<{ label: string; to: string; keywords: string }>
   },
 ];
 
-const SECTIONS: Array<{ title: string; tiles: Tile[] }> = [
-  {
-    title: 'Tu dinero',
-    tiles: [
-      { to: '/pagos', emoji: 'i:calendarClock', label: 'Pagos pendientes', feature: 'payments' },
-      { to: '/ingresos', emoji: 'i:salary', label: 'Tus ingresos', feature: 'income' },
-      {
-        to: '/reparto',
-        emoji: 'i:chartPie',
-        label: 'Reparte tu quincena',
-        feature: 'paySplit',
-        keywords: 'repartir dividir conceptos sobres quincena pago mamá ahorro inversión viajes otros',
-      },
-      {
-        to: '/nomina',
-        emoji: 'i:payslip',
-        label: 'Recibo de nómina',
-        feature: 'payroll',
-        keywords: 'xml cfdi isr imss sueldo descuentos aguinaldo',
-      },
-      {
-        to: '/debes',
-        emoji: 'i:card',
-        label: 'Lo que debes (meses y plazos)',
-        feature: 'financing',
-      },
-      { to: '/viajes', emoji: 'i:luggage', label: 'Viajes', feature: 'trips' },
-      { to: '/cuentas', emoji: '🏦', label: 'Cuentas', feature: 'accounts' },
-      {
-        to: '/bancos',
-        emoji: 'i:transfer',
-        label: 'Tus bancos y traspasos',
-        feature: 'accounts',
-        keywords: 'bancos apps panel dash traspasos mover dinero transferencias entre cuentas retiro cajero',
-      },
-      { to: '/tarjetas', emoji: '💳', label: 'Tus tarjetas y MSI', feature: 'creditCards' },
-      {
-        to: '/tarjetas/quien-debe',
-        emoji: 'i:people',
-        label: '¿Quién debe qué en tus tarjetas?',
-        feature: 'creditCards',
-        keywords: 'repartir tarjeta saldo pareja hijo familia abono viaje proyecto diferidos cuadrar',
-      },
-      {
-        to: '/plazos',
-        emoji: 'i:car',
-        label: 'Compras a plazos (auto, casa…)',
-        feature: 'financing',
-      },
-      { to: '/presupuesto', emoji: '🐷', label: 'Presupuesto', feature: 'budgets' },
-      {
-        to: '/recurrentes',
-        emoji: '🔁',
-        label: 'Recurrentes y suscripciones',
-        feature: 'recurring',
-      },
-      { to: '/metas', emoji: '🎯', label: 'Metas de ahorro', feature: 'goals' },
-      {
-        to: '/ahorro',
-        emoji: 'i:piggy',
-        label: 'Ahorro automático',
-        feature: 'autoSave',
-        keywords: 'págate primero alcancía redondeo sobró sobrante',
-      },
-      {
-        to: '/deseos',
-        emoji: 'i:gift',
-        label: 'Lista de deseos',
-        feature: 'wishlist',
-        keywords: 'lo que no gasté esperar antojo compras',
-      },
-      {
-        to: '/cobros',
-        emoji: 'i:alert',
-        label: 'Cobros raros',
-        feature: 'chargeAlerts',
-        keywords: 'cobro doble fraude cargo desconocido subió precio aclaración',
-      },
-      {
-        to: '/quincenas',
-        emoji: 'i:calendar',
-        label: 'Por quincena',
-        keywords: 'quincena semana nómina pago a pago 15 días',
-      },
-      {
-        to: '/etiquetas',
-        emoji: 'i:tag',
-        label: 'Por persona o cosa',
-        feature: 'tags',
-        keywords: 'etiquetas coche perro mamá hijo #',
-      },
-      {
-        to: '/garantias',
-        emoji: 'i:receipt',
-        label: 'Garantías y tickets',
-        feature: 'warranties',
-        keywords: 'ticket factura foto garantía',
-      },
-      { to: '/reportes', emoji: '📊', label: 'Reportes', feature: 'reports' },
-      { to: '/calendario', emoji: '🗓️', label: 'Calendario de pagos', feature: 'calendar' },
-      { to: '/salud', emoji: '❤️', label: 'Salud financiera', feature: 'health' },
-    ],
-  },
-  {
-    title: 'Control total',
-    tiles: [
-      { to: '/deudas', emoji: '⛓️', label: 'Salir de deudas', feature: 'debts' },
-      { to: '/personas', emoji: '🤝', label: 'Préstamos y compartidos', feature: 'loans' },
-      { to: '/tandas', emoji: '🫙', label: 'Tandas', feature: 'tandas' },
-      { to: '/inversiones', emoji: '📈', label: 'Inversiones', feature: 'investments' },
-      { to: '/patrimonio', emoji: '🏛️', label: 'Patrimonio', feature: 'netWorth' },
-      { to: '/proyeccion', emoji: '🔮', label: 'Proyección', feature: 'projection' },
-      { to: '/sat', emoji: '🧾', label: 'SAT y deducibles', feature: 'sat' },
-      { to: '/reglas', emoji: '⚙️', label: 'Reglas automáticas', feature: 'rules' },
-    ],
-  },
-  {
-    title: 'Conecta',
-    tiles: [
-      { to: '/whatsapp', emoji: '💬', label: 'WhatsApp', feature: 'whatsapp' },
-      {
-        to: '/hogar',
-        emoji: '💑',
-        label: 'Pareja / familia',
-        feature: 'household',
-        keywords: 'pareja familia hogar casa compartir compartimos cada quien lo suyo esposa esposo novia novio',
-      },
-      {
-        to: '/hogar/juntos',
-        emoji: 'i:people',
-        label: 'Yo, mi pareja y los dos',
-        feature: 'household',
-        keywords: 'cuánto gasta cada uno juntos combinar panorama pareja',
-      },
-      {
-        to: '/importar',
-        emoji: '📥',
-        label: 'Importar banco o tu Excel',
-        feature: 'import',
-        keywords: 'estado de cuenta excel hoja control gastos csv',
-      },
-      { to: '/asistente', emoji: '✨', label: 'Pregúntale a Fina', feature: 'assistant' },
-    ],
-  },
-  {
-    title: 'Herramientas',
-    tiles: [
-      { to: '/herramientas/gasolina', emoji: 'i:gas', label: 'Gasolina: ¿cuánto me dura?' },
-      { to: '/herramientas/dividir', emoji: 'i:people', label: 'Dividir la cuenta' },
-      { to: '/herramientas/aguinaldo', emoji: 'i:gift', label: 'Mi aguinaldo' },
-      { to: '/herramientas/msi', emoji: 'i:card', label: '¿MSI o de contado?' },
-      {
-        to: '/herramientas/me-lo-compro',
-        emoji: 'i:bag',
-        label: '¿Me lo compro?',
-        keywords: 'me alcanza comprar antojo',
-      },
-      {
-        to: '/herramientas/afore',
-        emoji: 'i:sprout',
-        label: 'Mi retiro (Afore)',
-        keywords: 'pensión jubilación retiro afore',
-      },
-    ],
-  },
-  {
-    title: 'Aprende y configura',
-    tiles: [
-      { to: '/aprende', emoji: '🎓', label: 'Aprende', feature: 'academy' },
-      { to: '/niveles', emoji: 'i:layers', label: 'Niveles y funciones' },
-      {
-        to: '/inicio-a-tu-gusto',
-        emoji: 'i:sliders',
-        label: 'Inicio a tu gusto',
-        keywords: 'modo sencillo letras grandes acomodar ordenar ocultar widget',
-      },
-      { to: '/categorias', emoji: '🏷️', label: 'Categorías e íconos' },
-      { to: '/ajustes', emoji: '⚙️', label: 'Ajustes' },
-      { to: '/instalar', emoji: '📲', label: 'Instalar la app' },
-    ],
-  },
-];
-
 export default function MorePage() {
   const level: Level = useData((s) => s.profile?.level ?? 'basic');
   const user = useSession((s) => s.user);
@@ -282,7 +92,10 @@ export default function MorePage() {
   const path = PATHS[savedPath(level)];
   const pathDone = path.lessons.filter((id) => done.has(id)).length;
   const next = LESSONS.find((l) => l.id === path.lessons.find((id) => !done.has(id)));
-  const allTiles = SECTIONS.flatMap((sec) => sec.tiles);
+  const allTiles = DESTINATIONS;
+  const named = useLabels();
+  const matches = (t: Tile) =>
+    normalizeText(`${named(t.to, '')} ${t.label} ${t.keywords ?? ''}`).includes(nq);
   // Lo que más abres (al menos 2 veces), sin buscar.
   const frequent = useMemo(() => {
     const v = getVisits();
@@ -299,7 +112,7 @@ export default function MorePage() {
     ? LESSONS.filter((l) => normalizeText(l.title).includes(nq)).slice(0, 4)
     : [];
   const tileHits = nq
-    ? allTiles.filter((t) => normalizeText(`${t.label} ${t.keywords ?? ''}`).includes(nq))
+    ? allTiles.filter(matches)
     : [];
   const nothing = nq && !tileHits.length && !settingsHits.length && !lessonHits.length;
 
@@ -327,6 +140,23 @@ export default function MorePage() {
         </LinkButton>
       </Card>
       <CloudSignInCard where="more" />
+      {!nq && (
+        <Link
+          to="/a-tu-modo"
+          className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-3 transition hover:border-accent-300"
+        >
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent-50 text-accent-700 dark:bg-accent-950/60 dark:text-accent-200">
+            <EmojiIcon emoji="i:sliders" className="h-[1.35rem] w-[1.35rem]" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold text-ink">Fina a tu modo</span>
+            <span className="block truncate text-sm text-muted">
+              Estilo, barra, nombres, colores y tus números
+            </span>
+          </span>
+          <ArrowRight className="h-4 w-4 text-muted" aria-hidden />
+        </Link>
+      )}
       <Link
         to={next ? `/aprende/${next.id}` : '/aprende'}
         className="flex items-center gap-3 rounded-2xl border border-accent-200 bg-accent-50/70 p-3 transition hover:border-accent-400 dark:border-accent-900 dark:bg-accent-950/40"
@@ -409,7 +239,7 @@ export default function MorePage() {
         const tiles = sec.tiles.filter(
           (t) =>
             (!t.feature || on(t.feature) || nq) &&
-            (!nq || normalizeText(`${t.label} ${t.keywords ?? ''}`).includes(nq)),
+            (!nq || matches(t)),
         );
         if (!tiles.length) return null;
         return (
@@ -444,6 +274,7 @@ export default function MorePage() {
 }
 
 function TileGrid({ tiles }: { tiles: Tile[] }) {
+  const named = useLabels();
   return (
     <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
       {tiles.map((t) => (
@@ -455,7 +286,7 @@ function TileGrid({ tiles }: { tiles: Tile[] }) {
           <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent-50 text-accent-700 dark:bg-accent-950/60 dark:text-accent-200">
             <EmojiIcon emoji={t.emoji} className="h-[1.35rem] w-[1.35rem]" />
           </span>
-          <span className="text-xs leading-tight font-medium text-ink">{t.label}</span>
+          <span className="text-xs leading-tight font-medium text-ink">{named(t.to, t.label)}</span>
         </Link>
       ))}
     </div>

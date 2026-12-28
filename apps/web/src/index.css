@@ -165,3 +165,8 @@ body {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* Vista compacta: caben más renglones sin achicar la letra ni la barra de abajo. */
+[data-density='compact'] main {
+  --spacing: 0.215rem;
+}
