@@ -108,17 +108,24 @@ export const INCOME_KINDS = [
 ] as const;
 export type IncomeKind = (typeof INCOME_KINDS)[number];
 
+/** Cada cuándo cae dinero (ver PaydaySchedule en dates.ts). */
+export const PayScheduleSchema = z.object({
+  type: z.enum(['weekly', 'biweekly', 'monthly', 'every', 'irregular']),
+  days: z.array(z.number().int()).max(7),
+  every: z.number().int().min(1).max(365).optional(),
+  unit: z.enum(['days', 'months']).optional(),
+  anchor: z.string().optional(),
+  weekend: z.enum(['before', 'after']).optional(),
+});
+
 export const IncomeSourceSchema = z.object({
   id: z.string(),
   name: z.string().min(1).max(40),
   kind: z.enum(INCOME_KINDS),
   /** Cada cuándo cae. "irregular" = cuando se puede (ventas, comisiones, trabajos). */
-  schedule: z
-    .object({
-      type: z.enum(['weekly', 'biweekly', 'monthly', 'irregular']),
-      days: z.array(z.number().int()).max(4),
-    })
-    .default({ type: 'irregular', days: [] }),
+  schedule: PayScheduleSchema.default({ type: 'irregular', days: [] }),
+  /** "Esta vez cae otro día" (o cuándo esperas el siguiente, si no tiene fecha fija). */
+  nextDate: z.string().optional(),
   /** Lo que cae cada vez; si es irregular, lo de un mes normal. */
   amountCents: positiveCents.default(0),
   /** El monto cambia (comisiones, ventas, propinas, trabajos). */
@@ -139,12 +146,7 @@ export const ProfileSchema = z.object({
   level: z.enum(LEVELS).default('basic'),
   currency: z.string().default('MXN'),
   locale: z.string().default('es-MX'),
-  payday: z
-    .object({
-      type: z.enum(['weekly', 'biweekly', 'monthly', 'irregular']),
-      days: z.array(z.number().int()),
-    })
-    .default({ type: 'biweekly', days: [15, 30] }),
+  payday: PayScheduleSchema.default({ type: 'biweekly', days: [15, 30] }),
   /** Ingreso mensual aproximado (para 50/30/20, salud financiera y pareja). */
   monthlyIncomeCents: positiveCents.optional(),
   /** Tipo de persona: estudiante, trabajo con sueldo, por su cuenta… */
@@ -233,9 +235,18 @@ export const PaySplitPlanSchema = z.object({
 });
 export type PaySplitPlan = z.infer<typeof PaySplitPlanSchema>;
 
+/** Qué totales tuyos ve tu pareja (nunca tus movimientos). */
+export const CoupleShareSchema = z.object({
+  earned: z.boolean().default(false),
+  spent: z.boolean().default(false),
+  have: z.boolean().default(false),
+  cards: z.boolean().default(false),
+});
+export type CoupleShare = z.infer<typeof CoupleShareSchema>;
+
 export const SettingsSchema = z.object({
   theme: z.enum(['system', 'light', 'dark']).default('system'),
-  accent: z.enum(['indigo', 'violet', 'blue', 'emerald']).default('indigo'),
+  accent: z.enum(['indigo', 'violet', 'blue', 'emerald', 'teal', 'rose', 'orange', 'graphite']).default('indigo'),
   fontScale: z.enum(['sm', 'md', 'lg', 'xl']).default('md'),
   /** Íconos de línea sencillos (por defecto) o emojis. */
   iconStyle: z.enum(['simple', 'emoji']).default('simple'),
@@ -284,12 +295,25 @@ export const SettingsSchema = z.object({
       hidden: z.array(z.string().max(30)).max(30).default([]),
     })
     .default({ order: [], hidden: [] }),
+  /** Tu Fina a tu modo: el último estilo que elegiste (solo para marcarlo). */
+  style: z.string().max(30).optional(),
+  /** Los dos lugares libres de la barra (rutas). Vacío = como viene. */
+  nav: z.array(z.string().max(60)).max(2).default([]),
+  /** Atajos y números que pusiste en Inicio. */
+  shortcuts: z.array(z.string().max(60)).max(8).default([]),
+  metrics: z.array(z.string().max(30)).max(6).default([]),
+  /** Cómo le dices tú a cada sección: { '/reparto': 'Mis sobres' }. */
+  labels: z.record(z.string().max(60), z.string().max(30)).default({}),
+  /** Más espacio o más cosas en la pantalla. */
+  density: z.enum(['cozy', 'compact']).default('cozy'),
   /** Modo sencillo: letras grandes y solo lo esencial. */
   simpleMode: z.boolean().default(false),
   /** Ahorro automático: págate primero, alcancía de redondeo y lista de deseos. */
   saving: SavingSettingsSchema.default(SavingSettingsSchema.parse({})),
   /** Reparte tu quincena: tus conceptos (ahorro, lo de mamá, gastos, inversión…). */
   paySplit: PaySplitPlanSchema.optional(),
+  /** En pareja con dos cuentas: qué totales tuyos ve tu pareja. Todo empieza apagado. */
+  coupleShare: CoupleShareSchema.default(CoupleShareSchema.parse({})),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 
@@ -331,8 +355,10 @@ export const AccountSchema = z.object({
       nfc: z.boolean().default(false),
     })
     .optional(),
-  /** Para cuentas compartidas en modo pareja. */
+  /** Modo pareja: de quién es la cuenta (uid) o 'both' si es de los dos. Si falta, es tuya. */
   ownerUid: z.string().optional(),
+  /** Para qué la usas: "súper y gasolina", "solo viajes"… */
+  purpose: z.string().max(80).optional(),
   createdAt: z.string(),
 });
 export type Account = z.infer<typeof AccountSchema>;
@@ -377,6 +403,10 @@ export const TransactionSchema = z.object({
   autoSave: z.enum(['payfirst', 'roundup', 'leftover', 'notspent', 'paysplit']).optional(),
   /** Salió de un reparto de quincena (ahorro, abono a tarjeta, lo de mamá…). */
   paySplitId: z.string().optional(),
+  /** "¿Quién debe qué?": parte de la tarjeta a la que pertenece esta compra o este abono. */
+  cardPotId: z.string().optional(),
+  /** En un abono: quién lo hizo (id de la persona dentro de la parte). */
+  cardPotMemberId: z.string().optional(),
   /** Ingreso del que ya se apartó (págate primero). No se vuelve a apartar aunque deshagas. */
   paidFirst: z.boolean().optional(),
   /** Garantía: hasta qué día dura. */
@@ -451,7 +481,7 @@ export const BudgetSchema = z.object({
 });
 export type Budget = z.infer<typeof BudgetSchema>;
 
-export const FREQUENCIES = ['once', 'weekly', 'biweekly', 'monthly', 'bimonthly', 'yearly'] as const;
+export const FREQUENCIES = ['once', 'weekly', 'fortnightly', 'biweekly', 'monthly', 'bimonthly', 'yearly'] as const;
 export type Frequency = (typeof FREQUENCIES)[number];
 
 export const RecurringSchema = z.object({
@@ -629,6 +659,15 @@ export const InvestmentSchema = z.object({
   updatedAt: z.string(),
   createdAt: z.string(),
   archived: z.boolean().default(false),
+  /** Con cuánto cerró cada mes. */
+  history: z
+    .array(z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/), valueCents: positiveCents }))
+    .max(240)
+    .optional(),
+  /** A quién le quedaría si tú faltas (como lo tienes en tu banco). */
+  beneficiaries: z.string().max(120).optional(),
+  /** Modo pareja: de quién es (uid) o 'both'. Si falta, es tuya. */
+  ownerUid: z.string().optional(),
 });
 export type Investment = z.infer<typeof InvestmentSchema>;
 
@@ -722,6 +761,40 @@ export const PaySplitSchema = z.object({
   createdAt: z.string(),
 });
 export type PaySplit = z.infer<typeof PaySplitSchema>;
+
+// ——————————————————— ¿Quién debe qué? (partes de la tarjeta) ———————————————————
+
+export const CardPotMemberSchema = z.object({
+  id: z.string(),
+  name: z.string().min(1).max(40),
+  isMe: z.boolean().default(false),
+  /** Si es alguien del hogar, su uid. */
+  uid: z.string().optional(),
+  /** Qué tanto le toca frente a los demás (1 y 1 = mitad y mitad; 2 y 1 = dos tercios y uno). */
+  weight: z.number().min(0).max(100).default(1),
+});
+export type CardPotMember = z.infer<typeof CardPotMemberSchema>;
+
+/**
+ * Una parte de lo que se debe en las tarjetas: lo de una persona ("lo de mi hijo") o un
+ * proyecto ("Viaje a Japón") que pagan entre varios. El banco solo da un saldo por tarjeta;
+ * esto dice de quién es cada peso.
+ */
+export const CardPotSchema = z.object({
+  id: z.string(),
+  name: z.string().min(1).max(60),
+  kind: z.enum(['person', 'project']).default('project'),
+  /** Tarjeta principal. null = en varias o todavía sin elegir. */
+  accountId: z.string().nullable().default(null),
+  /** Lo que ya se debía de esto antes de anotarlo aquí (está dentro del saldo de la tarjeta). */
+  openingCents: positiveCents.default(0),
+  members: z.array(CardPotMemberSchema).min(1).max(10),
+  tripId: z.string().optional(),
+  note: z.string().max(300).optional(),
+  archived: z.boolean().default(false),
+  createdAt: z.string(),
+});
+export type CardPot = z.infer<typeof CardPotSchema>;
 
 // ——————————————————— Viajes ———————————————————
 
@@ -858,12 +931,54 @@ export const HouseholdSchema = z.object({
   dayWhose: z.object({ date: isoDate, whose: z.enum(['mine', 'both']) }).optional(),
   /** Pareja en un solo teléfono (sin cuenta): el hogar vive solo en este dispositivo. */
   local: z.boolean().optional(),
+  /** Sin cuenta pero cada quien en su teléfono: aquí solo está lo tuyo y lo que anotes de los dos. */
+  perPhone: z.boolean().optional(),
   createdBy: z.string(),
   createdAt: z.string(),
   joinCode: z.string().optional(),
 });
 export type Household = z.infer<typeof HouseholdSchema>;
 export type DayWhose = 'mine' | 'both';
+
+// ——————————————————— Mis hojas ———————————————————
+
+export const TRACKER_MODES = ['sum', 'remaining', 'pending', 'balance', 'profit', 'compare', 'shared', 'checks'] as const;
+export type TrackerMode = (typeof TRACKER_MODES)[number];
+export const TRACKER_COLUMN_TYPES = ['text', 'money', 'date', 'check', 'person', 'choice', 'flow'] as const;
+
+export const TrackerColumnSchema = z.object({
+  id: z.string().max(40),
+  name: z.string().min(1).max(40),
+  type: z.enum(TRACKER_COLUMN_TYPES),
+  options: z.array(z.string().max(40)).max(30).optional(),
+});
+export type TrackerColumn = z.infer<typeof TrackerColumnSchema>;
+
+export const TrackerRowSchema = z.object({
+  id: z.string().max(40),
+  /** Valor por columna. Los montos van en centavos; 'in' / 'out' en "Entra o sale". */
+  v: z.record(z.string().max(40), z.union([z.string().max(200), z.number(), z.boolean()])),
+});
+export type TrackerRow = z.infer<typeof TrackerRowSchema>;
+
+/** Una hoja hecha a tu medida: tus columnas, tus renglones y qué calcula. */
+export const TrackerSchema = z.object({
+  id: z.string(),
+  name: z.string().min(1).max(60),
+  icon: z.string().max(40).default('i:note'),
+  mode: z.enum(TRACKER_MODES).default('sum'),
+  template: z.string().max(30).optional(),
+  goalCents: positiveCents.optional(),
+  people: z.array(z.string().max(40)).max(12).default([]),
+  columns: z.array(TrackerColumnSchema).min(1).max(14),
+  rows: z.array(TrackerRowSchema).max(400).default([]),
+  /** Se ve en Inicio. */
+  pinned: z.boolean().default(false),
+  archived: z.boolean().default(false),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type Tracker = z.infer<typeof TrackerSchema>;
 
 /** Mapa nombre de colección → tipo de documento. */
 export interface CollectionMap {
@@ -886,6 +1001,8 @@ export interface CollectionMap {
   wishes: Wish;
   payslips: Payslip;
   paySplits: PaySplit;
+  cardPots: CardPot;
+  trackers: Tracker;
 }
 export type CollectionName = keyof CollectionMap;
 
@@ -909,6 +1026,8 @@ export const COLLECTIONS: CollectionName[] = [
   'wishes',
   'payslips',
   'paySplits',
+  'cardPots',
+  'trackers',
 ];
 
 /** Colecciones que se pueden compartir en el espacio del hogar (modo pareja). */

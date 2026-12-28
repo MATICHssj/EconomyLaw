@@ -3,32 +3,34 @@ import { FileUp, Upload } from 'lucide-react';
 import {
   BANK_PROFILES,
   dedupe,
+  detectLedgers,
   parseStatement,
   type ColumnMapping,
   type ImportStatus,
+  type LedgerTable,
   type ParsedStatement,
 } from '@fina/bank-profiles';
 import { INSTITUTION_MAP, newId, type Transaction } from '@fina/core';
 import { guessCategory, parse } from '@fina/parser';
 import { applyChanges, newAccount, parseContext } from '@/lib/actions';
+import { asText, readSheets } from '@/lib/spreadsheet';
 import { useData } from '@/stores/data';
 import { toast } from '@/stores/ui';
+import { LedgerImport } from './LedgerImport';
 import { Badge, Button, Card, Money, PageHeader, Select, Tip, Toggle, cx } from '@/components/ui';
 
 type Row = ReturnType<typeof dedupe>[number] & { include: boolean; categoryId: string | null };
 
-async function readFile(file: File): Promise<{ text?: string; rows?: string[][] }> {
+async function readFile(file: File): Promise<{ text?: string; rows?: string[][]; tables?: LedgerTable[] }> {
   const name = file.name.toLowerCase();
   if (name.endsWith('.xlsx') || name.endsWith('.xls')) {
-    const { default: readXlsxFile } = await import('read-excel-file');
-    const rows = await readXlsxFile(file);
-    return {
-      rows: rows.map((r) =>
-        r.map((c) =>
-          c instanceof Date ? c.toISOString().slice(0, 10) : c === null ? '' : String(c),
-        ),
-      ),
-    };
+    const sheets = await readSheets(file);
+    const first = sheets[0];
+    if (!first) throw new Error('sin hojas');
+    // Un Excel hecho a mano: dice Ingreso/Egreso o trae varias tablas. Si no, es del banco.
+    const tables = detectLedgers(sheets);
+    const own = tables.length > 1 || tables.some((t) => t.hasType);
+    return { rows: asText(first.rows), ...(own ? { tables } : {}) };
   }
   const buf = await file.arrayBuffer();
   // Muchos bancos exportan en Windows-1252: si UTF-8 falla, reintentamos.
@@ -40,7 +42,12 @@ async function readFile(file: File): Promise<{ text?: string; rows?: string[][] 
 export default function ImportPage() {
   const accounts = useData((s) => s.data.accounts);
   const txs = useData((s) => s.data.transactions);
-  const [file, setFile] = useState<{ name: string; text?: string; rows?: string[][] } | null>(null);
+  const [file, setFile] = useState<{
+    name: string;
+    text?: string;
+    rows?: string[][];
+    tables?: LedgerTable[];
+  } | null>(null);
   const [profileId, setProfileId] = useState<string>('');
   const [accountId, setAccountId] = useState<string>('new');
   const [invert, setInvert] = useState(false);
@@ -50,7 +57,7 @@ export default function ImportPage() {
 
   const parsed: ParsedStatement | null = useMemo(
     () =>
-      file
+      file && !file.tables
         ? parseStatement(
             { fileName: file.name, text: file.text, rows: file.rows },
             { profileId: profileId || undefined, mapping, invert },
@@ -181,11 +188,19 @@ export default function ImportPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Importar estado de cuenta"
-        subtitle="CSV, Excel u OFX de tu banco. Nunca pedimos contraseñas."
+        title="Importar"
+        subtitle="El archivo de tu banco o el Excel donde llevas tus cuentas. Nunca pedimos contraseñas."
         back
       />
-      {!file ? (
+      {file?.tables ? (
+        <LedgerImport
+          fileName={file.name}
+          tables={file.tables}
+          onDone={() => setFile(null)}
+          onCancel={() => setFile(null)}
+          onBank={() => setFile({ ...file, tables: undefined })}
+        />
+      ) : !file ? (
         <>
           <label className="flex cursor-pointer flex-col items-center gap-3 rounded-3xl border-2 border-dashed border-line bg-surface p-10 text-center transition hover:border-accent-400">
             <Upload className="h-10 w-10 text-accent-500" />
@@ -203,6 +218,13 @@ export default function ImportPage() {
               onChange={(e) => e.target.files?.[0] && void onFile(e.target.files[0])}
             />
           </label>
+          <Card>
+            <h2 className="font-semibold text-ink">¿Llevas tus cuentas en Excel?</h2>
+            <p className="mt-1 text-sm text-muted">
+              Súbelo tal como está. Busco en todas las hojas las tablas con fecha y monto, aunque
+              haya varias juntas, y tú eliges cuáles traer y a qué cuenta.
+            </p>
+          </Card>
           <Card>
             <h2 className="font-semibold text-ink">¿Cómo descargo mi estado de cuenta?</h2>
             <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-muted">

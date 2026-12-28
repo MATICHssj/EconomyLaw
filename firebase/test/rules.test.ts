@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, arrayUnion, deleteDoc, collection, getDocs } from 'firebase/firestore';
+import { arrayRemove, arrayUnion, collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
 
 let env: RulesTestEnvironment;
 const tx = (id: string, extra: Record<string, unknown> = {}) => ({ id, kind: 'expense', amountCents: 3000, amountMxnCents: 3000, date: '2025-11-20', description: 'galleta', tags: [], ...extra });
@@ -90,6 +90,29 @@ describe('datos personales', () => {
     await assertFails(setDoc(doc(ana, 'users/ana/paySplits/r1'), { ...split, lines: Array.from({ length: 31 }, () => line) }));
     await assertFails(setDoc(doc(env.authenticatedContext('beto', { email_verified: true }).firestore(), 'users/ana/paySplits/r2'), { ...split, id: 'r2' }));
   });
+  it('quién debe qué: monto en centavos y personas limitadas, solo lo tuyo', async () => {
+    const ana = env.authenticatedContext('ana', { email_verified: true }).firestore();
+    const member = { id: 'yo', name: 'Yo', isMe: true, weight: 1 };
+    const pot = { id: 'p1', name: 'Viaje', kind: 'project', accountId: null, openingCents: 500000, members: [member], archived: false, createdAt: '2026-12-15T10:00:00Z' };
+    await assertSucceeds(setDoc(doc(ana, 'users/ana/cardPots/p1'), pot));
+    await assertFails(setDoc(doc(ana, 'users/ana/cardPots/p1'), { ...pot, openingCents: -1 }));
+    await assertFails(setDoc(doc(ana, 'users/ana/cardPots/p1'), { ...pot, members: [] }));
+    await assertFails(setDoc(doc(ana, 'users/ana/cardPots/p1'), { ...pot, members: Array.from({ length: 11 }, () => member) }));
+    await assertFails(setDoc(doc(ana, 'users/ana/cardPots/p1'), { ...pot, kind: 'otro' }));
+    await assertFails(getDoc(doc(env.authenticatedContext('beto', { email_verified: true }).firestore(), 'users/ana/cardPots/p1')));
+  });
+  it('mis hojas: tamaño limitado y solo de quien las hizo', async () => {
+    const ana = env.authenticatedContext('ana', { email_verified: true }).firestore();
+    const sheet = { id: 'h1', name: 'Pagos', icon: 'i:card', mode: 'remaining', goalCents: 500000, people: ['Ana'], columns: [{ id: 'a', name: 'Monto', type: 'money' }], rows: [{ id: 'r', v: { a: 100 } }], pinned: false, archived: false, createdAt: 'x', updatedAt: 'x' };
+    const ref = doc(ana, 'users/ana/trackers/h1');
+    await assertSucceeds(setDoc(ref, sheet));
+    await assertFails(setDoc(ref, { ...sheet, name: '' }));
+    await assertFails(setDoc(ref, { ...sheet, mode: 'otro' }));
+    await assertFails(setDoc(ref, { ...sheet, goalCents: -1 }));
+    await assertFails(setDoc(ref, { ...sheet, columns: [] }));
+    await assertFails(setDoc(ref, { ...sheet, rows: Array.from({ length: 401 }, () => ({ id: 'r', v: {} })) }));
+    await assertFails(getDoc(doc(env.authenticatedContext('beto', { email_verified: true }).firestore(), 'users/ana/trackers/h1')));
+  });
   it('viajes: fechas válidas y nombre corto', async () => {
     const ana = env.authenticatedContext('ana', { email_verified: true }).firestore();
     const trip = { id: 'v1', name: 'Cancún', startDate: '2026-04-01', endDate: '2026-04-05', items: [], budget: { food: 250000 } };
@@ -148,6 +171,24 @@ describe('hogar / pareja', () => {
     await assertSucceeds(setDoc(doc(beto, 'households/h1/transactions/t1'), tx('t1')));
     await assertSucceeds(getDoc(doc(ana, 'households/h1/transactions/t1')));
     await assertFails(getDoc(doc(eve, 'households/h1/transactions/t1')));
+    // Totales compartidos: cada quien escribe solo los suyos y extraños no los ven
+    const sum = (uid: string) => ({ uid, updatedAt: '2026-12-01', months: {}, now: {}, cards: [], shares: ['earned'] });
+    await assertSucceeds(setDoc(doc(beto, 'households/h1/summaries/beto'), sum('beto')));
+    await assertSucceeds(getDoc(doc(ana, 'households/h1/summaries/beto')));
+    await assertFails(getDoc(doc(eve, 'households/h1/summaries/beto')));
+    await assertFails(setDoc(doc(ana, 'households/h1/summaries/beto'), sum('beto')));
+    await assertFails(deleteDoc(doc(ana, 'households/h1/summaries/beto')));
+    await assertFails(setDoc(doc(eve, 'households/h1/summaries/eve'), sum('eve')));
+    await assertFails(setDoc(doc(beto, 'households/h1/summaries/beto'), { ...sum('beto'), transactions: [] }));
+    await assertSucceeds(deleteDoc(doc(beto, 'households/h1/summaries/beto')));
+    // Salir: quita sus totales y a sí mismo en un solo paso
+    await assertSucceeds(setDoc(doc(beto, 'households/h1/summaries/beto'), sum('beto')));
+    const salir = writeBatch(beto);
+    salir.delete(doc(beto, 'households/h1/summaries/beto'));
+    salir.update(doc(beto, 'households/h1'), { members: arrayRemove('beto') });
+    await assertSucceeds(salir.commit());
+    await assertFails(getDoc(doc(beto, 'households/h1')));
+    await assertSucceeds(updateDoc(doc(beto, 'households/h1'), { members: arrayUnion('beto'), 'memberNames.beto': 'Beto', joinCode: 'ABCDEF' }));
     // Nadie puede expulsar a otro
     await assertFails(updateDoc(doc(beto, 'households/h1'), { members: ['beto'] }));
     // Un código vencido no sirve

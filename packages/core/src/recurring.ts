@@ -7,13 +7,14 @@ export const NEVER: ISODate = '9999-12-31';
 export const FREQUENCY_LABELS: Record<Frequency, string> = {
   once: 'Una sola vez',
   weekly: 'Cada semana',
+  fortnightly: 'Cada 14 días',
   biweekly: 'Cada quincena',
   monthly: 'Cada mes',
   bimonthly: 'Cada 2 meses',
   yearly: 'Cada año',
 };
 
-/** Siguiente fecha según la frecuencia. Quincenal = 15 días (o 15/fin de mes si cae en esos días). */
+/** Siguiente fecha según la frecuencia. Quincenal = dos veces al mes: 15 y fin de mes, 10 y 25… */
 export function nextOccurrence(date: ISODate, freq: Frequency): ISODate {
   switch (freq) {
     case 'once':
@@ -23,9 +24,12 @@ export function nextOccurrence(date: ISODate, freq: Frequency): ISODate {
     case 'biweekly': {
       const { day } = splitISO(date);
       if (day === 15) return addMonths(date, 0, 31); // fin de mes
-      if (day >= 28) return addDays(addMonths(date, 1, 1), 14); // día 15 del siguiente mes
-      return addDays(date, 15);
+      if (addDays(date, 1).slice(8) === '01') return addMonths(date, 1, 15);
+      // El mismo par de días cada mes (10 y 25), sin que se vaya recorriendo.
+      return day > 15 ? addMonths(date, 1, day - 15) : addMonths(date, 0, day + 15);
     }
+    case 'fortnightly':
+      return addDays(date, 14);
     case 'monthly':
       return addMonths(date, 1);
     case 'bimonthly':
@@ -147,6 +151,8 @@ export function monthlyEquivalent(amountCents: number, freq: Frequency): number 
       return 0;
     case 'weekly':
       return Math.round((amountCents * 52) / 12);
+    case 'fortnightly':
+      return Math.round((amountCents * 365) / 12 / 14);
     case 'biweekly':
       return amountCents * 2;
     case 'monthly':

@@ -157,6 +157,8 @@ export function PageHeader({
   const nav = useNavigate();
   const { pathname } = useLocation();
   const help = lessonForPath(pathname);
+  // Si le pusiste otro nombre a esta pantalla, ese es el título.
+  const mine = useData((s) => s.settings.labels[pathname]);
   return (
     <header className="mb-4 pt-2">
       <div className="flex items-start gap-2">
@@ -169,7 +171,9 @@ export function PageHeader({
             <ChevronLeft className="h-6 w-6" />
           </IconButton>
         )}
-        <h1 className="min-w-0 flex-1 pt-1 text-2xl font-bold tracking-tight text-ink">{title}</h1>
+        <h1 className="min-w-0 flex-1 pt-1 text-2xl font-bold tracking-tight text-ink">
+          {mine || title}
+        </h1>
         {(actions || help) && (
           <div className="flex shrink-0 items-center gap-1">
             {actions}

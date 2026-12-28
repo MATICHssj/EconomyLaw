@@ -1,3 +1,4 @@
+import { OwnerField } from '@/features/household/OwnerField';
 import { useEffect, useState } from 'react';
 import { Loader2, Nfc, Trash2 } from 'lucide-react';
 import {
@@ -19,47 +20,22 @@ import {
   type ScannedCard,
 } from '@/lib/cardNfc';
 import { toast } from '@/stores/ui';
-import {
-  Button,
-  Chip,
-  Input,
-  MoneyInput,
-  Select,
-  Sheet,
-  Tip,
-  confirmDialog,
-} from '@/components/ui';
+import { CardPicker, CardSwatch } from './CardPicker';
+import { Button, Input, MoneyInput, Select, Sheet, Tip, confirmDialog } from '@/components/ui';
 
 const CARD_TYPES: Account['type'][] = ['debit', 'credit', 'voucher'];
 
-/** Atajos para lo más común: así no tienes que saber qué "tipo" elegir. */
-const PRESETS: Array<{ label: string; type: Account['type']; name: string; institution?: string }> =
-  [
-    { label: 'Tarjeta de crédito', type: 'credit', name: 'Mi tarjeta de crédito' },
-    { label: 'Débito', type: 'debit', name: 'Mi débito' },
-    { label: 'Nómina', type: 'debit', name: 'Nómina' },
-    {
-      label: 'Beca o apoyo (Bienestar)',
-      type: 'debit',
-      name: 'Tarjeta de beca',
-      institution: 'bancodelbienestar',
-    },
-    {
-      label: 'Vales de despensa',
-      type: 'voucher',
-      name: 'Vales de despensa',
-      institution: 'edenred',
-    },
-    { label: 'Tienda (Coppel, Liverpool…)', type: 'credit', name: 'Tarjeta de tienda' },
-    {
-      label: 'Monedero (Mercado Pago…)',
-      type: 'wallet',
-      name: 'Mercado Pago',
-      institution: 'mercadopago',
-    },
-    { label: 'Efectivo', type: 'cash', name: 'Efectivo', institution: 'cash' },
-    { label: 'Ahorro', type: 'savings', name: 'Mi ahorro' },
-  ];
+const DEFAULT_CREDIT = {
+  limitCents: 0,
+  cutoffDay: 5,
+  dueDay: 25,
+  annualRate: 0.6,
+  minPaymentRate: 0.05,
+};
+/** Bancos en orden alfabético, para encontrarlos rápido. */
+const BANK_OPTIONS = [...INSTITUTIONS]
+  .sort((a, b) => a.name.localeCompare(b.name, 'es'))
+  .map((i) => ({ value: i.id, label: i.name }));
 
 export function AccountForm({
   open,
@@ -76,6 +52,7 @@ export function AccountForm({
     newAccount({ name: '', type: defaultType ?? 'debit' }),
   );
   useEffect(() => {
+    if (open) setPicking(!account);
     if (open)
       setDraft(
         account
@@ -92,6 +69,8 @@ export function AccountForm({
     enabled: false,
   });
   const [scanning, setScanning] = useState(false);
+  // Al agregar, primero se elige de la lista; al editar se va directo a los datos.
+  const [picking, setPicking] = useState(!account);
   useEffect(() => {
     if (open) void nfcStatus().then(setNfc);
     else if (scanning) {
@@ -135,6 +114,7 @@ export function AccountForm({
     try {
       const card = await scanCard();
       applyScan(card);
+      setPicking(false);
       toast(
         `Listo: ${BRAND_LABELS[card.brand]} •${card.last4}${card.expiry ? `, vence ${card.expiry.slice(5)}/${card.expiry.slice(2, 4)}` : ''}`,
         'success',
@@ -146,13 +126,18 @@ export function AccountForm({
       setScanning(false);
     }
   }
-  const credit = draft.credit ?? {
-    limitCents: 0,
-    cutoffDay: 5,
-    dueDay: 25,
-    annualRate: 0.6,
-    minPaymentRate: 0.05,
-  };
+  const credit = draft.credit ?? DEFAULT_CREDIT;
+
+  const save = () =>
+    saveDoc(
+      'accounts',
+      {
+        ...draft,
+        credit: isCredit ? credit : undefined,
+        icon: draft.icon || ACCOUNT_TYPE_ICONS[draft.type],
+      },
+      account ? 'Cuenta actualizada' : `Listo: agregaste ${draft.name.trim()}`,
+    );
 
   function pickInstitution(id: string) {
     const inst = INSTITUTIONS.find((i) => i.id === id);
@@ -169,7 +154,8 @@ export function AccountForm({
     <Sheet
       open={open}
       onClose={onClose}
-      title={account ? 'Editar cuenta' : 'Nueva cuenta'}
+      title={account ? 'Editar cuenta' : picking ? 'Elige tu tarjeta o cuenta' : 'Nueva cuenta'}
+      focusFirstField={!picking}
       footer={
         <div className="flex gap-2">
           {account && (
@@ -200,24 +186,34 @@ export function AccountForm({
               <Trash2 className="h-5 w-5 text-rose-600" />
             </Button>
           )}
-          <Button
-            block
-            disabled={!draft.name.trim()}
-            onClick={async () => {
-              await saveDoc(
-                'accounts',
-                {
-                  ...draft,
-                  credit: isCredit ? credit : undefined,
-                  icon: draft.icon || ACCOUNT_TYPE_ICONS[draft.type],
-                },
-                account ? 'Cuenta actualizada' : 'Cuenta creada',
-              );
-              onClose();
-            }}
-          >
-            Guardar
-          </Button>
+          {!account && !picking && (
+            <Button
+              variant="secondary"
+              className="shrink-0 whitespace-nowrap"
+              disabled={!draft.name.trim()}
+              onClick={async () => {
+                await save();
+                setDraft(
+                  newAccount({ name: '', type: draft.type, icon: ACCOUNT_TYPE_ICONS[draft.type] }),
+                );
+                setPicking(true);
+              }}
+            >
+              Guardar y otra
+            </Button>
+          )}
+          {!picking && (
+            <Button
+              block
+              disabled={!draft.name.trim()}
+              onClick={async () => {
+                await save();
+                onClose();
+              }}
+            >
+              Guardar
+            </Button>
+          )}
         </div>
       }
     >
@@ -262,205 +258,213 @@ export function AccountForm({
             )}
           </div>
         )}
-        {!account && (
-          <div>
-            <p className="mb-1.5 text-sm font-medium text-ink">¿Qué es?</p>
-            <div className="flex flex-wrap gap-2">
-              {PRESETS.map((p) => (
-                <Chip
-                  key={p.label}
-                  active={
-                    draft.type === p.type &&
-                    (draft.name === p.name || draft.institution === p.institution)
-                  }
-                  onClick={() => {
-                    const inst = INSTITUTIONS.find((i) => i.id === p.institution);
-                    setDraft((d) => ({
-                      ...d,
-                      type: p.type,
-                      icon: ACCOUNT_TYPE_ICONS[p.type],
-                      institution: p.institution ?? d.institution,
-                      color: inst?.color ?? d.color,
-                      name: d.name && !PRESETS.some((x) => x.name === d.name) ? d.name : p.name,
-                      credit:
-                        p.type === 'credit'
-                          ? (d.credit ?? {
-                              limitCents: 0,
-                              cutoffDay: 5,
-                              dueDay: 25,
-                              annualRate: 0.6,
-                              minPaymentRate: 0.05,
-                            })
-                          : d.credit,
-                    }));
-                  }}
-                >
-                  {p.label}
-                </Chip>
-              ))}
-            </div>
-          </div>
-        )}
-        <Select
-          label="Tipo de cuenta"
-          value={draft.type}
-          onChange={(e) =>
-            setDraft((d) => ({
-              ...d,
-              type: e.target.value as Account['type'],
-              icon: ACCOUNT_TYPE_ICONS[e.target.value as Account['type']],
-            }))
-          }
-          options={ACCOUNT_TYPES.map((t) => ({
-            value: t,
-            label: ACCOUNT_TYPE_LABELS[t],
-          }))}
-        />
-        <Select
-          label="Banco o app (opcional)"
-          value={draft.institution ?? ''}
-          onChange={(e) => pickInstitution(e.target.value)}
-          options={[
-            { value: '', label: 'Ninguno' },
-            ...INSTITUTIONS.map((i) => ({ value: i.id, label: i.name })),
-          ]}
-        />
-        <Input
-          label="Nombre"
-          value={draft.name}
-          onChange={(e) => set('name', e.target.value)}
-          placeholder="Ej. BBVA nómina"
-          maxLength={60}
-        />
-        <MoneyInput
-          label={isCredit ? 'Saldo que debes hoy' : 'Saldo inicial'}
-          value={isCredit ? -draft.openingBalanceCents : draft.openingBalanceCents}
-          onChange={(v) => set('openingBalanceCents', isCredit ? -v : v)}
-          hint={
-            account
-              ? 'Es el saldo antes de tu primer movimiento. Para corregir el saldo actual usa "Ajustar saldo" en la cuenta.'
-              : 'Lo que tienes hoy en esta cuenta.'
-          }
-        />
-        {isCard && (
-          <div className="grid grid-cols-2 gap-3">
-            <Input
-              label="Últimos 4 dígitos"
-              inputMode="numeric"
-              maxLength={4}
-              value={draft.card?.last4 ?? ''}
-              placeholder="1234"
-              onChange={(e) => {
-                const v = e.target.value.replace(/\D/g, '').slice(0, 4);
-                set('card', {
-                  brand: draft.card?.brand ?? 'other',
-                  nfc: draft.card?.nfc ?? false,
-                  expiry: draft.card?.expiry,
-                  last4: v || undefined,
-                });
-              }}
-              hint="Para reconocer los avisos de tu banco."
-            />
-            <Input
-              label="Vence"
-              type="month"
-              value={draft.card?.expiry ?? ''}
-              onChange={(e) =>
-                set('card', {
-                  brand: draft.card?.brand ?? 'other',
-                  nfc: draft.card?.nfc ?? false,
-                  last4: draft.card?.last4,
-                  expiry: e.target.value || undefined,
-                })
-              }
-              hint="Te aviso antes de que venza."
-            />
-          </div>
-        )}
-        {isCredit && (
+        {picking ? (
+          <CardPicker
+            type={draft.type}
+            onPick={(c) => {
+              const inst = INSTITUTIONS.find((i) => i.id === c.institution);
+              const single = c.type !== 'credit' && c.type !== 'debit';
+              setDraft((d) => ({
+                ...d,
+                type: c.type,
+                name: c.name,
+                icon: ACCOUNT_TYPE_ICONS[c.type],
+                institution: c.institution || undefined,
+                color: inst?.color ?? d.color,
+                // El nombre completo ya la distingue si tienes varias del mismo banco.
+                aliases: single ? (inst?.aliases ?? []) : [],
+              }));
+              setPicking(false);
+            }}
+            onManual={(name, type) => {
+              setDraft((d) => ({ ...d, name, type, icon: ACCOUNT_TYPE_ICONS[type] }));
+              setPicking(false);
+            }}
+          />
+        ) : (
           <>
-            <MoneyInput
-              label="Límite de crédito"
-              value={credit.limitCents}
-              onChange={(v) => set('credit', { ...credit, limitCents: v })}
-            />
-            <div className="grid grid-cols-2 gap-3">
-              <Input
-                label="Día de corte"
-                type="number"
-                min={1}
-                max={31}
-                value={credit.cutoffDay}
-                onChange={(e) =>
-                  set('credit', {
-                    ...credit,
-                    cutoffDay: Math.min(31, Math.max(1, Number(e.target.value) || 1)),
-                  })
-                }
-              />
-              <Input
-                label="Día límite de pago"
-                type="number"
-                min={1}
-                max={31}
-                value={credit.dueDay}
-                onChange={(e) =>
-                  set('credit', {
-                    ...credit,
-                    dueDay: Math.min(31, Math.max(1, Number(e.target.value) || 1)),
-                  })
-                }
-              />
-            </div>
-            <Input
-              label="Tasa de interés anual (%)"
-              type="number"
-              min={0}
-              max={300}
-              step="0.1"
-              value={Math.round(credit.annualRate * 1000) / 10}
+            {!account && (
+              <button
+                type="button"
+                onClick={() => setPicking(true)}
+                className="flex w-full items-center gap-3 rounded-xl border border-line p-3 text-left"
+              >
+                <CardSwatch institution={draft.institution} />
+                <span className="min-w-0 flex-1 truncate font-medium text-ink">
+                  {draft.name || 'Otra tarjeta'}
+                </span>
+                <span className="text-sm font-semibold text-accent-700">Cambiar</span>
+              </button>
+            )}
+            <Select
+              label="Tipo de cuenta"
+              value={draft.type}
               onChange={(e) =>
-                set('credit', { ...credit, annualRate: (Number(e.target.value) || 0) / 100 })
+                setDraft((d) => ({
+                  ...d,
+                  type: e.target.value as Account['type'],
+                  icon: ACCOUNT_TYPE_ICONS[e.target.value as Account['type']],
+                }))
               }
-              hint="La encuentras en tu estado de cuenta como “tasa de interés anual ordinaria”."
+              options={ACCOUNT_TYPES.map((t) => ({
+                value: t,
+                label: ACCOUNT_TYPE_LABELS[t],
+              }))}
             />
-            <Tip>
-              Tip: el mejor día para comprar con esta tarjeta es el{' '}
-              <b>{bestPurchaseDay(credit.cutoffDay)}</b> (justo después del corte): tienes hasta ~50
-              días para pagar sin intereses.
-            </Tip>
+            <Select
+              label="Banco o app (opcional)"
+              value={draft.institution ?? ''}
+              onChange={(e) => pickInstitution(e.target.value)}
+              options={[{ value: '', label: 'Ninguno' }, ...BANK_OPTIONS]}
+            />
+            <Input
+              label="Nombre"
+              value={draft.name}
+              onChange={(e) => set('name', e.target.value)}
+              placeholder="Ej. BBVA nómina"
+              maxLength={60}
+            />
+            <Input
+              label="¿Para qué la usas? (opcional)"
+              value={draft.purpose ?? ''}
+              onChange={(e) => set('purpose', e.target.value || undefined)}
+              placeholder={isCredit ? 'Ej. Súper y gasolina' : 'Ej. Nómina y renta'}
+              maxLength={80}
+            />
+            <OwnerField value={draft.ownerUid} onChange={(v) => set('ownerUid', v)} />
+            <MoneyInput
+              label={isCredit ? 'Saldo que debes hoy' : 'Saldo inicial'}
+              value={isCredit ? -draft.openingBalanceCents : draft.openingBalanceCents}
+              onChange={(v) => set('openingBalanceCents', isCredit ? -v : v)}
+              hint={
+                account
+                  ? 'Es el saldo antes de tu primer movimiento. Para corregir el saldo actual usa "Ajustar saldo" en la cuenta.'
+                  : isCredit
+                    ? 'Si no debes nada, déjalo en $0.'
+                    : 'Lo que tienes hoy en esta cuenta.'
+              }
+            />
+            {isCard && (
+              <div className="grid grid-cols-2 gap-3">
+                <Input
+                  label="Últimos 4 dígitos"
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={draft.card?.last4 ?? ''}
+                  placeholder="1234"
+                  onChange={(e) => {
+                    const v = e.target.value.replace(/\D/g, '').slice(0, 4);
+                    set('card', {
+                      brand: draft.card?.brand ?? 'other',
+                      nfc: draft.card?.nfc ?? false,
+                      expiry: draft.card?.expiry,
+                      last4: v || undefined,
+                    });
+                  }}
+                  hint="Para reconocer los avisos de tu banco."
+                />
+                <Input
+                  label="Vence"
+                  type="month"
+                  value={draft.card?.expiry ?? ''}
+                  onChange={(e) =>
+                    set('card', {
+                      brand: draft.card?.brand ?? 'other',
+                      nfc: draft.card?.nfc ?? false,
+                      last4: draft.card?.last4,
+                      expiry: e.target.value || undefined,
+                    })
+                  }
+                  hint="Te aviso antes de que venza."
+                />
+              </div>
+            )}
+            {isCredit && (
+              <>
+                <MoneyInput
+                  label="Límite de crédito"
+                  value={credit.limitCents}
+                  onChange={(v) => set('credit', { ...credit, limitCents: v })}
+                />
+                <div className="grid grid-cols-2 gap-3">
+                  <Input
+                    label="Día de corte"
+                    type="number"
+                    min={1}
+                    max={31}
+                    value={credit.cutoffDay}
+                    onChange={(e) =>
+                      set('credit', {
+                        ...credit,
+                        cutoffDay: Math.min(31, Math.max(1, Number(e.target.value) || 1)),
+                      })
+                    }
+                  />
+                  <Input
+                    label="Día límite de pago"
+                    type="number"
+                    min={1}
+                    max={31}
+                    value={credit.dueDay}
+                    onChange={(e) =>
+                      set('credit', {
+                        ...credit,
+                        dueDay: Math.min(31, Math.max(1, Number(e.target.value) || 1)),
+                      })
+                    }
+                  />
+                </div>
+                <Input
+                  label="Tasa de interés anual (%)"
+                  type="number"
+                  min={0}
+                  max={300}
+                  step="0.1"
+                  value={Math.round(credit.annualRate * 1000) / 10}
+                  onChange={(e) =>
+                    set('credit', { ...credit, annualRate: (Number(e.target.value) || 0) / 100 })
+                  }
+                  hint="La encuentras en tu estado de cuenta como “tasa de interés anual ordinaria”."
+                />
+                <Tip>
+                  Tip: el mejor día para comprar con esta tarjeta es el{' '}
+                  <b>{bestPurchaseDay(credit.cutoffDay)}</b> (justo después del corte): tienes hasta
+                  ~50 días para pagar sin intereses.
+                </Tip>
+              </>
+            )}
+            {!isCredit && draft.type !== 'loan' && draft.type !== 'cash' && (
+              <Input
+                label="¿Te paga rendimiento? (% anual)"
+                type="number"
+                min={0}
+                max={100}
+                step="0.1"
+                placeholder="0"
+                value={draft.yieldRate ? Math.round(draft.yieldRate * 1000) / 10 : ''}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  set('yieldRate', v > 0 ? Math.min(v, 100) / 100 : undefined);
+                }}
+                hint="Cajitas, Mercado Pago, cuentas que pagan intereses o CETES. Así te digo cuánto gana tu dinero al mes."
+              />
+            )}
+            <Input
+              label="Otros nombres (para el parser)"
+              value={draft.aliases.join(', ')}
+              onChange={(e) =>
+                set(
+                  'aliases',
+                  e.target.value
+                    .split(',')
+                    .map((a) => a.trim())
+                    .filter(Boolean),
+                )
+              }
+              hint='Ej. "nómina, la azul". Así entiendo "gasolina 500 con la azul".'
+            />
           </>
         )}
-        {!isCredit && draft.type !== 'loan' && draft.type !== 'cash' && (
-          <Input
-            label="¿Te paga rendimiento? (% anual)"
-            type="number"
-            min={0}
-            max={100}
-            step="0.1"
-            placeholder="0"
-            value={draft.yieldRate ? Math.round(draft.yieldRate * 1000) / 10 : ''}
-            onChange={(e) => {
-              const v = Number(e.target.value);
-              set('yieldRate', v > 0 ? Math.min(v, 100) / 100 : undefined);
-            }}
-            hint="Cajitas, Mercado Pago, cuentas que pagan intereses o CETES. Así te digo cuánto gana tu dinero al mes."
-          />
-        )}
-        <Input
-          label="Otros nombres (para el parser)"
-          value={draft.aliases.join(', ')}
-          onChange={(e) =>
-            set(
-              'aliases',
-              e.target.value
-                .split(',')
-                .map((a) => a.trim())
-                .filter(Boolean),
-            )
-          }
-          hint='Ej. "nómina, la azul". Así entiendo "gasolina 500 con la azul".'
-        />
       </div>
     </Sheet>
   );

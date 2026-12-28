@@ -272,9 +272,14 @@ export default function SettingsPage() {
           checked={settings.simpleMode}
           onChange={(v) => void updateSettings({ simpleMode: v })}
         />
-        <LinkButton to="/inicio-a-tu-gusto" variant="soft" size="sm">
-          Acomodar Inicio
-        </LinkButton>
+        <div className="flex flex-wrap gap-2">
+          <LinkButton to="/a-tu-modo" variant="soft" size="sm">
+            Fina a tu modo
+          </LinkButton>
+          <LinkButton to="/inicio-a-tu-gusto" variant="soft" size="sm">
+            Acomodar Inicio
+          </LinkButton>
+        </div>
         <Segmented
           value={settings.theme}
           onChange={(v) => void updateSettings({ theme: v })}
@@ -286,7 +291,7 @@ export default function SettingsPage() {
         />
         <div>
           <p className="mb-2 text-sm font-medium text-ink">Color</p>
-          <div className="flex gap-3">
+          <div className="grid grid-cols-4 gap-3">
             {(Object.keys(ACCENT_PALETTES) as AccentName[]).map((a) => (
               <button
                 key={a}

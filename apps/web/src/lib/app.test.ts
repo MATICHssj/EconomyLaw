@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   addDays,
   availableMoney,
+  cardPotsOverview,
   computeBalances,
   creditOwed,
   FinancingPlanSchema,
@@ -15,6 +16,7 @@ import {
   todayISO,
   TripSchema,
   whoseForDate,
+  type CardPot,
   type Transaction,
 } from '@fina/core';
 import { LocalBackend } from '@/lib/backend/local';
@@ -977,5 +979,65 @@ describe('reparte tu quincena', () => {
     await clearDemoData();
     await waitFor(() => useData.getState().data.paySplits.length === 0);
     expect(useData.getState().settings.paySplit?.items).toEqual([]);
+  });
+});
+
+describe('¿quién debe qué?', () => {
+  const txs = () => useData.getState().data.transactions;
+  it('repartir, abonar, cambiar partes, cuadrar con el banco y quitar', async () => {
+    const { saveTransaction } = await import('@/lib/actions');
+    const { addPotCharge, addPotPayment, deletePot, matchBank, newMember, savePot } = await import(
+      '@/lib/cardpots'
+    );
+    const card = newAccount({ name: 'Azul', type: 'credit', openingBalanceCents: -100000 });
+    await saveDoc('accounts', card);
+    const me = newMember('Ale', { isMe: true });
+    const sam = newMember('Sam');
+    const pot: CardPot = {
+      id: 'pot-1',
+      name: 'Viaje',
+      kind: 'project',
+      accountId: card.id,
+      openingCents: 0,
+      members: [me, sam],
+      archived: false,
+      createdAt: new Date().toISOString(),
+    };
+    await savePot(pot);
+    await addPotCharge({ pot, cardId: card.id, amountCents: 90000, description: 'Vuelo', categoryId: 'travel', date: '2026-12-01' });
+    const flight = () => txs().find((t) => t.description === 'Vuelo')!;
+    await waitFor(() => !!flight());
+    expect(flight().myShareCents).toBe(45000);
+
+    // Si a Sam le toca el doble, tu parte de cada compra se recalcula.
+    const two = { ...pot, members: [me, { ...sam, weight: 2 }] };
+    await savePot(two);
+    await waitFor(() => flight().myShareCents === 30000);
+    // Y también si corriges el monto.
+    await saveTransaction({ ...flight(), amountCents: 60000 });
+    await waitFor(() => flight().myShareCents === 20000);
+
+    await addPotPayment({ pot: two, member: sam, cardId: card.id, amountCents: 40000, date: '2026-12-02' });
+    await waitFor(() => txs().some((t) => t.cardPotMemberId === sam.id));
+    const s = useData.getState().data;
+    const o = cardPotsOverview({
+      accounts: s.accounts,
+      balances: computeBalances(s.accounts, s.transactions),
+      pots: s.cardPots,
+      transactions: s.transactions,
+    });
+    const c = o.cards.find((x) => x.account.id === card.id)!;
+    expect(c.owedCents).toBe(120000);
+    expect(c.restCents).toBe(100000);
+    expect(o.pots[0]!.members.map((m) => m.owesCents)).toEqual([20000, 0]);
+
+    await matchBank(card.id, 125000, -120000);
+    await waitFor(() => txs().some((t) => t.categoryId === 'adjustment' && t.accountId === card.id));
+    const after = useData.getState().data;
+    expect(computeBalances(after.accounts, after.transactions)[card.id]).toBe(-125000);
+
+    await deletePot(two);
+    await waitFor(() => !flight().cardPotId && useData.getState().data.cardPots.length === 0);
+    expect(flight().myShareCents).toBeUndefined();
   });
 });

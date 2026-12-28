@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Send } from 'lucide-react';
-import { addDays, todayISO, tripStatus, type TxKind } from '@fina/core';
+import { addDays, todayISO, tripStatus, type TxKind, isCardCharge } from '@fina/core';
 import { findMerchant, guessCategory, type ParsedEntry } from '@fina/parser';
 import { commitEntries, defaultAccountId } from '@/lib/actions';
 import { useData } from '@/stores/data';
 import { Button, Chip, Input, MoneyInput, Segmented, Select } from '@/components/ui';
 import { CategoryPicker } from '@/features/transactions/CategoryPicker';
+import { PotSelect } from '@/features/cardpots/PotSelect';
 import { WhoFields } from '@/features/household/WhoFields';
 import { defaultWhose, usePartner, type Whose } from '@/features/household/usePartner';
 
@@ -45,6 +46,8 @@ export function CaptureForm({
     }),
   );
   const [paidByPartner, setPaidByPartner] = useState(false);
+  const [potId, setPotId] = useState<string | undefined>();
+  const onCard = isCardCharge({ kind, accountId }, accounts);
   const [saving, setSaving] = useState(false);
 
   // Si el viaje elegido es compartido, por defecto el gasto es de los dos.
@@ -83,6 +86,7 @@ export function CaptureForm({
       categoryId: category ?? (kind === 'expense' ? 'review' : 'other_income'),
       date,
       tripId: kind === 'expense' && tripId ? tripId : undefined,
+      cardPotId: onCard ? potId : undefined,
       sharedFor: shared && whose === 'partner' ? partner?.uid : undefined,
       paidBy: shared && paidByPartner ? partner?.uid : (uid ?? undefined),
     });
@@ -157,6 +161,7 @@ export function CaptureForm({
           ]}
         />
       )}
+      {onCard && <PotSelect value={potId} onChange={setPotId} />}
       {kind === 'expense' && visibleTrips.length > 0 && (
         <Select
           label="Viaje"

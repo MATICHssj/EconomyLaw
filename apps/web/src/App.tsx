@@ -34,6 +34,9 @@ const MorePage = lazy(() => import('@/pages/MorePage'));
 const AccountsPage = lazy(() => import('@/features/accounts/AccountsPage'));
 const AccountDetailPage = lazy(() => import('@/features/accounts/AccountDetailPage'));
 const CardsPage = lazy(() => import('@/features/accounts/CardsPage'));
+const CardPotsPage = lazy(() => import('@/features/cardpots/CardPotsPage'));
+const CardPotPage = lazy(() => import('@/features/cardpots/CardPotPage'));
+const CouplePage = lazy(() => import('@/features/household/CouplePage'));
 const RecurringPage = lazy(() => import('@/features/recurring/RecurringPage'));
 const GoalsPage = lazy(() => import('@/features/goals/GoalsPage'));
 const ReportsPage = lazy(() => import('@/features/reports/ReportsPage'));
@@ -77,6 +80,10 @@ const PayrollPage = lazy(() => import('@/features/payroll/PayrollPage'));
 const PaySplitPage = lazy(() => import('@/features/paysplit/PaySplitPage'));
 const BanksPage = lazy(() => import('@/features/accounts/BanksPage'));
 const TagsPage = lazy(() => import('@/features/control/TagsPage'));
+const StylePage = lazy(() => import('@/features/style/StylePage'));
+const SheetsPage = lazy(() => import('@/features/sheets/SheetsPage'));
+const SheetPage = lazy(() => import('@/features/sheets/SheetPage'));
+const GrowthPage = lazy(() => import('@/features/tools/GrowthPage'));
 const HomeLayoutPage = lazy(() => import('@/features/home/HomeLayoutPage'));
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'));
 const InstallPage = lazy(() => import('@/pages/InstallPage'));
@@ -138,8 +145,15 @@ const router = createHashRouter([
       { path: '/garantias', element: <WarrantiesPage /> },
       { path: '/nomina', element: <PayrollPage /> },
       { path: '/reparto', element: <PaySplitPage /> },
+      { path: '/tarjetas/quien-debe', element: <CardPotsPage /> },
+      { path: '/tarjetas/quien-debe/:id', element: <CardPotPage /> },
+      { path: '/hogar/juntos', element: <CouplePage /> },
       { path: '/bancos', element: <BanksPage /> },
       { path: '/etiquetas', element: <TagsPage /> },
+      { path: '/a-tu-modo', element: <StylePage /> },
+      { path: '/hojas', element: <SheetsPage /> },
+      { path: '/hojas/:id', element: <SheetPage /> },
+      { path: '/herramientas/invertir', element: <GrowthPage /> },
       { path: '/inicio-a-tu-gusto', element: <HomeLayoutPage /> },
       { path: '/debes', element: <OwedPage /> },
       { path: '/niveles', element: <LevelsPage /> },

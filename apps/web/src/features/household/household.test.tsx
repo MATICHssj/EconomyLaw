@@ -53,7 +53,13 @@ describe('pareja: pantallas de cada forma de organizarse', () => {
   const names = (u: string) => (u === 'a' ? 'Tú' : 'Beto');
   const txs = [
     tx({ amountCents: 100000, amountMxnCents: 100000, createdBy: 'a' }),
-    tx({ kind: 'income', tags: ['aporte'], amountCents: 300000, amountMxnCents: 300000, createdBy: 'a' }),
+    tx({
+      kind: 'income',
+      tags: ['aporte'],
+      amountCents: 300000,
+      amountMxnCents: 300000,
+      createdBy: 'a',
+    }),
   ];
 
   for (const mode of MODES.map((m) => m.value)) {

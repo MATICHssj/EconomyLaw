@@ -16,6 +16,9 @@ import {
   type IncomeSource,
   type Persona,
   adjustmentDelta,
+  assignToPot,
+  potForTripCharge,
+  isCardCharge,
   advanceRecurring,
   convertToMxn,
   findOpenLoan,
@@ -40,6 +43,8 @@ import {
   type Recurring,
   type Rule,
   type Transaction,
+  addToMonth,
+  type Investment,
 } from '@fina/core';
 import { ruleFromCorrection, type ParseContext, type ParsedEntry } from '@fina/parser';
 import { getDocs, useData } from '@/stores/data';
@@ -367,6 +372,8 @@ export interface CommitOptions {
   /** Modo pareja: quién pagó y si el gasto es solo de una persona. */
   paidBy?: string;
   sharedFor?: string;
+  /** "¿Quién debe qué?": parte de la tarjeta a la que va esta compra. */
+  cardPotId?: string;
 }
 
 /** Convierte una frase ya interpretada en documentos (movimiento + MSI, préstamo, recurrente…). */
@@ -543,7 +550,11 @@ export function entryToChanges(
           col: 'investments',
           before: clean(inv),
           after: {
-            ...clean(inv),
+            ...addToMonth(
+              clean(inv) as Investment,
+              monthKey(entry.date),
+              entry.amountMxnCents,
+            ),
             contributions: [...inv.contributions, contribution],
             currentValueCents: inv.currentValueCents + entry.amountMxnCents,
             updatedAt: stamp,
@@ -662,8 +673,12 @@ export function entryToChanges(
     if (tripId) tx.tripId = tripId;
   }
 
-  changes.push({ space, col: 'transactions', before: null, after: tx });
-  return { tx, changes };
+  const pot =
+    s.data.cardPots.find((p) => p.id === opts.cardPotId) ??
+    potForTripCharge(tx, s.data.cardPots, s.data.accounts);
+  const saved = pot && tx.kind === 'expense' ? assignToPot(tx, pot, space === 'household') : tx;
+  changes.push({ space, col: 'transactions', before: null, after: saved });
+  return { tx: saved, changes };
 }
 
 export async function commitEntries(
@@ -718,7 +733,7 @@ export async function saveTransaction(
   const prev = find('transactions', tx.id);
   // Se puede mover entre "solo mío" (personal) y "de los dos" (hogar).
   const space = tx.space ?? prev?.space ?? currentSpace();
-  const updated: Transaction = { ...clean(tx as Transaction & { space: Space }), updatedAt: now() };
+  let updated: Transaction = { ...clean(tx as Transaction & { space: Space }), updatedAt: now() };
   if (space === 'household' && !updated.createdBy)
     updated.createdBy = useSession.getState().user?.uid ?? useData.getState().backend?.uid;
   if (updated.currency === 'MXN') updated.amountMxnCents = updated.amountCents;
@@ -737,6 +752,27 @@ export async function saveTransaction(
   }
   if (updated.status === 'review' && updated.categoryId && updated.categoryId !== 'review')
     updated.status = 'cleared';
+  // "¿Quién debe qué?": si cambió la parte, el monto o el viaje, recalcula lo que te toca.
+  if (updated.kind === 'expense') {
+    const { cardPots, accounts } = useData.getState().data;
+    // Si ya no se pagó con tarjeta, tampoco va en una parte de la tarjeta.
+    if (updated.cardPotId && !isCardCharge(updated, accounts)) updated.cardPotId = undefined;
+    const pot = cardPots.find((p) => p.id === updated.cardPotId) ?? null;
+    const byTrip =
+      !pot && updated.tripId && updated.tripId !== prev?.tripId
+        ? potForTripCharge(updated, cardPots, accounts)
+        : null;
+    if (
+      byTrip ||
+      updated.cardPotId !== prev?.cardPotId ||
+      (pot && prev && (prev.amountMxnCents !== updated.amountMxnCents || prev.space !== space))
+    )
+      updated = assignToPot(
+        prev?.cardPotId && !updated.cardPotId ? { ...updated, cardPotId: prev.cardPotId } : updated,
+        pot ?? byTrip,
+        space === 'household',
+      );
+  }
   const changes: Change[] =
     prev && prev.space !== space
       ? [

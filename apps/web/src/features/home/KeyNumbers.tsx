@@ -13,10 +13,11 @@ import {
   monthEnd,
   monthStart,
   percent,
+  payPeriodWords,
   quincenaOf,
   summarizePeriod,
 } from '@fina/core';
-import { useFinance } from '@/lib/finance';
+import { useFinance, useMoneyDocs, usePayday } from '@/lib/finance';
 import { DueSoonStrip } from '@/features/payments/DueSoon';
 import { useData, useDocs } from '@/stores/data';
 import { useUI } from '@/stores/ui';
@@ -38,17 +39,18 @@ export function KeyNumbers() {
   const settings = useData((s) => s.settings);
   const on = useFeatures();
   const loans = useData((s) => s.data.loans);
-  const accounts = useDocs('accounts');
-  const txs = useDocs('transactions');
+  const { accounts, transactions: txs } = useMoneyDocs();
   const plans = useDocs('installmentPlans');
   const openCheck = useUI((s) => s.setBalanceCheck);
+  const payday = usePayday();
+  const words = payPeriodWords(payday);
   const byQuincena = settings.periodView === 'quincena';
 
   // Por quincena: lo de esta quincena y lo de la pasada a estas alturas.
   const q = useMemo(() => {
     if (!byQuincena) return null;
-    const cur = quincenaOf(f.today);
-    const prev = addQuincenas(cur, -1);
+    const cur = quincenaOf(f.today, payday);
+    const prev = addQuincenas(cur, -1, payday);
     const elapsed = Math.round(daysBetween(cur.from, f.today));
     const prevPoint = addDays(prev.from, elapsed);
     return {
@@ -57,11 +59,11 @@ export function KeyNumbers() {
       prevSpent: summarizePeriod(txs, plans, prev.from, prevPoint > prev.to ? prev.to : prevPoint)
         .spentCents,
     };
-  }, [byQuincena, f.today, txs, plans]);
+  }, [byQuincena, f.today, txs, plans, payday]);
 
   const from = q ? q.cur.from : monthStart(f.month);
   const to = q ? q.cur.to : monthEnd(f.month);
-  const monthName = q ? 'esta quincena' : `en ${formatMonthKey(f.month, false).toLowerCase()}`;
+  const monthName = q ? words.now : `en ${formatMonthKey(f.month, false).toLowerCase()}`;
   const { incomeCents: income, spentCents: spent } = q ? q.now : f.monthSummary;
   const savings = accounts
     .filter((a) => !a.archived && (a.type === 'savings' || a.type === 'investment'))
@@ -274,7 +276,7 @@ export function KeyNumbers() {
             <span
               title={
                 t.tone === 'spent'
-                  ? `Comparado con ${q ? 'la quincena pasada' : 'el mes pasado'} a esta misma altura`
+                  ? `Comparado con ${q ? words.last : 'el mes pasado'} a esta misma altura`
                   : undefined
               }
               className={cx(

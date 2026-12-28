@@ -30,6 +30,6 @@ describe('Inicio a tu gusto', () => {
     const s = homeSections({ order: ['recent', 'numbers', 'capture', 'viejo', 'recent'], hidden: ['viejo'] });
     expect(s.map((x) => x.id)).toHaveLength(HOME_SECTIONS.length);
     expect(s[0]!.id).toBe('recent');
-    expect(s.map((x) => x.id).indexOf('savings')).toBe(s.map((x) => x.id).indexOf('capture') + 1);
+    expect(s.map((x) => x.id).indexOf('savings')).toBe(s.map((x) => x.id).indexOf('capture') + 3);
   });
 });

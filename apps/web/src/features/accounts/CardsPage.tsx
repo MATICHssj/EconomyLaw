@@ -27,6 +27,8 @@ import {
   Sheet,
   Tip,
 } from '@/components/ui';
+import { WhoOwesCard } from '@/features/cardpots/WhoOwesCard';
+import { OwnerLabel } from '@/features/household/OwnerField';
 import { AccountForm } from './AccountForm';
 import { MoneyAtWorkCard } from './MoneyAtWorkCard';
 import { BestCardToday, OtherCards } from './CardHelpers';
@@ -55,6 +57,12 @@ export default function CardsPage() {
           </Button>
         }
       />
+      {cards.length > 0 && <WhoOwesCard />}
+      {cards.length > 0 && (
+        <Button block variant="secondary" onClick={() => setCardOpen(true)}>
+          <Plus className="h-4 w-4" aria-hidden /> Agregar otra tarjeta
+        </Button>
+      )}
       <BestCardToday />
       <MoneyAtWorkCard />
       {cards.length === 0 ? (
@@ -75,7 +83,11 @@ export default function CardsPage() {
               >
                 <div className="flex items-start justify-between">
                   <div>
-                    <p className="text-sm text-white/70">{a.name}</p>
+                    <p className="text-sm text-white/70">
+                      {a.name}
+                      <OwnerLabel ownerUid={a.ownerUid} />
+                    </p>
+                    {a.purpose && <p className="text-xs text-white/70">{a.purpose}</p>}
                     <p className="text-3xl font-bold">
                       <Money cents={st?.totalOwedCents ?? 0} />
                     </p>

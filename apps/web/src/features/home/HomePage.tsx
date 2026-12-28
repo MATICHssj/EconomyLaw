@@ -15,8 +15,8 @@ import {
   untilNextIncome,
   untilNextMoney,
 } from '@fina/core';
-import { useCategoryMap, useFinance } from '@/lib/finance';
-import { useData, useDocs } from '@/stores/data';
+import { PersonalPanel, useCategoryMap, useFinance, useMoneyDocs } from '@/lib/finance';
+import { useData } from '@/stores/data';
 import { useSession } from '@/stores/session';
 import { toast, useUI } from '@/stores/ui';
 import { loadDemoData } from '@/lib/actions';
@@ -33,19 +33,22 @@ import {
 } from '@/components/ui';
 import { QuickCaptureBar } from '@/features/capture/QuickCaptureBar';
 import { TransactionRow } from '@/features/transactions/TransactionRow';
-import { SpaceSwitcher } from '@/features/household/SpaceSwitcher';
+import { PanelSwitch, useHomePanel } from '@/features/household/SpaceSwitcher';
 import { useMissions } from '@/features/academy/missions';
+import { CouplePanel } from '@/features/household/CouplePage';
 import { CoupleCard } from '@/features/household/CoupleCard';
 import { TodayShareCard } from '@/features/household/TodayShare';
 import { BackupReminder } from '@/components/BackupReminder';
 import { DuplicatesCard } from '@/components/DuplicatesCard';
+import { MyNumbers, MyShortcuts } from './MyNumbers';
+import { PinnedSheets } from '@/features/sheets/SheetSummary';
 import { KeyNumbers } from './KeyNumbers';
 import { MonthCloseCard } from './HomeExtras';
 import { PaySplitHomeCard } from '@/features/paysplit/PaySplitHomeCard';
 import { RoundUpCard, WishReadyCard } from '@/features/saving/SavingCards';
 import { useInsights, type Insight } from './insights';
 import { ALERTS_SHOWN, HIDE_DAYS, useHiddenInsights, visibleInsights } from './hiddenInsights';
-import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { homeSections, type HomeSectionId } from '@fina/core';
 import { SlidersHorizontal } from 'lucide-react';
 import { SimpleHome } from './SimpleHome';
@@ -59,13 +62,29 @@ function greeting(): string {
 }
 
 export function HomePage() {
+  return (
+    <PersonalPanel.Provider value>
+      <HomeContent />
+    </PersonalPanel.Provider>
+  );
+}
+
+function HomeContent() {
+  const household = useData((s) => s.household);
+  const [panel, setPanel] = useHomePanel();
   const f = useFinance();
   const profile = useData((s) => s.profile);
   const settings = useData((s) => s.settings);
   const updateSettings = useData((s) => s.updateSettings);
   const on = useFeatures();
   const user = useSession((s) => s.user);
-  const txs = useDocs('transactions');
+  const txs = useData((s) => s.data.transactions);
+  const mine = useMoneyDocs().transactions;
+  // La lista muestra el movimiento original; aquí solo se decide cuáles son tuyos.
+  const mineIds = useMemo(
+    () => new Set(mine.filter((t) => t.myShareCents !== 0).map((t) => t.id)),
+    [mine],
+  );
   const catMap = useCategoryMap();
   const openCapture = useUI((s) => s.openCapture);
   const { next, progress } = useMissions();
@@ -79,7 +98,8 @@ export function HomePage() {
     void scheduleLocalReminders(f, settings.notifications.cardDueDaysBefore).catch(() => {});
   }, [f, settings.notifications.cardDueDaysBefore]);
 
-  const recent = [...txs]
+  const recent = txs
+    .filter((t) => mineIds.has(t.id))
     .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
     .slice(0, 5);
   const top = topEntries(f.monthSummary.byCategory, 5);
@@ -119,6 +139,9 @@ export function HomePage() {
           )}
       </>
     ),
+    shortcuts: <MyShortcuts />,
+    metrics: <MyNumbers f={f} />,
+    sheets: on('trackers') ? <PinnedSheets /> : null,
     savings: (
       <>
           <PaySplitHomeCard />
@@ -241,7 +264,6 @@ export function HomePage() {
     couple: (
       <>
           <TodayShareCard />
-          <CoupleCard />
       </>
     ),
     trip: (
@@ -387,20 +409,39 @@ export function HomePage() {
         </IconButton>
       </header>
 
-      <SpaceSwitcher />
+      {household && <PanelSwitch value={panel} onChange={setPanel} />}
+      {household && panel === 'couple' ? (
+        <>
+          <TodayShareCard />
+          <CoupleCard />
+          <CouplePanel />
+        </>
+      ) : (
+        <>
       {homeSections(settings.home)
         .filter((x) => !x.hidden)
         .map((x) => (
           <Fragment key={x.id}>{sections[x.id]}</Fragment>
         ))}
 
+      <div className="flex flex-wrap justify-center gap-1">
+      <Link
+        to="/a-tu-modo"
+        className="flex w-fit items-center gap-1.5 rounded-full px-3 py-2 text-sm text-muted transition hover:bg-surface-2 hover:text-ink"
+      >
+        <Sparkles className="h-4 w-4" aria-hidden />
+        Fina a tu modo
+      </Link>
       <Link
         to="/inicio-a-tu-gusto"
-        className="mx-auto flex w-fit items-center gap-1.5 rounded-full px-3 py-2 text-sm text-muted transition hover:bg-surface-2 hover:text-ink"
+        className="flex w-fit items-center gap-1.5 rounded-full px-3 py-2 text-sm text-muted transition hover:bg-surface-2 hover:text-ink"
       >
         <SlidersHorizontal className="h-4 w-4" aria-hidden />
         Acomodar Inicio
       </Link>
+      </div>
+        </>
+      )}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { isIncome, isSpending, spendingAmount } from './balances';
-import { addDays, addMonths, monthKey, nextPayday, WEEKDAYS_ES, weekday, type ISODate } from './dates';
+import { addDays, addMonths, daysBetween, monthKey, nextPayday, paydaysPerMonth, previousPayday, WEEKDAYS_ES, weekday, type ISODate } from './dates';
 import { newId, normalizeText } from './ids';
 
 import type { Persona } from './personas';
@@ -141,38 +141,91 @@ export function sourcesForPersonas(personas: Persona[]): IncomeSource[] {
   );
 }
 
-const PER_MONTH: Record<IncomeSource['schedule']['type'], number> = {
-  weekly: 52 / 12,
-  biweekly: 2,
-  monthly: 1,
-  irregular: 1,
-};
-
 /** Cuánto te cae al mes de esa fuente: normal, o "base" (lo seguro en un mes flojo). */
 export function monthlyEstimate(s: IncomeSource, base = false): number {
   if (!s.active) return 0;
-  const normal = Math.round(s.amountCents * PER_MONTH[s.schedule.type]);
+  const normal = Math.round(s.amountCents * paydaysPerMonth(s.schedule));
   if (!base || !s.variable) return normal;
   return Math.min(normal, s.minMonthlyCents ?? Math.round(normal * 0.6));
 }
 
-/** Tu próximo dinero: la fuente con fecha que cae primero (después de hoy). */
-export function nextIncome(sources: IncomeSource[], today: ISODate): { source: IncomeSource; date: ISODate } | null {
-  let best: { source: IncomeSource; date: ISODate } | null = null;
-  for (const s of sources) {
-    if (!s.active || s.schedule.type === 'irregular') continue;
-    // Desde mañana: el día que te pagan, tu "próximo dinero" es el siguiente pago.
-    const d = nextPayday(addDays(today, 1), s.schedule);
-    if (d && d > today && (!best || d < best.date)) best = { source: s, date: d };
+type IncomeTx = Pick<Transaction, 'kind' | 'categoryId' | 'description' | 'merchant' | 'accountId' | 'incomeSourceId' | 'date' | 'amountMxnCents'>;
+
+/** Los depósitos de esa fuente (sin contar los que son mucho menores a tu pago). */
+function depositsOf(s: IncomeSource, sources: IncomeSource[], txs: IncomeTx[], from: ISODate): ISODate[] {
+  return txs
+    .filter((t) => t.kind === 'income' && t.date >= from)
+    .filter((t) => (s.schedule.type === 'irregular' || t.amountMxnCents * 2 >= s.amountCents) && matchIncomeSource(sources, t) === s.id)
+    .map((t) => t.date);
+}
+
+/**
+ * Cuándo te cae esa fuente entre dos fechas. Si te pagaron unos días antes (puente, fin de
+ * semana, adelanto), ese pago ya cayó y no se cuenta otra vez en su día normal.
+ */
+export function incomeDates(s: IncomeSource, from: ISODate, to: ISODate, deposits: ISODate[] = []): ISODate[] {
+  const out: ISODate[] = [];
+  const moved = s.nextDate;
+  if (moved && moved >= from && moved <= to) out.push(moved);
+  if (s.schedule.type === 'irregular') return out;
+  let d = nextPayday(from, s.schedule);
+  let guard = 0;
+  while (d && d <= to && guard++ < 400) {
+    const day: ISODate = d;
+    const prev = previousPayday(day, s.schedule);
+    const gap = prev ? daysBetween(prev, day) : 15;
+    const near = (x: ISODate, days: number) => x < day && daysBetween(x, day) <= days;
+    // "Esta vez cae otro día" reemplaza al pago más cercano: antes o después de su fecha.
+    const replaced = !!moved && (moved >= from ? day <= moved || near(moved, Math.ceil(gap / 2)) : near(moved, Math.ceil(gap / 2)));
+    const paid = deposits.some((x) => near(x, Math.min(4, Math.floor(gap / 3))));
+    if (!replaced && !paid) out.push(day);
+    d = nextPayday(addDays(day, 1), s.schedule);
   }
-  return best;
+  return out;
+}
+
+export interface UpcomingIncome {
+  source: IncomeSource;
+  date: ISODate;
+  /** Lo que se espera ese día (0 si no lo sabemos). */
+  amountCents: number;
+}
+
+/** Todo el dinero que esperas entre dos fechas, de todas tus fuentes, en orden. */
+export function upcomingIncome(sources: IncomeSource[], from: ISODate, to: ISODate, txs: IncomeTx[] = []): UpcomingIncome[] {
+  const active = sources.filter((s) => s.active);
+  const recent = addDays(from, -5);
+  return active
+    .flatMap((s) =>
+      incomeDates(s, from, to, depositsOf(s, active, txs, recent)).map((date) => ({ source: s, date, amountCents: s.amountCents })),
+    )
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/** Tu próximo dinero: la fuente con fecha que cae primero (después de hoy). */
+export function nextIncome(sources: IncomeSource[], today: ISODate, txs: IncomeTx[] = []): UpcomingIncome | null {
+  // Desde mañana: el día que te pagan, tu "próximo dinero" es el siguiente pago.
+  const from = addDays(today, 1);
+  return upcomingIncome(sources, from, addDays(today, 60), txs)[0] ?? upcomingIncome(sources, from, addDays(today, 400), txs)[0] ?? null;
+}
+
+/** Un pago que ya tocaba (hace 1 a 10 días) y no está anotado. */
+export function lateIncome(s: IncomeSource, sources: IncomeSource[], txs: IncomeTx[], today: ISODate): ISODate | null {
+  if (!s.active || (s.nextDate && s.nextDate > today)) return null;
+  const scheduled = previousPayday(today, s.schedule);
+  const due = s.nextDate && s.nextDate < today && (!scheduled || s.nextDate > scheduled) ? s.nextDate : scheduled;
+  if (!due || daysBetween(due, today) > 10) return null;
+  const all = depositsOf(s, sources, txs, '0000-00-00');
+  // Si nunca has anotado uno de esta fuente, no insistimos.
+  if (!all.length || all.some((d) => d >= addDays(due, -4))) return null;
+  return due;
 }
 
 /** "hasta tu pago (Sueldo Oxxo) del 15", "hasta que te vuelvan a dar el lunes". */
-export function untilNextIncome(n: { source: IncomeSource; date: ISODate }, manySources = false): string {
+export function untilNextIncome(n: Pick<UpcomingIncome, 'source' | 'date'>, manySources = false): string {
   const info = INCOME_KIND_INFO[n.source.kind];
   const who = manySources && n.source.name !== info.label ? ` (${n.source.name})` : '';
-  const when = n.source.schedule.type === 'weekly' ? `el ${WEEKDAYS_ES[weekday(n.date)]}` : `del ${Number(n.date.slice(8))}`;
+  const when = n.source.schedule.type === 'weekly' && n.source.nextDate !== n.date ? `el ${WEEKDAYS_ES[weekday(n.date)]}` : `del ${Number(n.date.slice(8))}`;
   return `${info.nextMoney}${who} ${when}`;
 }
 

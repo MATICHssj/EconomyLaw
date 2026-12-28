@@ -10,7 +10,7 @@ import {
 } from './types';
 
 const DB_NAME = 'fina-local';
-const DB_VERSION = 6;
+const DB_VERSION = 7;
 
 type Listener = (docs: AnyDoc[]) => void;
 /** Almacén de IndexedDB: tus colecciones o las del hogar ("h_transactions"…). */

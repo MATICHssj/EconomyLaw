@@ -160,6 +160,16 @@ export function createApp(makeStore: (env: Env) => Store = (env) => new Firestor
     }
   };
 
+  /** Sale del hogar y quita los totales que compartía con su pareja. */
+  const leaveHousehold = async (store: Store, uid: string) => {
+    const hid = (await store.get<{ profile?: { householdId?: unknown } }>(`users/${uid}`))?.profile?.householdId;
+    if (typeof hid !== 'string' || !/^[\w-]{1,80}$/.test(hid)) return;
+    const h = await store.get<{ members?: string[] }>(`households/${hid}`);
+    if (!h?.members?.includes(uid)) return;
+    await store.delete(`households/${hid}/summaries/${uid}`);
+    await store.patch(`households/${hid}`, { members: h.members.filter((m) => m !== uid) });
+  };
+
   app.get('/api/security/status', auth, (c) =>
     c.json({ emailCodes: mailConfigured(c.env), emailVerified: c.get('user').emailVerified }),
   );
@@ -211,6 +221,7 @@ export function createApp(makeStore: (env: Env) => Store = (env) => new Firestor
     const { uid } = c.get('user');
     const store = makeStore(c.env);
     const meta = await store.get<{ settings?: Record<string, unknown> }>(`users/${uid}`);
+    await leaveHousehold(store, uid);
     await wipeUserData(store, uid, KEEP_ON_RESET);
     const settings = Object.fromEntries(Object.entries(meta?.settings ?? {}).filter(([k]) => KEEP_SETTINGS.includes(k)));
     await store.set(`users/${uid}`, Object.keys(settings).length ? { settings } : {});
@@ -225,6 +236,7 @@ export function createApp(makeStore: (env: Env) => Store = (env) => new Firestor
     if (denied) return denied;
     const { uid } = c.get('user');
     const store = makeStore(c.env);
+    await leaveHousehold(store, uid);
     await wipeUserData(store, uid, new Set());
     await store.delete(`users/${uid}`);
     for (const l of await store.query<{ id: string }>('waLinks', [['uid', '==', uid]])) await store.delete(`waLinks/${l.id}`);

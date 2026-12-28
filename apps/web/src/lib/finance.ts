@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import {
   debtOverview,
   financingOwed,
@@ -21,6 +21,7 @@ import {
   monthEnd,
   monthKey,
   monthStart,
+  myMoneyView,
   nextPayday,
   overdueRecurring,
   safeToSpendPerDay,
@@ -36,6 +37,7 @@ import {
   type UpcomingItem,
 } from '@fina/core';
 import { useData, useDocs } from '@/stores/data';
+import { usePartner } from '@/features/household/usePartner';
 
 /** Fecha de hoy que se actualiza sola a medianoche. */
 export function useToday(): ISODate {
@@ -75,14 +77,43 @@ export function useCategory(id: string | null | undefined): Category {
   );
 }
 
+/** Dentro del panel Personal, los cálculos usan solo lo tuyo y tu parte de lo compartido. */
+export const PersonalPanel = createContext(false);
+
+/** Cuentas y movimientos para calcular (no para editar: en Personal ya vienen repartidos). */
+export function useMoneyDocs() {
+  const personal = useContext(PersonalPanel);
+  const { household, uid } = usePartner();
+  const allAccounts = useData((s) => s.data.accounts);
+  const allTransactions = useData((s) => s.data.transactions);
+  const accounts = useDocs('accounts');
+  const transactions = useDocs('transactions');
+  return useMemo(
+    () =>
+      personal && household && uid
+        ? myMoneyView({
+            household,
+            meUid: uid,
+            accounts: allAccounts,
+            transactions: allTransactions,
+          })
+        : { accounts, transactions },
+    [personal, household, uid, allAccounts, allTransactions, accounts, transactions],
+  );
+}
+
 /**
  * Todo lo que necesita la pantalla de Inicio, calculado una sola vez y
  * memorizado: saldos, gasto del mes, presupuesto, próximos pagos, etc.
  */
+export const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Tu calendario de pago, para ver tus números de un pago al siguiente. */
+export const usePayday = () => useData((s) => s.profile?.payday);
+
 export function useFinance() {
   const today = useToday();
-  const transactions = useDocs('transactions');
-  const accounts = useDocs('accounts');
+  const { accounts, transactions } = useMoneyDocs();
   const debts = useDocs('debts');
   const plans = useDocs('installmentPlans');
   const budgets = useDocs('budgets');
@@ -206,7 +237,7 @@ export function useFinance() {
     const payday = profile?.payday ?? { type: 'biweekly' as const, days: [15, 30] };
     // Con varias fuentes (dos sueldos, beca y negocio…) el próximo dinero es el que cae primero.
     const sources = (profile?.incomeSources ?? []).filter((x) => x.active);
-    const next = sources.length ? nextIncome(sources, today) : null;
+    const next = sources.length ? nextIncome(sources, today, transactions) : null;
     const np = sources.length ? (next?.date ?? null) : nextPayday(addDays(today, 1), payday);
     const incomeBaseCents = sources.reduce((sum, x) => sum + monthlyEstimate(x, true), 0);
     // Los MSI se pagan dentro del pago de la tarjeta: no los contamos dos veces.

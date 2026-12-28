@@ -1,4 +1,5 @@
 import {
+  CoupleShareSchema,
   HOUSEHOLD_COLLECTIONS,
   inviteCode,
   newId,
@@ -19,6 +20,9 @@ export function myUid(): string | null {
   return useSession.getState().user?.uid ?? useData.getState().backend?.uid ?? null;
 }
 
+/** Empezar sin compartir ningún total. */
+const NO_SHARE = CoupleShareSchema.parse({});
+
 /** Id de tu pareja cuando los dos usan este mismo teléfono (sin cuenta). */
 export const LOCAL_PARTNER = 'local-partner';
 
@@ -32,6 +36,8 @@ export async function createLocalHousehold(p: {
   partnerName: string;
   splitMode: Household['splitMode'];
   usualWhose: DayWhose;
+  /** Cada quien en su teléfono (aquí solo lo tuyo y lo que anotes de los dos). */
+  perPhone?: boolean;
 }): Promise<void> {
   const backend = useData.getState().backend;
   if (!backend || backend.kind !== 'local')
@@ -50,6 +56,7 @@ export async function createLocalHousehold(p: {
     fundTargets: {},
     usualWhose: p.usualWhose,
     local: true,
+    ...(p.perPhone && { perPhone: true }),
     createdBy: me,
     createdAt: new Date().toISOString(),
   };
@@ -154,6 +161,7 @@ export async function updateHousehold(
       | 'fundTargets'
       | 'usualWhose'
       | 'dayWhose'
+      | 'perPhone'
     >
   >,
 ): Promise<void> {
@@ -183,8 +191,13 @@ export async function leaveHousehold(hid: string): Promise<void> {
     return;
   }
   const { uid } = me();
-  const { doc, updateDoc, arrayRemove, db } = await fs();
-  await updateDoc(doc(db, 'households', hid), { members: arrayRemove(uid) });
+  const { doc, writeBatch, arrayRemove, db } = await fs();
+  // Lo que compartías se quita al salir, y con otro hogar se vuelve a elegir desde cero.
+  await useData.getState().updateSettings({ coupleShare: NO_SHARE });
+  const batch = writeBatch(db);
+  batch.delete(doc(db, 'households', hid, 'summaries', uid));
+  batch.update(doc(db, 'households', hid), { members: arrayRemove(uid) });
+  await batch.commit();
   await useData.getState().updateProfile({ householdId: null });
 }
 

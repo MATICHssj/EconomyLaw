@@ -9,12 +9,13 @@ import {
   monthEnd,
   monthKey,
   monthStart,
+  payPeriodWords,
   quincenaOf,
   addQuincenas,
   todayISO,
   type ReportScope,
 } from '@fina/core';
-import { useFinance } from '@/lib/finance';
+import { capitalize, useFinance, usePayday } from '@/lib/finance';
 import { exportReportXlsx, exportTransactionsCsv } from '@/lib/exporter';
 import { useData, useDocs } from '@/stores/data';
 import { toast } from '@/stores/ui';
@@ -55,6 +56,8 @@ export default function SummaryPage() {
   const categories = useData((s) => s.data.categories);
   const f = useFinance();
   const today = todayISO();
+  const payday = usePayday();
+  const words = payPeriodWords(payday);
   const [params] = useSearchParams();
   const periodView = useData((s) => s.settings.periodView);
   const [period, setPeriod] = useState<Period>(() =>
@@ -70,9 +73,9 @@ export default function SummaryPage() {
     const first = txs.reduce((min, t) => (t.date < min ? t.date : min), today);
     switch (period) {
       case 'q':
-        return { from: quincenaOf(today).from, to: today };
+        return { from: quincenaOf(today, payday).from, to: today };
       case 'lastq': {
-        const q = addQuincenas(quincenaOf(today), -1);
+        const q = addQuincenas(quincenaOf(today, payday), -1, payday);
         return { from: q.from, to: q.to };
       }
       case 'last':
@@ -90,7 +93,7 @@ export default function SummaryPage() {
       default:
         return { from: monthStart(m), to: today };
     }
-  }, [period, today, txs, customFrom, customTo]);
+  }, [period, today, txs, customFrom, customTo, payday]);
 
   const r = useMemo(
     () => buildReport({ transactions: txs, plans, categories, from, to, scope }),
@@ -124,7 +127,11 @@ export default function SummaryPage() {
         <div className="flex flex-wrap gap-2" role="group" aria-label="Periodo">
           {PERIODS.map((p) => (
             <Chip key={p.value} active={period === p.value} onClick={() => setPeriod(p.value)}>
-              {p.label}
+              {p.value === 'q'
+                ? capitalize(words.now)
+                : p.value === 'lastq'
+                  ? capitalize(words.last.replace(/^(la|el) /, ''))
+                  : p.label}
             </Chip>
           ))}
         </div>

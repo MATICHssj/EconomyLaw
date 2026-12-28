@@ -36,6 +36,7 @@ const median = (xs: number[]) => {
 
 function classifyInterval(days: number): Frequency | null {
   if (days >= 6 && days <= 8) return 'weekly';
+  if (days === 14) return 'fortnightly';
   if (days >= 13 && days <= 16) return 'biweekly';
   if (days >= 27 && days <= 33) return 'monthly';
   if (days >= 56 && days <= 66) return 'bimonthly';
@@ -73,7 +74,7 @@ export function detectSubscriptions(transactions: Transaction[], existing: Recur
     // Con 2 cargos solo aceptamos mensual/anual (lo típico de suscripciones).
     if (sorted.length === 2 && freq !== 'monthly' && freq !== 'yearly') continue;
     const last = sorted[sorted.length - 1]!;
-    const step = freq === 'weekly' ? 7 : freq === 'biweekly' ? 15 : freq === 'monthly' ? 30 : freq === 'bimonthly' ? 61 : 365;
+    const step = freq === 'weekly' ? 7 : freq === 'fortnightly' ? 14 : freq === 'biweekly' ? 15 : freq === 'monthly' ? 30 : freq === 'bimonthly' ? 61 : 365;
     const nextDate = addDays(last.date, step);
     if (today && daysBetween(nextDate, today) > step) continue; // ya no está activa
     out.push({

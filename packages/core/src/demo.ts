@@ -1,9 +1,12 @@
 import { addDays, addMonths, addMonthsKey, daysInMonth, makeISODate, monthKey, splitISO, type ISODate } from './dates';
+import { assignToPot } from './cardpots';
 import { financingStatus } from './financing';
 import { FinancingPlanSchema } from './schemas';
+import { TRACKER_TEMPLATES, trackerFromTemplate } from './trackers';
 import type {
   Account,
   Budget,
+  CardPot,
   CollectionMap,
   Debt,
   Goal,
@@ -17,6 +20,7 @@ import type {
   Recurring,
   Split,
   Tanda,
+  Tracker,
   Transaction,
   Trip,
   Wish,
@@ -198,6 +202,9 @@ export function generateDemoData(today: ISODate, now = new Date().toISOString())
       { date: addMonths(start, 1), amountCents: 500000 },
     ],
     currentValueCents: 1528000,
+    history: [1006000, 1512500, 1520500]
+      .map((valueCents, i) => ({ month: addMonthsKey(monthKey(start), i), valueCents }))
+      .filter((h) => h.month < monthKey(today)),
     expectedAnnualRate: 0.075,
     updatedAt: now,
     createdAt: now,
@@ -405,7 +412,48 @@ export function generateDemoData(today: ISODate, now = new Date().toISOString())
     return { id: splitId, date: q.date, incomeCents: quincena, incomeTxId: q.id, accountId: `${DEMO_PREFIX}bbva`, lines, createdAt: now };
   });
 
+  // ¿Quién debe qué?: el viaje que viene (ya se está pagando), uno que ya pasó y lo de un hijo.
+  const me = { id: 'yo', name: 'Yo', isMe: true, weight: 1 };
+  const sam = { id: 'sam', name: 'Sam', isMe: false, weight: 1 };
+  const nu = `${DEMO_PREFIX}nu`;
+  const pot = (p: Pick<CardPot, 'id' | 'name' | 'kind' | 'members'> & Partial<CardPot>): CardPot => ({ accountId: nu, openingCents: 0, archived: false, createdAt: now, ...p });
+  const cardPots: CardPot[] = [
+    pot({ id: `${DEMO_PREFIX}pot_playa`, name: trip.name, kind: 'project', members: [me, sam], tripId }),
+    pot({ id: `${DEMO_PREFIX}pot_pasado`, name: 'Viaje a Guadalajara (ya pasó)', kind: 'project', members: [me, sam], openingCents: 360000 }),
+    pot({ id: `${DEMO_PREFIX}pot_leo`, name: 'Leo', kind: 'person', members: [{ id: 'leo', name: 'Leo', isMe: false, weight: 1 }], openingCents: 85000 }),
+  ];
+  Object.assign(flight, assignToPot(flight, cardPots[0]!));
+  tx({ kind: 'loan_collected', amountCents: 150000, date: addDays(today, -6), description: 'Abono de Sam: Viaje a Guadalajara', accountId: nu, person: 'Sam', cardPotId: cardPots[1]!.id, cardPotMemberId: 'sam' });
+
+  // Mis hojas: una remodelación, la casa entre varios y dos escenarios.
+  const sheet = (tplId: string, extra: Partial<Tracker>, rows: Array<Record<string, string | number | boolean>>): Tracker => {
+    const id = `${DEMO_PREFIX}sheet_${tplId}`;
+    let n = 0;
+    const base = trackerFromTemplate(TRACKER_TEMPLATES.find((x) => x.id === tplId)!, { id, now, rowId: () => `${id}_s${n++}` });
+    return { ...base, ...extra, rows: rows.map((v, i) => ({ id: `${id}_${i}`, v })) };
+  };
+  const trackers: Tracker[] = [
+    sheet('payments', { name: 'Pantalla de la sala', goalCents: 1200000, people: ['Yo', 'Sam'], pinned: true }, [
+      { date: addDays(today, -45), amount: 300000, who: 'Yo' },
+      { date: addDays(today, -30), amount: 250000, who: 'Sam' },
+      { date: addDays(today, -14), amount: 200000, who: 'Yo' },
+    ]),
+    sheet('house', { name: 'Casa: gastos del mes', people: ['Yo', 'Sam', 'Leo'] }, [
+      { what: 'Luz', amount: 64000, who: 'Yo', date: addDays(today, -9) },
+      { what: 'Gas', amount: 52000, who: 'Sam', date: addDays(today, -6) },
+      { what: 'Internet', amount: 49900 },
+    ]),
+    sheet('scenarios', { name: '¿Me cambio de depa?', columns: [{ id: 'what', name: 'Concepto', type: 'text' }, { id: 'flow', name: 'Entra o sale', type: 'flow' }, { id: 'a', name: 'El de ahora', type: 'money' }, { id: 'b', name: 'El nuevo', type: 'money' }] }, [
+      { what: 'Sueldo', flow: 'in', a: 2900000, b: 2900000 },
+      { what: 'Renta', flow: 'out', a: 750000, b: 550000 },
+      { what: 'Pasajes', flow: 'out', a: 60000, b: 180000 },
+      { what: 'Despensa', flow: 'out', a: 420000, b: 420000 },
+    ]),
+  ];
+
   return {
+    trackers,
+    cardPots,
     paySplits,
     payslips,
     wishes,

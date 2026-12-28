@@ -20,7 +20,7 @@ export const BRAND = {
 
 export const APP_NAME = BRAND.appName;
 
-export type AccentName = 'indigo' | 'violet' | 'blue' | 'emerald';
+export type AccentName = 'indigo' | 'violet' | 'blue' | 'emerald' | 'teal' | 'rose' | 'orange' | 'graphite';
 
 type Shades = Record<'50' | '100' | '200' | '300' | '400' | '500' | '600' | '700' | '800' | '900' | '950', string>;
 
@@ -88,6 +88,70 @@ export const ACCENT_PALETTES: Record<AccentName, { label: string; shades: Shades
       '800': '#065f46',
       '900': '#064e3b',
       '950': '#022c22',
+    },
+  },
+  teal: {
+    label: 'Turquesa',
+    shades: {
+      '50': '#f0fdfa',
+      '100': '#ccfbf1',
+      '200': '#99f6e4',
+      '300': '#5eead4',
+      '400': '#2dd4bf',
+      '500': '#0d9488',
+      '600': '#0f766e',
+      '700': '#115e59',
+      '800': '#134e4a',
+      '900': '#0f3f3c',
+      '950': '#042f2e',
+    },
+  },
+  rose: {
+    label: 'Rosa',
+    shades: {
+      '50': '#fff1f2',
+      '100': '#ffe4e6',
+      '200': '#fecdd3',
+      '300': '#fda4af',
+      '400': '#fb7185',
+      '500': '#f43f5e',
+      '600': '#d11a47',
+      '700': '#be123c',
+      '800': '#9f1239',
+      '900': '#881337',
+      '950': '#4c0519',
+    },
+  },
+  orange: {
+    label: 'Naranja',
+    shades: {
+      '50': '#fff7ed',
+      '100': '#ffedd5',
+      '200': '#fed7aa',
+      '300': '#fdba74',
+      '400': '#fb923c',
+      '500': '#ea580c',
+      '600': '#c2410c',
+      '700': '#9a3412',
+      '800': '#7c2d12',
+      '900': '#6b2510',
+      '950': '#431407',
+    },
+  },
+  graphite: {
+    label: 'Grafito',
+    shades: {
+      '50': '#f8fafc',
+      '100': '#f1f5f9',
+      '200': '#e2e8f0',
+      '300': '#cbd5e1',
+      '400': '#94a3b8',
+      '500': '#64748b',
+      '600': '#475569',
+      '700': '#334155',
+      '800': '#1e293b',
+      '900': '#0f172a',
+      '950': '#020617',
     },
   },
 };

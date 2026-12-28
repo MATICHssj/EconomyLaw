@@ -6,6 +6,7 @@ import {
   todayISO,
   TX_KINDS,
   type Transaction,
+  isCardCharge,
 } from '@fina/core';
 import { deleteTransaction, saveTransaction } from '@/lib/actions';
 import { useData } from '@/stores/data';
@@ -13,6 +14,7 @@ import { useFeatures } from '@/lib/features';
 import { useUI } from '@/stores/ui';
 import { Button, Input, MoneyInput, Select, Sheet, Toggle } from '@/components/ui';
 import { CategoryPicker } from './CategoryPicker';
+import { PotSelect } from '@/features/cardpots/PotSelect';
 import { WhoFields } from '@/features/household/WhoFields';
 import { usePartner, type Whose } from '@/features/household/usePartner';
 import type { Space } from '@/lib/backend/types';
@@ -235,6 +237,9 @@ export function EditTransactionSheet() {
                 .map((t) => ({ value: t.id, label: t.name })),
             ]}
           />
+        )}
+        {isCardCharge(draft, accounts) && (
+          <PotSelect value={draft.cardPotId} onChange={(v) => set('cardPotId', v)} />
         )}
         {draft.kind === 'expense' && on('warranties') && (
           <TicketFields

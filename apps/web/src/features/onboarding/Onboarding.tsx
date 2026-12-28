@@ -56,6 +56,11 @@ const QUICK_ACCOUNTS: Array<{ id: string; type: AccountType; label: string }> = 
   { id: 'spin', type: 'wallet', label: 'Spin by OXXO' },
   { id: 'hey', type: 'debit', label: 'Hey Banco' },
   { id: 'stori', type: 'credit', label: 'Stori' },
+  { id: 'bancoppel', type: 'debit', label: 'BanCoppel' },
+  { id: 'klar', type: 'credit', label: 'Klar' },
+  { id: 'plata', type: 'credit', label: 'Plata' },
+  { id: 'uala', type: 'debit', label: 'Ualá' },
+  { id: 'liverpool', type: 'credit', label: 'Liverpool' },
   { id: 'edenred', type: 'voucher', label: 'Vales' },
 ];
 
@@ -89,27 +94,29 @@ export function Onboarding() {
         ? [['cash', { selected: true, balance: accounts.cash?.balance ?? 0 }] as const]
         : Object.entries(accounts).filter(([, v]) => v.selected);
     // Con datos de ejemplo no creamos cuentas en $0: el ejemplo ya trae las suyas y saldrían repetidas.
-    const accDocs = selected.filter(([, v]) => !withDemo || v.balance !== 0).map(([id, v]) => {
-      const inst = INSTITUTIONS.find((i) => i.id === id)!;
-      const quick = QUICK_ACCOUNTS.find((q) => q.id === id)!;
-      return newAccount({
-        name:
-          level === 'basic'
-            ? 'Mi dinero'
-            : quick.type === 'credit'
-              ? `${inst.name} Crédito`
-              : inst.name,
-        type: quick.type,
-        institution: id,
-        color: inst.color,
-        icon: ACCOUNT_TYPE_ICONS[quick.type],
-        openingBalanceCents: quick.type === 'credit' ? -v.balance : v.balance,
-        credit:
-          quick.type === 'credit'
-            ? { limitCents: 0, cutoffDay: 5, dueDay: 25, annualRate: 0.6, minPaymentRate: 0.05 }
-            : undefined,
+    const accDocs = selected
+      .filter(([, v]) => !withDemo || v.balance !== 0)
+      .map(([id, v]) => {
+        const inst = INSTITUTIONS.find((i) => i.id === id)!;
+        const quick = QUICK_ACCOUNTS.find((q) => q.id === id)!;
+        return newAccount({
+          name:
+            level === 'basic'
+              ? 'Mi dinero'
+              : quick.type === 'credit'
+                ? `${inst.name} Crédito`
+                : inst.name,
+          type: quick.type,
+          institution: id,
+          color: inst.color,
+          icon: ACCOUNT_TYPE_ICONS[quick.type],
+          openingBalanceCents: quick.type === 'credit' ? -v.balance : v.balance,
+          credit:
+            quick.type === 'credit'
+              ? { limitCents: 0, cutoffDay: 5, dueDay: 25, annualRate: 0.6, minPaymentRate: 0.05 }
+              : undefined,
+        });
       });
-    });
     const existing = useData.getState().data.accounts;
     if (!existing.length)
       await applyChanges(
@@ -367,8 +374,8 @@ export function Onboarding() {
               </summary>
               <div className="mt-2 space-y-2">
                 <p className="text-sm text-muted">
-                  No todos se guían por 50/30/20. Elige una o déjalo para después; también puedes armar
-                  la tuya en Ajustes.
+                  No todos se guían por 50/30/20. Elige una o déjalo para después; también puedes
+                  armar la tuya en Ajustes.
                 </p>
                 <div className="flex flex-wrap gap-2" role="group" aria-label="Forma de repartir">
                   <Chip active={split === 'later'} onClick={() => setSplit('later')}>
@@ -450,7 +457,8 @@ export function Onboarding() {
                 <h1 className="text-2xl font-bold text-ink">¿Qué cuentas usas?</h1>
                 <p className="text-muted">
                   Elige las tuyas y, si quieres, pon su saldo actual. Las tarjetas de crédito se
-                  configuran después (corte y pago).
+                  configuran después (corte y pago). ¿Tienes otra o varias del mismo banco?
+                  Agrégalas en Más → Tarjetas.
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {QUICK_ACCOUNTS.map((a) => (

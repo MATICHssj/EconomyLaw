@@ -9,7 +9,13 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { formatLongDate, formatMoney, projectCashFlow, splitCents } from '@fina/core';
+import {
+  formatLongDate,
+  formatMoney,
+  paydaysPerMonth,
+  projectCashFlow,
+  splitCents,
+} from '@fina/core';
 import { useFinance } from '@/lib/finance';
 import { useData, useDocs } from '@/stores/data';
 import { Card, CardTitle, Money, PageHeader, Segmented, Tip, cx } from '@/components/ui';
@@ -27,8 +33,7 @@ export default function ProjectionPage() {
   const privacy = useData((s) => s.settings.privacyMode);
 
   const p = useMemo(() => {
-    const per =
-      profile?.payday?.type === 'biweekly' ? 2 : profile?.payday?.type === 'weekly' ? 4 : 1;
+    const per = Math.max(1, Math.round(profile?.payday ? paydaysPerMonth(profile.payday) : 1));
     return projectCashFlow({
       today: f.today,
       days: Number(days),
@@ -39,6 +44,7 @@ export default function ProjectionPage() {
       recurring,
       plans,
       tandas,
+      sources: profile?.incomeSources,
       payday: profile?.payday,
       paycheckCents: profile?.monthlyIncomeCents
         ? splitCents(profile.monthlyIncomeCents, per)[0]

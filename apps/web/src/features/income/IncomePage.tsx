@@ -3,7 +3,11 @@ import { Link } from 'react-router';
 import { Pencil, PiggyBank } from 'lucide-react';
 import {
   INCOME_KIND_INFO,
-  WEEKDAYS_ES,
+  addDays,
+  describePayday,
+  formatLongDate,
+  lateIncome,
+  nextIncome,
   formatMonthKey,
   incomeSummary,
   newId,
@@ -23,6 +27,7 @@ import {
   Card,
   CardTitle,
   EmptyState,
+  Input,
   Money,
   PageHeader,
   ProgressBar,
@@ -32,20 +37,6 @@ import {
   cx,
 } from '@/components/ui';
 import { IncomeSourcesEditor } from './IncomeSourcesEditor';
-
-function scheduleText(s: IncomeSource): string {
-  const d = s.schedule.days;
-  switch (s.schedule.type) {
-    case 'weekly':
-      return `Cada ${WEEKDAYS_ES[d[0] ?? 5]}`;
-    case 'biweekly':
-      return 'Cada quincena (15 y último)';
-    case 'monthly':
-      return `Cada mes, el día ${d[0] ?? 1}`;
-    default:
-      return 'Cuando cae';
-  }
-}
 
 /** Tus ingresos: todos los que tengas, fijos o variables, y cuánto te cayó de cada uno. */
 export default function IncomePage() {
@@ -164,7 +155,7 @@ export default function IncomePage() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold text-ink">{x.source.name}</p>
                     <p className="text-sm text-muted">
-                      {scheduleText(x.source)}
+                      {describePayday(x.source.schedule)}
                       {x.source.variable ? ' · el monto cambia' : ''}
                     </p>
                   </div>
@@ -173,6 +164,7 @@ export default function IncomePage() {
                     <Money cents={x.receivedThisMonthCents} className="font-bold text-ink" />
                   </div>
                 </div>
+                <NextPay source={x.source} sources={sources} txs={txs} today={today} />
                 {x.expectedCents > 0 && (
                   <ProgressBar
                     value={percent(x.receivedThisMonthCents, x.expectedCents)}
@@ -281,6 +273,95 @@ export default function IncomePage() {
         }
       >
         {editing && <IncomeSourcesEditor sources={editing} onChange={setEditing} />}
+      </Sheet>
+    </div>
+  );
+}
+
+/** Cuándo cae el siguiente, y cambiarlo solo por esta vez (se atrasó, lo adelantaron…). */
+function NextPay({
+  source,
+  sources,
+  txs,
+  today,
+}: {
+  source: IncomeSource;
+  sources: IncomeSource[];
+  txs: Transaction[];
+  today: string;
+}) {
+  const [date, setDate] = useState<string | null>(null);
+  const next = nextIncome([source], today, txs);
+  const late = lateIncome(source, sources, txs, today);
+  const moved = !!source.nextDate && source.nextDate === next?.date;
+  const save = async (nextDate: string | undefined) => {
+    setDate(null);
+    await saveIncomeSources(sources.map((x) => (x.id === source.id ? { ...x, nextDate } : x)));
+    toast(
+      nextDate ? `Listo: te espero el ${formatLongDate(nextDate)}` : 'Vuelve a su día de siempre',
+    );
+  };
+  return (
+    <div className="space-y-2 rounded-2xl bg-surface-2 p-3 text-sm">
+      {late && (
+        <p className="text-ink">
+          Te tocaba el {formatLongDate(late)} y no lo veo anotado. Si ya cayó, anótalo; si se
+          atrasó, pon la nueva fecha.
+        </p>
+      )}
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-muted">
+          {next ? (
+            <>
+              Próximo: <b className="font-semibold text-ink">{formatLongDate(next.date)}</b>
+              {moved && ' (solo esta vez)'}
+            </>
+          ) : (
+            '¿Sabes cuándo te cae el siguiente?'
+          )}
+        </span>
+        <button
+          type="button"
+          className="min-h-9 shrink-0 font-semibold text-accent-700 dark:text-accent-300"
+          onClick={() => setDate(next?.date ?? addDays(today, 1))}
+        >
+          {next ? 'Cambiar fecha' : 'Poner fecha'}
+        </button>
+      </div>
+      <Sheet
+        open={date !== null}
+        onClose={() => setDate(null)}
+        title={`¿Cuándo te cae ${source.name}?`}
+        focusFirstField={false}
+        footer={
+          <div className="flex gap-2">
+            {source.nextDate && (
+              <Button
+                variant="secondary"
+                className="shrink-0 whitespace-nowrap"
+                onClick={() => void save(undefined)}
+              >
+                Quitar
+              </Button>
+            )}
+            <Button block disabled={!date || date <= today} onClick={() => void save(date!)}>
+              Guardar
+            </Button>
+          </div>
+        }
+      >
+        <Input
+          label="Solo esta vez cae el"
+          type="date"
+          min={addDays(today, 1)}
+          value={date ?? ''}
+          onChange={(e) => setDate(e.target.value)}
+          hint={
+            source.schedule.type === 'irregular'
+              ? 'Con esto te digo cuánto puedes gastar al día hasta entonces.'
+              : 'Los siguientes pagos siguen en sus días de siempre.'
+          }
+        />
       </Sheet>
     </div>
   );

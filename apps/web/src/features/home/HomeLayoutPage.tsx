@@ -38,6 +38,10 @@ export default function HomeLayoutPage() {
         back
       />
 
+      <LinkButton to="/a-tu-modo" variant="soft" size="sm">
+        Elegir estilo, números y atajos
+      </LinkButton>
+
       <Card>
         <Toggle
           label="Modo sencillo"

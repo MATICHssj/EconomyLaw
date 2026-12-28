@@ -62,6 +62,10 @@ service cloud.firestore {
         col != 'payslips' || validPayslip(d)
       ) && (
         col != 'paySplits' || validPaySplit(d)
+      ) && (
+        col != 'cardPots' || validCardPot(d)
+      ) && (
+        col != 'trackers' || validTracker(d)
       );
     }
     function validPayslip(d) {
@@ -78,6 +82,27 @@ service cloud.firestore {
         && isCents(d.incomeCents)
         && d.lines is list
         && d.lines.size() <= 30;
+    }
+    function validTracker(d) {
+      return smallString(d.name, 60)
+        && d.name.size() >= 1
+        && d.mode in ['sum', 'remaining', 'pending', 'balance', 'profit', 'compare', 'shared', 'checks']
+        && d.columns is list
+        && d.columns.size() >= 1
+        && d.columns.size() <= 14
+        && d.rows is list
+        && d.rows.size() <= 400
+        && (!('people' in d) || (d.people is list && d.people.size() <= 12))
+        && (!('goalCents' in d) || isCents(d.goalCents));
+    }
+    function validCardPot(d) {
+      return smallString(d.name, 60)
+        && d.kind in ['person', 'project']
+        && isCents(d.openingCents)
+        && d.members is list
+        && d.members.size() >= 1
+        && d.members.size() <= 10
+        && (!('note' in d) || smallString(d.note, 300));
     }
     function validWish(d) {
       return smallString(d.name, 60)
@@ -99,7 +124,7 @@ service cloud.firestore {
     }
     function allowedCollection(col) {
       return col in ['accounts', 'transactions', 'categories', 'rules', 'budgets', 'recurring', 'goals', 'debts',
-        'installmentPlans', 'loans', 'splits', 'tandas', 'investments', 'snapshots', 'cfdi', 'trips', 'wishes', 'payslips', 'paySplits'];
+        'installmentPlans', 'loans', 'splits', 'tandas', 'investments', 'snapshots', 'cfdi', 'trips', 'wishes', 'payslips', 'paySplits', 'cardPots', 'trackers'];
     }
 
     // ── Datos personales ──────────────────────────────────────────────────
@@ -174,6 +199,21 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/householdInvites/$(request.resource.data.joinCode)).data.hid == hid
         && get(/databases/$(database)/documents/householdInvites/$(request.resource.data.joinCode)).data.expiresAtMs > request.time.toMillis();
       allow delete: if false;
+
+      // Totales que cada quien elige compartir (nunca sus movimientos): los lee el hogar y
+      // solo su dueño los escribe o los quita.
+      match /summaries/{uid} {
+        allow read: if isMember(hid);
+        allow create, update: if isMember(hid) && request.auth.uid == uid
+          && request.resource.data.uid == uid
+          && request.resource.data.keys().hasOnly(['uid', 'updatedAt', 'months', 'now', 'cards', 'shares'])
+          && smallString(request.resource.data.updatedAt, 40)
+          && request.resource.data.months is map && request.resource.data.months.size() <= 3
+          && request.resource.data.now is map && request.resource.data.now.size() <= 8
+          && request.resource.data.cards is list && request.resource.data.cards.size() <= 20
+          && request.resource.data.shares is list && request.resource.data.shares.size() <= 4;
+        allow delete: if isMember(hid) && request.auth.uid == uid;
+      }
 
       match /{col}/{docId} {
         allow read: if isMember(hid) && allowedCollection(col);

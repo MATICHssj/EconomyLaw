@@ -2,11 +2,13 @@ import { create } from 'zustand';
 import {
   COLLECTIONS,
   HOUSEHOLD_COLLECTIONS,
+  MemberSummarySchema,
   SettingsSchema,
   buildDefaultCategories,
   type CollectionMap,
   type CollectionName,
   type Household,
+  type MemberSummary,
   type Profile,
   type Settings,
 } from '@fina/core';
@@ -30,6 +32,8 @@ interface DataState {
   settings: Settings;
   data: Collections;
   household: Household | null;
+  /** Totales que cada integrante comparte (dos cuentas). null = aún no cargan. */
+  summaries: MemberSummary[] | null;
   spaceFilter: SpaceFilter;
   attach(backend: DataBackend): void;
   detach(): void;
@@ -60,6 +64,7 @@ export const useData = create<DataState>((set, get) => ({
   settings: DEFAULT_SETTINGS,
   data: emptyCollections(),
   household: null,
+  summaries: null,
   spaceFilter: 'all',
 
   attach(backend) {
@@ -127,7 +132,7 @@ export const useData = create<DataState>((set, get) => ({
     unsubs = [];
     householdUnsubs = [];
     get().backend?.dispose();
-    set({ backend: null, ready: false, household: null });
+    set({ backend: null, ready: false, household: null, summaries: null });
   },
 
   setHousehold(h) {
@@ -233,6 +238,7 @@ async function attachHousehold(backend: DataBackend, hid: string | null) {
   householdUnsubs = [];
   for (const col of HOUSEHOLD_COLLECTIONS) shared[col] = [];
   backend.setHousehold(hid);
+  useData.setState({ summaries: null });
   if (!hid) {
     useData.setState((s) => ({
       household: null,
@@ -240,8 +246,23 @@ async function attachHousehold(backend: DataBackend, hid: string | null) {
     }));
     return;
   }
-  const { doc, onSnapshot } = await import('firebase/firestore');
+  const { collection, doc, onSnapshot } = await import('firebase/firestore');
   const { firebase } = await import('@/lib/firebase');
+  // Si mientras cargaba cambió de hogar o cerró sesión, esto ya no aplica.
+  if (useData.getState().backend !== backend) return;
+  householdUnsubs.push(
+    onSnapshot(
+      collection(firebase().db, 'households', hid, 'summaries'),
+      (snap) =>
+        useData.setState({
+          summaries: snap.docs.flatMap((d) => {
+            const r = MemberSummarySchema.safeParse(d.data());
+            return r.success && r.data.uid === d.id ? [r.data] : [];
+          }),
+        }),
+      () => {},
+    ),
+  );
   householdUnsubs.push(
     onSnapshot(
       doc(firebase().db, 'households', hid),

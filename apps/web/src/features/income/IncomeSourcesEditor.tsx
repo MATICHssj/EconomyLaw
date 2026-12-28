@@ -9,20 +9,7 @@ import {
 } from '@fina/core';
 import { EmojiIcon } from '@/components/icons';
 import { Chip, Input, Money, MoneyInput, Toggle, cx } from '@/components/ui';
-
-const DAYS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
-const SCHEDULES: Array<{ type: IncomeSource['schedule']['type']; label: string }> = [
-  { type: 'weekly', label: 'Cada semana' },
-  { type: 'biweekly', label: 'Cada quincena' },
-  { type: 'monthly', label: 'Cada mes' },
-  { type: 'irregular', label: 'Cuando cae' },
-];
-const DEFAULT_DAYS: Record<IncomeSource['schedule']['type'], number[]> = {
-  weekly: [5],
-  biweekly: [15, 30],
-  monthly: [1],
-  irregular: [],
-};
+import { PaydayPicker } from './PaydayPicker';
 
 /**
  * Tus ingresos, todos los que tengas: dos sueldos, sueldo y negocio, el domingo y
@@ -89,52 +76,15 @@ export function IncomeSourcesEditor({
             <p className="-mt-1 text-xs text-muted">
               {info.label} · {info.hint}
             </p>
-            <div className="flex flex-wrap gap-1.5">
-              {SCHEDULES.map((o) => (
-                <Chip
-                  key={o.type}
-                  active={s.schedule.type === o.type}
-                  onClick={() =>
-                    update(s.id, { schedule: { type: o.type, days: DEFAULT_DAYS[o.type] } })
-                  }
-                >
-                  {o.label}
-                </Chip>
-              ))}
-            </div>
-            {s.schedule.type === 'weekly' && (
-              <div className="flex flex-wrap gap-1.5" aria-label="¿Qué día?">
-                {DAYS.map((d, i) => (
-                  <Chip
-                    key={d}
-                    active={s.schedule.days[0] === i}
-                    onClick={() => update(s.id, { schedule: { type: 'weekly', days: [i] } })}
-                  >
-                    {d}
-                  </Chip>
-                ))}
-              </div>
-            )}
-            {s.schedule.type === 'biweekly' && (
-              <p className="text-xs text-muted">Los días 15 y último de cada mes.</p>
-            )}
-            {s.schedule.type === 'monthly' && (
-              <Input
-                label="¿Qué día del mes?"
-                type="number"
-                min={1}
-                max={31}
-                value={s.schedule.days[0] ?? 1}
-                onChange={(e) =>
-                  update(s.id, {
-                    schedule: {
-                      type: 'monthly',
-                      days: [Math.min(31, Math.max(1, Number(e.target.value) || 1))],
-                    },
-                  })
-                }
-              />
-            )}
+            <PaydayPicker
+              value={s.schedule}
+              onChange={(schedule) =>
+                update(s.id, {
+                  schedule: { ...schedule, days: [...schedule.days] },
+                  nextDate: undefined,
+                })
+              }
+            />
             <Toggle
               checked={s.variable}
               onChange={(v) => update(s.id, { variable: v })}
@@ -144,13 +94,11 @@ export function IncomeSourcesEditor({
             <div className={cx('grid gap-3', s.variable && 'grid-cols-2')}>
               <MoneyInput
                 label={
-                  irregular || s.variable
+                  irregular
                     ? 'En un mes normal'
-                    : s.schedule.type === 'weekly'
-                      ? '¿Cuánto cada semana?'
-                      : s.schedule.type === 'biweekly'
-                        ? '¿Cuánto cada quincena?'
-                        : '¿Cuánto cada mes?'
+                    : s.variable
+                      ? 'Cada vez, más o menos'
+                      : '¿Cuánto cada vez?'
                 }
                 value={s.amountCents}
                 onChange={(v) => update(s.id, { amountCents: v })}

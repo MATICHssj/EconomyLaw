@@ -6,6 +6,7 @@ import {
   daysBetween,
   monthEnd,
   nextPayday,
+  paydaysPerMonth,
   type ISODate,
   type PaydaySchedule,
 } from './dates';
@@ -237,7 +238,9 @@ function scheduleFor(period: 'biweekly' | 'monthly', payday?: PaydaySchedule): P
     const day = payday?.type === 'monthly' && payday.days[0] ? payday.days[0] : 30;
     return { type: 'monthly', days: [day] };
   }
-  return payday?.type === 'biweekly' && payday.days.length ? payday : DEFAULT_BIWEEKLY;
+  // Dos veces al mes (los días que sean) o cada 14-15 días.
+  const fits = payday && payday.type !== 'irregular' && payday.type !== 'weekly' && Math.round(paydaysPerMonth(payday)) === 2;
+  return fits ? payday : DEFAULT_BIWEEKLY;
 }
 
 /** Días de pago (quincenas o meses) desde hoy (incluido) y antes de `before`. */

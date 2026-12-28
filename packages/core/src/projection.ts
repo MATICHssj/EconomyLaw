@@ -1,4 +1,6 @@
-import { addDays, daysBetween, nextPayday, type ISODate, type PaydaySchedule } from './dates';
+import { monthlyEstimate, upcomingIncome } from './income';
+import type { IncomeSource } from './schemas';
+import { addDays, daysBetween, nextPayday, paydaysPerMonth, type ISODate, type PaydaySchedule } from './dates';
 import { cardStatement, dueDateForCutoff } from './credit';
 import { occurrencesBetween, type UpcomingItem } from './recurring';
 import { isSpending, spendingAmount } from './balances';
@@ -47,6 +49,8 @@ export function projectCashFlow(params: {
   recurring: Recurring[];
   plans: InstallmentPlan[];
   tandas?: Tanda[];
+  /** Tus fuentes de ingreso: cada una en su día. Si no hay, se usa `payday`. */
+  sources?: IncomeSource[];
   payday?: PaydaySchedule;
   /** Ingreso por quincena/pago si no hay un recurrente de ingreso registrado. */
   paycheckCents?: number;
@@ -68,7 +72,14 @@ export function projectCashFlow(params: {
   }
 
   const hasIncomeRecurring = params.recurring.some((r) => r.active && r.template.kind === 'income');
-  if (!hasIncomeRecurring && params.payday && params.paycheckCents) {
+  const fromSources = hasIncomeRecurring ? [] : upcomingIncome(params.sources ?? [], addDays(today, 1), to, params.transactions);
+  for (const n of fromSources) {
+    // Si el monto cambia, con lo de un mes flojo.
+    const per = Math.max(1, paydaysPerMonth(n.source.schedule));
+    const amountCents = n.source.variable ? Math.round(monthlyEstimate(n.source, true) / per) : n.amountCents;
+    if (amountCents > 0) events.push({ date: n.date, title: n.source.name, amountCents, type: 'payday' });
+  }
+  if (!hasIncomeRecurring && !fromSources.length && params.payday && params.paycheckCents) {
     let d = nextPayday(addDays(today, 1), params.payday);
     let guard = 0;
     while (d && d <= to && guard++ < 50) {
