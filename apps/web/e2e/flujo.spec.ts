@@ -145,7 +145,7 @@ test('estudiante que trabaja y tiene un negocio: varios tipos e ingresos a la ve
   await page.getByRole('button', { name: 'Continuar' }).click();
 
   const sueldo = page.getByRole('group', { name: 'Ingreso: Sueldo' });
-  await sueldo.getByLabel('¿Cuánto cada quincena?').fill('4500');
+  await sueldo.getByLabel('¿Cuánto cada vez?').fill('4500');
   const negocio = page.getByRole('group', { name: 'Ingreso: Negocio' });
   await negocio.getByLabel('Nombre del ingreso').fill('Tortas');
   await page.getByRole('group', { name: 'Ingreso: Tortas' }).getByLabel('Etiqueta para los gastos de este negocio').fill('tortas');

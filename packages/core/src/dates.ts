@@ -156,56 +156,115 @@ export function formatRelativeDay(iso: ISODate, today: ISODate): string {
   return year !== splitISO(today).year ? `${label} ${year}` : label;
 }
 
-export type PayFrequency = 'weekly' | 'biweekly' | 'monthly' | 'irregular';
+export type PayFrequency = 'weekly' | 'biweekly' | 'monthly' | 'every' | 'irregular';
 
 export interface PaydaySchedule {
   type: PayFrequency;
-  /** biweekly: [15, 30] (30 = último día del mes); monthly: [día]; weekly: [día de la semana 0..6] */
+  /**
+   * weekly: días de la semana (0 = domingo), uno o varios; biweekly y monthly: días del mes
+   * (30 y 31 = último día); every e irregular: vacío.
+   */
   days: number[];
+  /** Solo "every": cada cuántos días o meses, contando desde `anchor` (un día que te pagaron). */
+  every?: number;
+  unit?: 'days' | 'months';
+  anchor?: ISODate;
+  /** Si el día cae en sábado o domingo: el viernes antes o el lunes después. */
+  weekend?: 'before' | 'after';
+}
+
+export const DEFAULT_PAYDAY: PaydaySchedule = { type: 'biweekly', days: [15, 30] };
+
+function moveOffWeekend(date: ISODate, rule: PaydaySchedule['weekend']): ISODate {
+  const wd = weekday(date);
+  if (!rule || (wd !== 0 && wd !== 6)) return date;
+  if (rule === 'before') return addDays(date, wd === 6 ? -1 : -2);
+  return addDays(date, wd === 6 ? 2 : 1);
+}
+
+/** Días de pago alrededor de una fecha (al menos uno antes y uno después), en orden. */
+function paydaysAround(date: ISODate, s: PaydaySchedule): ISODate[] {
+  let raw: ISODate[] = [];
+  if (s.type === 'weekly') {
+    for (let i = -7; i <= 7; i++) {
+      const d = addDays(date, i);
+      if (s.days.includes(weekday(d))) raw.push(d);
+    }
+    return raw;
+  }
+  if (s.type === 'every') {
+    const n = Math.max(1, Math.round(s.every ?? 14));
+    if (!s.anchor) return [];
+    if (s.unit === 'months') {
+      const a = splitISO(s.anchor);
+      const now = splitISO(date);
+      const k = Math.floor((now.year * 12 + now.month - (a.year * 12 + a.month)) / n);
+      for (let i = k - 2; i <= k + 2; i++) raw.push(addMonths(s.anchor, i * n));
+    } else {
+      const k = Math.floor(daysBetween(s.anchor, date) / n);
+      // De sobra, por si el fin de semana mueve alguno.
+      const extra = Math.ceil(4 / n) + 1;
+      for (let i = k - extra; i <= k + extra; i++) raw.push(addDays(s.anchor, i * n));
+    }
+  } else if (s.type === 'biweekly' || s.type === 'monthly') {
+    const { year, month } = splitISO(date);
+    for (let i = -2; i <= 2; i++) {
+      const total = year * 12 + (month - 1) + i;
+      const y = Math.floor(total / 12);
+      const m = (total % 12) + 1;
+      const dim = daysInMonth(y, m);
+      for (const d of s.days) raw.push(makeISODate(y, m, d >= 30 ? dim : Math.min(d, dim)));
+    }
+  }
+  raw = raw.map((d) => moveOffWeekend(d, s.weekend));
+  return [...new Set(raw)].sort();
 }
 
 /** Próximo día de pago (>= hoy). Para quincenas, el "30" significa fin de mes. */
 export function nextPayday(today: ISODate, schedule: PaydaySchedule): ISODate | null {
-  if (schedule.type === 'irregular' || schedule.days.length === 0) return null;
-  if (schedule.type === 'weekly') {
-    const target = schedule.days[0] ?? 5;
-    const diff = (target - weekday(today) + 7) % 7;
-    return addDays(today, diff);
-  }
-  const { year, month } = splitISO(today);
-  const candidates: ISODate[] = [];
-  for (let i = 0; i < 3; i++) {
-    const total = year * 12 + (month - 1) + i;
-    const y = Math.floor(total / 12);
-    const m = (total % 12) + 1;
-    for (const d of schedule.days) {
-      const day = d >= 28 ? daysInMonth(y, m) : d;
-      candidates.push(makeISODate(y, m, day));
-    }
-  }
-  candidates.sort();
-  return candidates.find((c) => c >= today) ?? null;
+  return paydaysAround(today, schedule).find((c) => c >= today) ?? null;
 }
 
 /** Día de pago anterior (< hoy) — inicio del "periodo" actual. */
 export function previousPayday(today: ISODate, schedule: PaydaySchedule): ISODate | null {
-  if (schedule.type === 'irregular' || schedule.days.length === 0) return null;
-  if (schedule.type === 'weekly') {
-    const target = schedule.days[0] ?? 5;
-    const diff = (weekday(today) - target + 7) % 7 || 7;
-    return addDays(today, -diff);
-  }
-  const { year, month } = splitISO(today);
-  const candidates: ISODate[] = [];
-  for (let i = -2; i <= 0; i++) {
-    const total = year * 12 + (month - 1) + i;
-    const y = Math.floor(total / 12);
-    const m = (total % 12) + 1;
-    for (const d of schedule.days) {
-      const day = d >= 28 ? daysInMonth(y, m) : d;
-      candidates.push(makeISODate(y, m, day));
+  return paydaysAround(today, schedule).findLast((c) => c < today) ?? null;
+}
+
+/** Cuántas veces te cae al mes, en promedio. */
+export function paydaysPerMonth(s: PaydaySchedule): number {
+  switch (s.type) {
+    case 'weekly':
+      return (52 / 12) * Math.max(1, s.days.length);
+    case 'biweekly':
+    case 'monthly':
+      return Math.max(1, new Set(s.days).size);
+    case 'every': {
+      const n = Math.max(1, s.every ?? 14);
+      return s.unit === 'months' ? 1 / n : 365 / 12 / n;
     }
+    default:
+      return 1;
   }
-  candidates.sort();
-  return [...candidates].reverse().find((c) => c < today) ?? null;
+}
+
+/** "Cada viernes", "Los días 10 y 25 (si es fin de semana, el viernes antes)", "Cada 14 días". */
+export function describePayday(s: PaydaySchedule): string {
+  const list = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}` : (xs[0] ?? ''));
+  const days = [...new Set(s.days)].sort((a, b) => a - b);
+  let text = 'Cuando cae';
+  if (s.type === 'weekly') {
+    if (days.length === 7) return 'Todos los días';
+    // De lunes a domingo.
+    return `Cada ${list([...days].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((d) => WEEKDAYS_ES[d] ?? ''))}`;
+  }
+  if (s.type === 'biweekly' || s.type === 'monthly') {
+    const names = days.map((d) => (d >= 30 ? 'último' : String(d)));
+    text = days.length > 1 ? `Los días ${list(names)} de cada mes` : `Cada mes, el ${days[0]! >= 30 ? 'último día' : `día ${days[0]}`}`;
+  } else if (s.type === 'every') {
+    const n = s.every ?? 14;
+    text = s.unit === 'months' ? (n === 1 ? 'Cada mes' : `Cada ${n} meses`) : `Cada ${n} días`;
+  } else return text;
+  if (s.weekend === 'before') text += ' (si es fin de semana, antes)';
+  if (s.weekend === 'after') text += ' (si es fin de semana, el lunes)';
+  return text;
 }

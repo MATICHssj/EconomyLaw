@@ -106,6 +106,11 @@ export function useMoneyDocs() {
  * Todo lo que necesita la pantalla de Inicio, calculado una sola vez y
  * memorizado: saldos, gasto del mes, presupuesto, próximos pagos, etc.
  */
+export const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Tu calendario de pago, para ver tus números de un pago al siguiente. */
+export const usePayday = () => useData((s) => s.profile?.payday);
+
 export function useFinance() {
   const today = useToday();
   const { accounts, transactions } = useMoneyDocs();
@@ -232,7 +237,7 @@ export function useFinance() {
     const payday = profile?.payday ?? { type: 'biweekly' as const, days: [15, 30] };
     // Con varias fuentes (dos sueldos, beca y negocio…) el próximo dinero es el que cae primero.
     const sources = (profile?.incomeSources ?? []).filter((x) => x.active);
-    const next = sources.length ? nextIncome(sources, today) : null;
+    const next = sources.length ? nextIncome(sources, today, transactions) : null;
     const np = sources.length ? (next?.date ?? null) : nextPayday(addDays(today, 1), payday);
     const incomeBaseCents = sources.reduce((sum, x) => sum + monthlyEstimate(x, true), 0);
     // Los MSI se pagan dentro del pago de la tarjeta: no los contamos dos veces.

@@ -12,12 +12,13 @@ import {
   CATEGORY_FAMILIES,
   isSpending,
   normalizeText,
+  payPeriodWords,
   quincenaOf,
   addQuincenas,
   spendingAmount,
   type Transaction,
 } from '@fina/core';
-import { useToday } from '@/lib/finance';
+import { capitalize, usePayday, useToday } from '@/lib/finance';
 import { useData, useDocs, type WithSpace } from '@/stores/data';
 import {
   Card,
@@ -111,11 +112,13 @@ export function TransactionsPage() {
   const activeFilters = [accountId, categoryId, from, to].filter(Boolean).length;
   const thisMonth = monthKey(today);
   const lastMonth = addMonthsKey(thisMonth, -1);
-  const thisQ = quincenaOf(today);
-  const lastQ = addQuincenas(thisQ, -1);
+  const payday = usePayday();
+  const words = payPeriodWords(payday);
+  const thisQ = quincenaOf(today, payday);
+  const lastQ = addQuincenas(thisQ, -1, payday);
   const periods = [
-    { label: 'Esta quincena', from: thisQ.from, to: thisQ.to },
-    { label: 'Quincena pasada', from: lastQ.from, to: lastQ.to },
+    { label: capitalize(words.now), from: thisQ.from, to: thisQ.to },
+    { label: capitalize(words.last.replace(/^(la|el) /, '')), from: lastQ.from, to: lastQ.to },
     { label: 'Este mes', from: monthStart(thisMonth), to: monthEnd(thisMonth) },
     {
       label: formatMonthKey(lastMonth, false),

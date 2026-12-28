@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { ArrowRight, X } from 'lucide-react';
-import { daysBetween, formatMoney, latestPaySplit, previewSplit } from '@fina/core';
+import { splitIsCurrent, formatMoney, latestPaySplit, previewSplit } from '@fina/core';
 import { Button, Card, CardTitle, Money, ProgressBar } from '@/components/ui';
 import { useFeatures } from '@/lib/features';
-import { useToday } from '@/lib/finance';
+import { usePayday, useToday } from '@/lib/finance';
 import { useEnvelopes, useIncomeToSplit, usePaySplitPlan } from '@/lib/paysplit';
 import { useDocs } from '@/stores/data';
 import { IncomeSplitCard } from '@/features/home/HomeExtras';
@@ -29,6 +29,7 @@ export function PaySplitHomeCard() {
   const plan = usePaySplitPlan();
   const splits = useDocs('paySplits');
   const today = useToday();
+  const payday = usePayday();
   const [dismissed, setDismissed] = useState(readDismissed);
   const toSplit = useIncomeToSplit(dismissed);
   const [open, setOpen] = useState(false);
@@ -87,12 +88,12 @@ export function PaySplitHomeCard() {
     );
   }
 
-  if (!latest || daysBetween(latest.date, today) > 16 || !envelopes.length) return null;
+  if (!latest || !splitIsCurrent(latest.date, today, payday) || !envelopes.length) return null;
   return (
     <Link to="/reparto" className="block">
       <Card className="space-y-2.5 transition hover:border-accent-300">
         <div className="flex items-center justify-between gap-2">
-          <CardTitle>Tus sobres de la quincena</CardTitle>
+          <CardTitle>Tus sobres de este pago</CardTitle>
           <ArrowRight className="h-4 w-4 text-muted" aria-hidden />
         </div>
         {envelopes.slice(0, 3).map((e) => {

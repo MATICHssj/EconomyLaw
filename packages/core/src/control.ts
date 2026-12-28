@@ -1,4 +1,4 @@
-import { addDays, addMonthsKey, daysBetween, MONTHS_ES, monthEnd, monthKey, type ISODate } from './dates';
+import { addDays, addMonthsKey, daysBetween, formatShortDate, MONTHS_ES, monthEnd, monthKey, nextPayday, paydaysPerMonth, previousPayday, type ISODate, type PaydaySchedule } from './dates';
 import { normalizeText } from './ids';
 import { formatMoney } from './money';
 import { isSpending, spendingAmount, summarizePeriod } from './balances';
@@ -34,13 +34,50 @@ function quincenaFromKey(key: string): Quincena {
   };
 }
 
-/** La quincena en la que cae una fecha. */
-export function quincenaOf(date: ISODate): Quincena {
+/** 15 y último (o sin fecha fija): se usan las quincenas del calendario. */
+function byCalendar(s?: PaydaySchedule): boolean {
+  if (!s || s.type === 'irregular') return true;
+  return s.type === 'biweekly' && !s.weekend && s.days.includes(15) && s.days.some((d) => d >= 30);
+}
+
+/** Si te pagan varias veces por semana, el periodo es la semana. */
+const periodSchedule = (s: PaydaySchedule): PaydaySchedule => (s.type === 'weekly' ? { ...s, days: s.days.slice(0, 1) } : s);
+
+function payPeriod(from: ISODate, to: ISODate): Quincena {
+  const short = `${formatShortDate(from)} – ${formatShortDate(to)}`;
+  return { key: from, from, to, label: 'De un pago al siguiente', short };
+}
+
+/** Cómo decirle a tu periodo de pago. */
+export function payPeriodWords(s?: PaydaySchedule): { now: string; last: string; many: string; title: string } {
+  if (byCalendar(s) || (s!.type !== 'weekly' && Math.round(paydaysPerMonth(s!)) === 2))
+    return { now: 'esta quincena', last: 'la quincena pasada', many: 'quincenas', title: 'Por quincena' };
+  if (s!.type === 'weekly' || (s!.type === 'every' && s!.unit !== 'months' && s!.every === 7))
+    return { now: 'esta semana', last: 'la semana pasada', many: 'semanas', title: 'Por semana' };
+  return { now: 'este periodo', last: 'el periodo pasado', many: 'periodos de pago', title: 'De pago a pago' };
+}
+
+/**
+ * La quincena en la que cae una fecha. Si te pagan otros días (viernes, 10 y 25, cada 14
+ * días…), es de tu pago al día antes del siguiente.
+ */
+export function quincenaOf(date: ISODate, schedule?: PaydaySchedule): Quincena {
+  if (schedule && !byCalendar(schedule)) {
+    const s = periodSchedule(schedule);
+    const from = previousPayday(addDays(date, 1), s);
+    const next = nextPayday(addDays(date, 1), s);
+    if (from && next) return payPeriod(from, addDays(next, -1));
+  }
   return quincenaFromKey(`${monthKey(date)}-${Number(date.slice(8)) <= 15 ? 1 : 2}`);
 }
 
 /** Quincena n veces antes (-) o después (+). */
-export function addQuincenas(q: Quincena, n: number): Quincena {
+export function addQuincenas(q: Quincena, n: number, schedule?: PaydaySchedule): Quincena {
+  if (schedule && !byCalendar(schedule)) {
+    let cur = q;
+    for (let i = 0; i < Math.abs(n); i++) cur = quincenaOf(n < 0 ? addDays(cur.from, -1) : addDays(cur.to, 1), schedule);
+    return cur;
+  }
   const [y, m, half] = q.key.split('-');
   const index = Number(half) - 1 + n;
   const months = Math.floor(index / 2);
@@ -60,11 +97,12 @@ export function quincenaSummaries(
   plans: InstallmentPlan[],
   today: ISODate,
   count = 6,
+  schedule?: PaydaySchedule,
 ): QuincenaSummary[] {
-  const current = quincenaOf(today);
+  const current = quincenaOf(today, schedule);
   const out: QuincenaSummary[] = [];
   for (let i = count - 1; i >= 0; i--) {
-    const q = addQuincenas(current, -i);
+    const q = addQuincenas(current, -i, schedule);
     const s = summarizePeriod(transactions, plans, q.from, q.to > today && i === 0 ? today : q.to);
     out.push({ ...q, incomeCents: s.incomeCents, spentCents: s.spentCents, byCategory: s.byCategory });
   }

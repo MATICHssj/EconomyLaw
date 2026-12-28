@@ -108,17 +108,24 @@ export const INCOME_KINDS = [
 ] as const;
 export type IncomeKind = (typeof INCOME_KINDS)[number];
 
+/** Cada cuándo cae dinero (ver PaydaySchedule en dates.ts). */
+export const PayScheduleSchema = z.object({
+  type: z.enum(['weekly', 'biweekly', 'monthly', 'every', 'irregular']),
+  days: z.array(z.number().int()).max(7),
+  every: z.number().int().min(1).max(365).optional(),
+  unit: z.enum(['days', 'months']).optional(),
+  anchor: z.string().optional(),
+  weekend: z.enum(['before', 'after']).optional(),
+});
+
 export const IncomeSourceSchema = z.object({
   id: z.string(),
   name: z.string().min(1).max(40),
   kind: z.enum(INCOME_KINDS),
   /** Cada cuándo cae. "irregular" = cuando se puede (ventas, comisiones, trabajos). */
-  schedule: z
-    .object({
-      type: z.enum(['weekly', 'biweekly', 'monthly', 'irregular']),
-      days: z.array(z.number().int()).max(4),
-    })
-    .default({ type: 'irregular', days: [] }),
+  schedule: PayScheduleSchema.default({ type: 'irregular', days: [] }),
+  /** "Esta vez cae otro día" (o cuándo esperas el siguiente, si no tiene fecha fija). */
+  nextDate: z.string().optional(),
   /** Lo que cae cada vez; si es irregular, lo de un mes normal. */
   amountCents: positiveCents.default(0),
   /** El monto cambia (comisiones, ventas, propinas, trabajos). */
@@ -139,12 +146,7 @@ export const ProfileSchema = z.object({
   level: z.enum(LEVELS).default('basic'),
   currency: z.string().default('MXN'),
   locale: z.string().default('es-MX'),
-  payday: z
-    .object({
-      type: z.enum(['weekly', 'biweekly', 'monthly', 'irregular']),
-      days: z.array(z.number().int()),
-    })
-    .default({ type: 'biweekly', days: [15, 30] }),
+  payday: PayScheduleSchema.default({ type: 'biweekly', days: [15, 30] }),
   /** Ingreso mensual aproximado (para 50/30/20, salud financiera y pareja). */
   monthlyIncomeCents: positiveCents.optional(),
   /** Tipo de persona: estudiante, trabajo con sueldo, por su cuenta… */
@@ -468,7 +470,7 @@ export const BudgetSchema = z.object({
 });
 export type Budget = z.infer<typeof BudgetSchema>;
 
-export const FREQUENCIES = ['once', 'weekly', 'biweekly', 'monthly', 'bimonthly', 'yearly'] as const;
+export const FREQUENCIES = ['once', 'weekly', 'fortnightly', 'biweekly', 'monthly', 'bimonthly', 'yearly'] as const;
 export type Frequency = (typeof FREQUENCIES)[number];
 
 export const RecurringSchema = z.object({

@@ -12,6 +12,7 @@ import {
   monthKey,
   monthStart,
   nextPayday,
+  upcomingIncome,
   occurrencesBetween,
   spendingItems,
   tandaSchedule,
@@ -88,12 +89,19 @@ export default function CalendarPage() {
           direction: 'out',
         });
     }
-    if (profile?.payday && !recurring.some((r) => r.active && r.template.kind === 'income')) {
-      let d = nextPayday(from, profile.payday);
-      let guard = 0;
-      while (d && d <= to && guard++ < 10) {
+    if (!recurring.some((r) => r.active && r.template.kind === 'income')) {
+      const sources = profile?.incomeSources ?? [];
+      for (const n of upcomingIncome(sources, from, to, txs))
+        add(n.date, {
+          title: n.source.name,
+          emoji: '💵',
+          amountCents: n.source.variable ? 0 : n.amountCents,
+          direction: 'in',
+        });
+      let d = !sources.length && profile?.payday ? nextPayday(from, profile.payday) : null;
+      while (d && d <= to) {
         add(d, { title: 'Día de pago', emoji: '💵', amountCents: 0, direction: 'in' });
-        d = nextPayday(addDays(d, 1), profile.payday);
+        d = nextPayday(addDays(d, 1), profile!.payday);
       }
     }
     const sp: Record<string, number> = {};

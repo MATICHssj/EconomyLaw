@@ -1,5 +1,5 @@
 import { isSpending, spendingAmount } from './balances';
-import { addDays, type ISODate } from './dates';
+import { addDays, daysBetween, nextPayday, type ISODate, type PaydaySchedule } from './dates';
 import type { PaySplit, PaySplitItem, PaySplitKind, PaySplitLine, Transaction } from './schemas';
 
 /** Qué significa cada tipo de concepto, en palabras sencillas. */
@@ -203,4 +203,10 @@ export function extraSuggestions(
     }
   }
   return out;
+}
+
+/** ¿Ese reparto sigue vigente? Hasta tu siguiente pago (y un día más, por si tarda). */
+export function splitIsCurrent(date: ISODate, today: ISODate, payday?: PaydaySchedule): boolean {
+  const next = payday ? nextPayday(addDays(date, 5), payday) : null;
+  return daysBetween(date, today) <= Math.max(16, next ? daysBetween(date, next) + 1 : 0);
 }

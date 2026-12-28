@@ -166,7 +166,7 @@ const SECTIONS: Array<{ title: string; tiles: Tile[] }> = [
         to: '/quincenas',
         emoji: 'i:calendar',
         label: 'Por quincena',
-        keywords: 'quincena nómina 15 días',
+        keywords: 'quincena semana nómina pago a pago 15 días',
       },
       {
         to: '/etiquetas',

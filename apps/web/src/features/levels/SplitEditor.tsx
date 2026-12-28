@@ -11,6 +11,7 @@ import {
   type BudgetSplit,
   type SplitGroup,
   type SplitKind,
+  monthlyEstimate,
 } from '@fina/core';
 import { useData } from '@/stores/data';
 import { setBudgetMethod } from '@/lib/actions';
@@ -25,7 +26,7 @@ export function useExampleIncome(): number {
   const profile = useData((s) => s.profile);
   const fromSources = (profile?.incomeSources ?? [])
     .filter((x) => x.active)
-    .reduce((s, x) => s + (x.amountCents ?? 0) * (x.schedule.type === 'weekly' ? 4 : x.schedule.type === 'biweekly' ? 2 : 1), 0);
+    .reduce((s, x) => s + monthlyEstimate(x), 0);
   const income = profile?.monthlyIncomeCents || fromSources;
   return income > 0 ? income : EXAMPLE_INCOME;
 }
@@ -49,7 +50,14 @@ export function SplitExample({
             key={a.id}
             className={cx(
               'h-full',
-              ['bg-accent-600', 'bg-accent-400', 'bg-accent-200', 'bg-slate-400', 'bg-slate-300', 'bg-slate-200'][i],
+              [
+                'bg-accent-600',
+                'bg-accent-400',
+                'bg-accent-200',
+                'bg-slate-400',
+                'bg-slate-300',
+                'bg-slate-200',
+              ][i],
             )}
             style={{ width: `${a.pct}%` }}
           />
@@ -110,7 +118,10 @@ export function SplitEditorSheet({ open, onClose }: { open: boolean; onClose: ()
       gs.map((g) => {
         const has = g.categoryIds.includes(catId);
         if (g.id === groupId)
-          return { ...g, categoryIds: has ? g.categoryIds.filter((c) => c !== catId) : [...g.categoryIds, catId] };
+          return {
+            ...g,
+            categoryIds: has ? g.categoryIds.filter((c) => c !== catId) : [...g.categoryIds, catId],
+          };
         // Una categoría solo puede estar en un grupo.
         return { ...g, categoryIds: g.categoryIds.filter((c) => c !== catId) };
       }),
@@ -164,9 +175,7 @@ export function SplitEditorSheet({ open, onClose }: { open: boolean; onClose: ()
           </Chip>
         </div>
         {preset !== 'custom' && (
-          <p className="text-sm text-muted">
-            {SPLIT_PRESETS.find((p) => p.id === preset)?.forWho}
-          </p>
+          <p className="text-sm text-muted">{SPLIT_PRESETS.find((p) => p.id === preset)?.forWho}</p>
         )}
 
         <ul className="space-y-3">
@@ -209,7 +218,9 @@ export function SplitEditorSheet({ open, onClose }: { open: boolean; onClose: ()
                     max={100}
                     value={g.pct}
                     onChange={(e) =>
-                      edit(g.id, { pct: Math.max(0, Math.min(100, Math.round(Number(e.target.value) || 0))) })
+                      edit(g.id, {
+                        pct: Math.max(0, Math.min(100, Math.round(Number(e.target.value) || 0))),
+                      })
                     }
                     className="w-12 bg-transparent text-center font-semibold text-ink outline-none"
                   />
@@ -270,14 +281,23 @@ export function SplitEditorSheet({ open, onClose }: { open: boolean; onClose: ()
               const id = newGroupId();
               setGroups((gs) => [
                 ...gs,
-                { id, label: 'Nuevo grupo', pct: Math.max(0, 100 - total), kind: 'other', categoryIds: [] },
+                {
+                  id,
+                  label: 'Nuevo grupo',
+                  pct: Math.max(0, 100 - total),
+                  kind: 'other',
+                  categoryIds: [],
+                },
               ]);
             }}
           >
             <Plus className="h-4 w-4" /> Agregar grupo
           </Button>
           <span
-            className={cx('text-sm font-semibold', total === 100 ? 'text-emerald-700' : 'text-amber-700')}
+            className={cx(
+              'text-sm font-semibold',
+              total === 100 ? 'text-emerald-700' : 'text-amber-700',
+            )}
             aria-live="polite"
           >
             Suma {total} %

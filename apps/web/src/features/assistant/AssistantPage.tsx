@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Send, Sparkles } from 'lucide-react';
 import { BRAND } from '@fina/core';
 import { askAssistant } from '@fina/parser';
-import { useToday } from '@/lib/finance';
+import { useFinance, useToday } from '@/lib/finance';
 import { useData } from '@/stores/data';
 import { Chip, PageHeader, cx } from '@/components/ui';
 
@@ -25,6 +25,7 @@ const SUGGESTIONS = [
 /** Chat que responde con consultas reales a tus datos (no inventa números). Funciona sin internet. */
 export default function AssistantPage() {
   const data = useData((s) => s.data);
+  const f = useFinance();
   const profile = useData((s) => s.profile);
   const privacy = useData((s) => s.settings.privacyMode);
   const iconStyle = useIconStyle();
@@ -54,6 +55,7 @@ export default function AssistantPage() {
       splits: data.splits,
       debts: data.debts,
       payday: profile?.payday,
+      nextPayday: f.nextPayday,
     });
     const plain = iconStyle === 'simple' ? stripEmoji(a.text) : a.text;
     const answer = privacy ? plain.replace(/\$[\d,.]+/g, '$••••') : plain;

@@ -48,6 +48,8 @@ export interface AssistantData {
   splits?: Split[];
   debts?: Debt[];
   payday?: PaydaySchedule;
+  /** Tu próximo pago ya calculado (con varias fuentes o si esta vez cae otro día). */
+  nextPayday?: string | null;
 }
 
 export interface AssistantAnswer {
@@ -121,7 +123,7 @@ export function askAssistant(question: string, data: AssistantData): AssistantAn
     const price = parsed.entry.amountCents;
     const balances = computeBalances(data.accounts, data.transactions);
     const available = availableMoney(data.accounts, balances);
-    const np = data.payday ? nextPayday(addDays(today, 1), data.payday) : null;
+    const np = data.nextPayday !== undefined ? data.nextPayday : data.payday ? nextPayday(addDays(today, 1), data.payday) : null;
     const days = np ? Math.max(1, Math.round((Date.parse(np) - Date.parse(today)) / 86_400_000)) : 15;
     const recent = spendingItems(data.transactions, plans, { from: addDays(today, -30), to: today });
     const dailyBurn = Math.round(recent.reduce((s, i) => s + i.amountCents, 0) / 30);

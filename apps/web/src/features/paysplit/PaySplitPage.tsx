@@ -3,6 +3,8 @@ import { useSearchParams } from 'react-router';
 import { Check, ChartPie, Pencil } from 'lucide-react';
 import {
   daysBetween,
+  paydaysPerMonth,
+  splitIsCurrent,
   formatLongDate,
   formatMoney,
   formatShortDate,
@@ -22,7 +24,7 @@ import {
   Tip,
   cx,
 } from '@/components/ui';
-import { useFinance, useToday } from '@/lib/finance';
+import { useFinance, usePayday, useToday } from '@/lib/finance';
 import { deletePaySplit, useEnvelopes, useIncomeToSplit, usePaySplitPlan } from '@/lib/paysplit';
 import { useMonthlyIncome } from '@/lib/saving';
 import { useDocs } from '@/stores/data';
@@ -74,11 +76,14 @@ export default function PaySplitPage() {
       ? { incomeCents: Number(fromLink) || 0, incomeTxId: params.get('tx') ?? undefined }
       : null,
   );
+  const payday = usePayday();
   const example =
-    toSplit?.amountMxnCents ?? latest?.incomeCents ?? (monthly ? Math.round(monthly / 2) : 1000000);
+    toSplit?.amountMxnCents ??
+    latest?.incomeCents ??
+    (monthly ? Math.round(monthly / Math.max(1, payday ? paydaysPerMonth(payday) : 2)) : 1000000);
   const preview = previewSplit(plan, toSplit?.amountMxnCents ?? 0);
   const daysLeft = f.nextPayday ? Math.max(1, daysBetween(today, f.nextPayday)) : null;
-  const latestIsCurrent = latest ? daysBetween(latest.date, today) <= 16 : false;
+  const latestIsCurrent = latest ? splitIsCurrent(latest.date, today, payday) : false;
 
   const openSheet = (s: NonNullable<typeof sheet>) => {
     if (!plan.length) {
