@@ -2,7 +2,19 @@ import { Link } from 'react-router';
 import { ArrowDownLeft, ArrowUpRight, ChevronRight, CreditCard, RefreshCw } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useMemo } from 'react';
-import { addDays, addQuincenas, daysBetween, formatMoney, formatMonthKey, monthEnd, monthStart, percent, payPeriodWords, quincenaOf, summarizePeriod } from '@fina/core';
+import {
+  addDays,
+  addQuincenas,
+  daysBetween,
+  formatMoney,
+  formatMonthKey,
+  monthEnd,
+  monthStart,
+  percent,
+  payPeriodWords,
+  quincenaOf,
+  summarizePeriod,
+} from '@fina/core';
 import { useFinance, useMoneyDocs, usePayday } from '@/lib/finance';
 import { DueSoonStrip } from '@/features/payments/DueSoon';
 import { useData, useDocs } from '@/stores/data';
