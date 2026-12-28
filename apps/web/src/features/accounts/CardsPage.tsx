@@ -58,6 +58,11 @@ export default function CardsPage() {
         }
       />
       {cards.length > 0 && <WhoOwesCard />}
+      {cards.length > 0 && (
+        <Button block variant="secondary" onClick={() => setCardOpen(true)}>
+          <Plus className="h-4 w-4" aria-hidden /> Agregar otra tarjeta
+        </Button>
+      )}
       <BestCardToday />
       <MoneyAtWorkCard />
       {cards.length === 0 ? (

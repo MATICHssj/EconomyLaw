@@ -279,6 +279,21 @@ export function parse(text: string, ctx: ParseContext = {}): ParseResult {
     }
   }
 
+  // "con BBVA Nómina", "a Banamex Costco": el nombre completo de una cuenta tuya no es
+  // sueldo ni una compra en esa tienda.
+  const own = new Set<number>();
+  for (const acc of ctx.accounts ?? []) {
+    const words = acc.archived ? [] : acc.name.split(/\s+/).map(normalizeWord).filter(Boolean);
+    if (words.length < 2) continue;
+    for (let i = 1; i + words.length <= N.length; i++) {
+      if (!words.every((w, k) => N[i + k] === w && free(i + k))) continue;
+      let j = i - 1;
+      while (j > 0 && /^(la|el|mi|tarjeta|cuenta|tdc)$/.test(N[j]!)) j--;
+      if (/^(con|de|desde|a|al|por)$/.test(N[j]!)) words.forEach((_, k) => own.add(i + k));
+    }
+  }
+  const M = N.map((w, i) => (own.has(i) ? '_' : w));
+
   // 7) Comercios conocidos (frases de hasta 3 palabras, la más larga gana)
   let merchant: string | undefined;
   let merchantCategory: string | undefined;
@@ -286,7 +301,7 @@ export function parse(text: string, ctx: ParseContext = {}): ParseResult {
   outer: for (let len = 3; len >= 1; len--) {
     for (let i = 0; i + len <= N.length; i++) {
       const idx = Array.from({ length: len }, (_, k) => i + k);
-      if (!idx.every(free)) continue;
+      if (!idx.every((k) => free(k) && !own.has(k))) continue;
       const phrase = idx.map((k) => N[k]).join(' ');
       const info = MERCHANTS[phrase];
       if (info) {
@@ -439,7 +454,7 @@ export function parse(text: string, ctx: ParseContext = {}): ParseResult {
   if (amountCand?.sign && !forcedSign) forcedSign = amountCand.sign;
 
   // 11) Tipo de movimiento
-  const nt = ` ${N.join(' ')} `;
+  const nt = ` ${M.join(' ')} `;
   const has = (re: RegExp) => re.test(nt);
   let kind: TxKind = 'expense';
   let person: string | undefined;
@@ -621,7 +636,7 @@ export function parse(text: string, ctx: ParseContext = {}): ParseResult {
   }
 
   // 13) Categoría
-  const learned = matchRule(nt, ctx.rules);
+  const learned = matchRule(` ${N.join(' ')} `, ctx.rules);
   let categoryId: string | undefined;
   let categorySource: ParsedEntry['categorySource'];
   let catConfidence = 0.4;
@@ -640,7 +655,7 @@ export function parse(text: string, ctx: ParseContext = {}): ParseResult {
     catConfidence = 0.9;
   }
   if (!categoryId && (kind === 'expense' || kind === 'income')) {
-    const guess = guessCategoryFromTokens(N, kind === 'income' ? 'income' : 'expense', merchantCategory, emojiCategory);
+    const guess = guessCategoryFromTokens(kind === 'income' ? N : M, kind === 'income' ? 'income' : 'expense', merchantCategory, emojiCategory);
     if (guess) {
       categoryId = guess.categoryId;
       categorySource = guess.source;
