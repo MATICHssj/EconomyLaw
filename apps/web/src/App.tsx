@@ -1,3 +1,4 @@
+import { CommandPalette } from '@/components/CommandPalette';
 import { lazy, Suspense, useEffect } from 'react';
 import { createHashRouter, Navigate, Outlet, RouterProvider } from 'react-router';
 import { useSession } from '@/stores/session';
@@ -84,6 +85,8 @@ const StylePage = lazy(() => import('@/features/style/StylePage'));
 const SheetsPage = lazy(() => import('@/features/sheets/SheetsPage'));
 const SheetPage = lazy(() => import('@/features/sheets/SheetPage'));
 const FixedTermPage = lazy(() => import('@/features/tools/FixedTermPage'));
+const ComparePage = lazy(() => import('@/features/reports/ComparePage'));
+const PastePage = lazy(() => import('@/features/capture/PastePage'));
 const MonthsPage = lazy(() => import('@/features/reports/MonthsPage'));
 const YearPage = lazy(() => import('@/features/reports/YearPage'));
 const CompletePage = lazy(() => import('@/features/transactions/CompletePage'));
@@ -101,6 +104,7 @@ function Shell() {
         <Outlet />
       </Suspense>
       <CaptureSheet />
+      <CommandPalette />
       <EditTransactionSheet />
       <BalanceCheckSheet />
     </Layout>
@@ -144,6 +148,8 @@ const router = createHashRouter([
       { path: '/plazos', element: <FinancingPage /> },
       { path: '/ingresos', element: <IncomePage /> },
       { path: '/mes-a-mes', element: <MonthsPage /> },
+      { path: '/comparar', element: <ComparePage /> },
+      { path: '/pegar', element: <PastePage /> },
       { path: '/tu-anio', element: <YearPage /> },
       { path: '/completar', element: <CompletePage /> },
       { path: '/resumen', element: <SummaryPage /> },

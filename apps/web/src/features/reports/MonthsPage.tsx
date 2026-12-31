@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { Download } from 'lucide-react';
 import { formatMonthKey, monthEnd, monthGrid, yearsWithData } from '@fina/core';
 import { Card, EmptyState, IconButton, Money, PageHeader, Segmented, cx } from '@/components/ui';
+import { PrintButton } from '@/components/PrintButton';
 import { capitalize, useCategoryMap, useToday } from '@/lib/finance';
 import { useDocs } from '@/stores/data';
 import { exportMonthGridXlsx } from '@/lib/exporter';
@@ -23,6 +24,14 @@ export default function MonthsPage() {
   const thisMonth = today.slice(0, 7);
   const name = (id: string) => cats.get(id)?.name ?? 'Otros';
   const short = (key: string) => capitalize(formatMonthKey(key, false).slice(0, 3));
+
+  /** Bastante arriba de lo normal en esa categoría (al menos 50 % y $200 más que tus otros meses). */
+  const high = (cents: number[], i: number) => {
+    const others = cents.filter((v, j) => j !== i && v > 0);
+    if (!others.length) return false;
+    const usual = others.reduce((a, b) => a + b, 0) / others.length;
+    return cents[i]! >= usual * 1.5 && cents[i]! - usual >= 200_00;
+  };
 
   const totalRow = (label: string, cents: number[], total: number, className?: string) => (
     <tr className={cx('border-t border-line font-semibold text-ink', className)}>
@@ -48,9 +57,12 @@ export default function MonthsPage() {
         back
         actions={
           years.length > 0 && (
-            <IconButton label="Bajar a Excel" onClick={() => void exportMonthGridXlsx(g, name)}>
-              <Download className="h-5 w-5" />
-            </IconButton>
+            <>
+              <PrintButton />
+              <IconButton label="Bajar a Excel" onClick={() => void exportMonthGridXlsx(g, name)}>
+                <Download className="h-5 w-5" />
+              </IconButton>
+            </>
           )
         }
       />
@@ -70,7 +82,7 @@ export default function MonthsPage() {
               options={[...years].reverse().map((v) => ({ value: String(v), label: String(v) }))}
             />
           )}
-          <Card className="overflow-x-auto p-0">
+          <Card className="print-tight overflow-x-auto p-0">
             <table className="w-full text-sm tabular-nums">
               <caption className="sr-only">Ingresos y gastos de {year} por mes</caption>
               <thead>
@@ -106,7 +118,11 @@ export default function MonthsPage() {
                           {v !== 0 && (
                             <Link
                               to={`/movimientos?cat=${r.categoryId}&from=${m}-01&to=${monthEnd(m)}`}
-                              className="rounded hover:text-accent-600 hover:underline"
+                              className={cx(
+                                'rounded hover:text-accent-600 hover:underline',
+                                high(r.cents, i) && 'font-bold text-amber-700 dark:text-amber-300',
+                              )}
+                              title={high(r.cents, i) ? 'Más alto que tus otros meses' : undefined}
                               aria-label={`Ver ${name(r.categoryId)} de ${formatMonthKey(m, false)}`}
                             >
                               <Money cents={v} />
@@ -126,8 +142,9 @@ export default function MonthsPage() {
             </table>
           </Card>
           <p className="text-xs text-muted">
-            Las compras a meses se reparten en sus mensualidades; en Movimientos salen completas, el
-            día que compraste.
+            En ámbar, los meses en que una categoría salió bastante más alta de lo normal. Las
+            compras a meses se reparten en sus mensualidades; en Movimientos salen completas, el día
+            que compraste.
           </p>
         </>
       )}

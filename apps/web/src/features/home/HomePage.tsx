@@ -1,6 +1,6 @@
 import { useWide } from '@/lib/useWide';
 import { useFeatures } from '@/lib/features';
-import { Bug, CalendarDays } from 'lucide-react';
+import { Bug, CalendarDays, Search } from 'lucide-react';
 import { CatIcon, EmojiIcon } from '@/components/icons';
 import { Link } from 'react-router';
 import { ArrowRight, ChevronDown, Eye, EyeOff, Sparkles, X } from 'lucide-react';
@@ -422,6 +422,13 @@ function HomeContent() {
             {name ? `, ${name}` : ''}
           </h1>
         </div>
+        <IconButton
+          label="Buscar en Fina"
+          onClick={() => useUI.getState().setPalette(true)}
+          className="ml-auto lg:hidden"
+        >
+          <Search className="h-5 w-5" />
+        </IconButton>
         <IconButton
           label={settings.privacyMode ? 'Mostrar montos' : 'Ocultar montos (modo discreto)'}
           onClick={() => void updateSettings({ privacyMode: !settings.privacyMode })}

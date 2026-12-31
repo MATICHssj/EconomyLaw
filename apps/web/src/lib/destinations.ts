@@ -127,11 +127,24 @@ export const SECTIONS: Array<{ title: string; tiles: Tile[] }> = [
         keywords: 'tabla excel año meses categorías comparar computadora',
       },
       {
+        to: '/comparar',
+        emoji: 'i:chartColumn',
+        label: 'Comparar meses',
+        feature: 'reports',
+        keywords: 'comparar qué cambió subió bajó diferencia mes contra mes',
+      },
+      {
         to: '/tu-anio',
         emoji: 'i:chartColumn',
         label: 'Tu año en números',
         feature: 'reports',
         keywords: 'resumen anual año cierre 2026 2027 comparar meses promedio',
+      },
+      {
+        to: '/pegar',
+        emoji: 'i:note',
+        label: 'Pegar varios',
+        keywords: 'copiar pegar excel notas chat lista muchos movimientos juntos masivo',
       },
       {
         to: '/completar',

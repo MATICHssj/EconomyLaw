@@ -175,3 +175,44 @@ body {
 .focus-within\:border-accent-500 > input:focus-visible {
   outline: none;
 }
+
+/* Imprimir o guardar en PDF: solo el contenido, en claro y sin botones. */
+@page {
+  margin: 12mm;
+}
+@media print {
+  :root,
+  .dark {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #f4f4f6;
+    --line: #d9d9e0;
+    --ink: #14141c;
+    --muted: #55555f;
+    --income: #047857;
+    color-scheme: light;
+  }
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  main button:not([role='tab']),
+  main [role='radiogroup'],
+  [data-no-print] {
+    display: none !important;
+  }
+  main section,
+  main tr {
+    break-inside: avoid;
+  }
+  main section:has(table) {
+    break-inside: auto;
+    overflow: visible;
+  }
+  .print-tight table {
+    font-size: 7.5pt;
+  }
+  .print-tight :is(th, td) {
+    padding: 2px 3px;
+  }
+}

@@ -31,6 +31,7 @@ import {
 } from '@/lib/sheets';
 import { useStored } from '@/features/tools/useStored';
 import { toast } from '@/stores/ui';
+import { PrintButton } from '@/components/PrintButton';
 import { blankRow, RowForm } from './RowForm';
 import { SheetForm } from './SheetForm';
 import { SheetSummary } from './SheetSummary';
@@ -65,6 +66,7 @@ export default function SheetPage() {
         back
         actions={
           <>
+            <PrintButton />
             <IconButton
               label={sheet.pinned ? 'Quitar de Inicio' : 'Fijar en Inicio'}
               onClick={() =>

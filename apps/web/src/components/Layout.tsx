@@ -9,6 +9,7 @@ import {
   ListOrdered,
   Plus,
   RefreshCw,
+  Search,
 } from 'lucide-react';
 import { useFeatures } from '@/lib/features';
 import { SECTIONS, useLabels } from '@/lib/destinations';
@@ -39,10 +40,12 @@ const DESK = [
   '/pagos',
   '/presupuesto',
   '/mes-a-mes',
+  '/comparar',
   '/hojas',
   '/metas',
   '/inversiones',
   '/reportes',
+  '/pegar',
   '/importar',
 ];
 const TILES = new Map(SECTIONS.flatMap((s) => s.tiles).map((t) => [t.to, t]));
@@ -50,13 +53,20 @@ const TILES = new Map(SECTIONS.flatMap((s) => s.tiles).map((t) => [t.to, t]));
 /** Pantallas con tablas o columnas: aprovechan todo el ancho. */
 const WIDE = /^\/($|movimientos$|mes-a-mes$|hojas\/)/;
 
-/** Atajos de teclado en computadora: N anota y / busca en tus movimientos. */
+/** Atajos de teclado en computadora: N anota, / busca en tus movimientos y Ctrl+K en todo. */
 function useShortcuts() {
   const nav = useNavigate();
   const openCapture = useUI((s) => s.openCapture);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        const ui = useUI.getState();
+        if (ui.paletteOpen) ui.setPalette(false);
+        else if (!ui.locked && !document.querySelector('[role="dialog"]')) ui.setPalette(true);
+        return;
+      }
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       if (el.closest?.('input, textarea, select, [contenteditable]')) return;
       if (document.querySelector('[role="dialog"]') || useUI.getState().locked) return;
@@ -128,7 +138,7 @@ export function Layout({ children }: { children: ReactNode }) {
         Saltar al contenido
       </a>
       {/* Barra lateral (escritorio) */}
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col overflow-y-auto border-r border-line bg-surface px-4 py-5 lg:flex">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col overflow-y-auto border-r border-line bg-surface px-4 py-5 lg:flex print:hidden">
         <div className="mb-6 px-2">
           <Logo />
         </div>
@@ -140,6 +150,17 @@ export function Layout({ children }: { children: ReactNode }) {
           <Plus className="h-5 w-5" /> Anotar
           <kbd aria-hidden className="rounded bg-white/20 px-1.5 text-xs font-medium">
             N
+          </kbd>
+        </button>
+        <button
+          type="button"
+          onClick={() => useUI.getState().setPalette(true)}
+          className="mb-3 flex items-center gap-2 rounded-xl border border-line px-3 py-2 text-sm text-muted transition hover:border-accent-300 hover:text-ink"
+        >
+          <Search className="h-4 w-4" aria-hidden />
+          <span className="flex-1 text-left">Buscar</span>
+          <kbd aria-hidden className="text-xs">
+            Ctrl K
           </kbd>
         </button>
         <nav aria-label="Principal" className="space-y-1">
@@ -212,7 +233,9 @@ export function Layout({ children }: { children: ReactNode }) {
 
       <div className="min-w-0 flex-1">
         <CoupleSharePublisher />
-        <InstallBanner />
+        <div data-no-print>
+          <InstallBanner />
+        </div>
         {swUpdate && (
           <div className="flex items-center justify-center gap-3 bg-accent-600 px-4 py-2 text-sm text-white">
             Hay una versión nueva de la app.
@@ -233,7 +256,7 @@ export function Layout({ children }: { children: ReactNode }) {
           )}
         >
           {showDesktopCapture && (
-            <div className="mb-4 hidden lg:block">
+            <div className="mb-4 hidden lg:block print:hidden">
               <QuickCaptureBar />
             </div>
           )}
@@ -244,7 +267,7 @@ export function Layout({ children }: { children: ReactNode }) {
       {/* Barra inferior (móvil) */}
       <nav
         aria-label="Principal"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden print:hidden"
       >
         <div className="mx-auto grid max-w-lg grid-cols-5 items-end px-2">
           {items.slice(0, 2).map((it) => (

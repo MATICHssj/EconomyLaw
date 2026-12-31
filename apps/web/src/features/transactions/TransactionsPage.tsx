@@ -34,6 +34,7 @@ import {
 import { useUI } from '@/stores/ui';
 import { TransactionRow } from './TransactionRow';
 import { TransactionsTable } from './TransactionsTable';
+import { SavedViews, type ViewFilters } from './SavedViews';
 import { useWide } from '@/lib/useWide';
 import { exportTransactionsCsv } from '@/lib/exporter';
 import { SpaceSwitcher } from '@/features/household/SpaceSwitcher';
@@ -120,17 +121,46 @@ export function TransactionsPage() {
   const thisQ = quincenaOf(today, payday);
   const lastQ = addQuincenas(thisQ, -1, payday);
   const periods = [
-    { label: capitalize(words.now), from: thisQ.from, to: thisQ.to },
-    { label: capitalize(words.last.replace(/^(la|el) /, '')), from: lastQ.from, to: lastQ.to },
-    { label: 'Este mes', from: monthStart(thisMonth), to: monthEnd(thisMonth) },
+    { id: 'q', label: capitalize(words.now), from: thisQ.from, to: thisQ.to },
     {
+      id: 'lastq',
+      label: capitalize(words.last.replace(/^(la|el) /, '')),
+      from: lastQ.from,
+      to: lastQ.to,
+    },
+    { id: 'month', label: 'Este mes', from: monthStart(thisMonth), to: monthEnd(thisMonth) },
+    {
+      id: 'last',
       label: formatMonthKey(lastMonth, false),
       from: monthStart(lastMonth),
       to: monthEnd(lastMonth),
     },
-    { label: 'Este año', from: `${today.slice(0, 4)}-01-01`, to: `${today.slice(0, 4)}-12-31` },
-    { label: 'Todo', from: '', to: '' },
+    {
+      id: 'year',
+      label: 'Este año',
+      from: `${today.slice(0, 4)}-01-01`,
+      to: `${today.slice(0, 4)}-12-31`,
+    },
+    { id: '', label: 'Todo', from: '', to: '' },
   ];
+  const current: ViewFilters = {
+    q: q.trim().slice(0, 80),
+    kind,
+    accountId,
+    categoryId,
+    period: from || to ? (periods.find((p) => p.from === from && p.to === to)?.id ?? '') : '',
+    from,
+    to,
+  };
+  const pickView = (v: ViewFilters | null) => {
+    const p = v?.period ? periods.find((x) => x.id === v.period) : undefined;
+    setQ(v?.q ?? '');
+    setKind(v?.kind ?? 'all');
+    setAccountId(v?.accountId ?? '');
+    setCategoryId(v?.categoryId ?? '');
+    setFrom(p?.from ?? v?.from ?? '');
+    setTo(p?.to ?? v?.to ?? '');
+  };
   const categoryLabel = categoryId.startsWith('fam:')
     ? CATEGORY_FAMILIES[categoryId.slice(4)]?.label
     : categories.find((c) => c.id === categoryId)?.name;
@@ -194,6 +224,11 @@ export function TransactionsPage() {
             </Chip>
           ))}
         </div>
+        <SavedViews
+          current={current}
+          active={!!(current.q || activeFilters || kind !== 'all')}
+          onPick={pickView}
+        />
         {showFilters && (
           <Card className="grid grid-cols-2 gap-2 p-3">
             <Select
@@ -360,6 +395,10 @@ export function TransactionsPage() {
           ¿Tienes un estado de cuenta?{' '}
           <LinkButton to="/importar" variant="ghost" size="sm">
             Impórtalo
+          </LinkButton>{' '}
+          o{' '}
+          <LinkButton to="/pegar" variant="ghost" size="sm">
+            pega varios renglones
           </LinkButton>
         </p>
       )}
