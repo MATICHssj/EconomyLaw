@@ -19,9 +19,9 @@ test('ahorro: lista de deseos, ¿me lo compro?, págate primero y alcancía', as
   // Inicio: ya pasaron los días de espera de la bocina.
   await expect(page.getByText('¿Todavía quieres Bocina bluetooth?')).toBeVisible();
   await page.getByRole('button', { name: 'Ya no lo quiero' }).click();
-  await expect(page.getByText(/que no gastaste/).first()).toBeVisible();
+  await expect(page.getByText(/que no utilizaste/).first()).toBeVisible();
 
-  // Lista de deseos: se suma a "Lo que no gasté" y se agrega algo nuevo.
+  // Lista de deseos: se suma a "Lo que no compré" y se agrega algo nuevo.
   await page.goto('./#/deseos');
   await expect(page.getByRole('button', { name: /Mandar \$4,797 a/ })).toBeVisible();
   await page.getByRole('button', { name: 'Agregar algo que quiero' }).click();
@@ -40,7 +40,7 @@ test('ahorro: lista de deseos, ¿me lo compro?, págate primero y alcancía', as
   await page.getByLabel('¿Cuánto cuesta?').fill('60000');
   await expect(page.getByText('Hoy no te alcanza')).toBeVisible();
   await page.getByRole('button', { name: 'Mejor no' }).click();
-  await expect(page.getByText(/Se suma a “Lo que no gasté”/)).toBeVisible();
+  await expect(page.getByText(/Se suma a “Lo que no compré”/)).toBeVisible();
 
   // Págate primero automático: al anotar el sueldo, se aparta el 10 % solo.
   await page.goto('./#/ahorro');
@@ -50,13 +50,13 @@ test('ahorro: lista de deseos, ¿me lo compro?, págate primero y alcancía', as
   // Mismo documento (sin recargar), como al tocar "Inicio".
   await page.getByRole('link', { name: 'Inicio' }).click();
   await page.getByRole('button', { name: 'Anotar un gasto o ingreso' }).click();
-  await page.getByLabel('¿Qué gastaste o recibiste?').fill('me pagaron 8000');
+  await page.getByLabel('¿Qué pagaste o recibiste?').fill('me pagaron 8000');
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(page.getByText(/Te pagaste primero: apartamos \$800/)).toBeVisible();
 
   // Alcancía: un café de $43 deja $7.
   await page.getByRole('button', { name: 'Anotar un gasto o ingreso' }).click();
-  await page.getByLabel('¿Qué gastaste o recibiste?').fill('café 43');
+  await page.getByLabel('¿Qué pagaste o recibiste?').fill('café 43');
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   await page.goto('./#/ahorro');
   await expect(page.getByText('En tu alcancía (1 gasto redondeado)')).toBeVisible();

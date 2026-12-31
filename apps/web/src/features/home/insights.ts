@@ -9,6 +9,7 @@ import {
   monthlyEquivalent,
   warrantyStatus,
 } from '@fina/core';
+import { useCardPots } from '@/lib/cardpots';
 import { useChargeAlerts } from '@/lib/charges';
 import type { useFinance } from '@/lib/finance';
 import { useCategoryMap } from '@/lib/finance';
@@ -31,6 +32,7 @@ export function useInsights(f: ReturnType<typeof useFinance>): Insight[] {
   const txs = useData((s) => s.data.transactions);
   const income = useData((s) => s.profile?.monthlyIncomeCents);
   const charges = useChargeAlerts();
+  const pots = useCardPots();
   return useMemo(() => {
     const out: Insight[] = [];
     const daysLeft = daysLeftInMonth(f.today);
@@ -87,6 +89,18 @@ export function useInsights(f: ReturnType<typeof useFinance>): Insight[] {
       }
     }
 
+    // Compras con tarjeta sin su dinero apartado (solo si elegiste dónde lo apartas).
+    for (const s of pots.setAsides)
+      if (s.gapCents > 0)
+        out.push({
+          id: `set-aside-${s.account.id}`,
+          tone: 'warn',
+          emoji: 'i:card',
+          title: `Te falta apartar ${formatMoney(s.gapCents)} para tu tarjeta`,
+          text: `En ${s.account.name} tienes ${formatMoney(s.haveCents)} de ${formatMoney(s.haveCents + s.gapCents)}.`,
+          to: '/tarjetas/quien-debe',
+        });
+
     // Cargos que se jalan solos (domiciliados): avisa si la cuenta no alcanza.
     for (const { item, balanceCents } of autoChargeShortfalls(f.upcoming, f.balances, 3)) {
       out.push({
@@ -107,7 +121,7 @@ export function useInsights(f: ReturnType<typeof useFinance>): Insight[] {
         tone: 'warn',
         emoji: 'i:transfer',
         title: `Pasa ${formatMoney(w.moveCents)} de tu ahorro para tu tarjeta`,
-        text: `Tu pago es de ${formatMoney(w.nextDue.amountCents)} y en tus cuentas para gastar tienes ${formatMoney(Math.max(0, w.liquidCents))}. Muévelo antes del día de pago para no generar intereses.`,
+        text: `Tu pago es de ${formatMoney(w.nextDue.amountCents)} y en tus cuentas disponibles tienes ${formatMoney(Math.max(0, w.liquidCents))}. Muévelo antes del día de pago para no generar intereses.`,
         to: '/tarjetas',
       });
     if (w.status === 'short')
@@ -153,7 +167,7 @@ export function useInsights(f: ReturnType<typeof useFinance>): Insight[] {
         emoji: '❓',
         title: `${f.reviewCount} ${f.reviewCount === 1 ? 'movimiento' : 'movimientos'} por revisar`,
         text: 'No supe en qué categoría van. Ayúdame una vez y aprendo.',
-        to: '/movimientos',
+        to: '/completar',
       });
     }
 
@@ -195,7 +209,7 @@ export function useInsights(f: ReturnType<typeof useFinance>): Insight[] {
         id: 'over-income',
         tone: 'bad',
         emoji: '🚨',
-        title: 'Este mes gastas más de lo que te entra',
+        title: 'Este mes utilizas más de lo que te entra',
         text: `Vas ${formatMoney(f.monthSummary.spentCents - monthlyIncome)} arriba. Revisa tus categorías más altas.`,
         to: '/reportes',
       });
@@ -203,5 +217,5 @@ export function useInsights(f: ReturnType<typeof useFinance>): Insight[] {
 
     const order = { bad: 0, warn: 1, info: 2, good: 3 };
     return out.sort((a, b) => order[a.tone] - order[b.tone]);
-  }, [f, catMap, on, txs, income, charges]);
+  }, [f, catMap, on, txs, income, charges, pots]);
 }

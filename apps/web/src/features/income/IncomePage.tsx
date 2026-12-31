@@ -117,7 +117,7 @@ export default function IncomePage() {
               <p className="text-sm text-muted">
                 Planea tus gastos con lo de un <b className="text-ink">mes flojo</b> (
                 <Money cents={sum.baseCents} />
-                ). Lo que caiga de más no es para gastarlo: es tu colchón para los meses malos.
+                ). Lo que caiga de más no lo uses: es tu colchón para los meses malos.
               </p>
               {sum.extraOverBaseCents > 0 && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100">
@@ -358,7 +358,7 @@ function NextPay({
           onChange={(e) => setDate(e.target.value)}
           hint={
             source.schedule.type === 'irregular'
-              ? 'Con esto te digo cuánto puedes gastar al día hasta entonces.'
+              ? 'Con esto te digo cuánto tienes disponible al día hasta entonces.'
               : 'Los siguientes pagos siguen en sus días de siempre.'
           }
         />

@@ -1,4 +1,4 @@
-import { addMonthsKey, monthKey } from './dates';
+import { addDays, addMonthsKey, monthKey } from './dates';
 import type { Investment } from './schemas';
 
 // ——————————————————— Tus inversiones, mes a mes ———————————————————
@@ -128,5 +128,40 @@ export function addToMonth(inv: Investment, month: string, amountCents: number):
   return {
     ...inv,
     history: inv.history.map((h) => (h.month === month ? { ...h, valueCents: Math.max(0, h.valueCents + amountCents) } : h)),
+  };
+}
+
+/** ISR que retiene el banco cada año sobre el dinero invertido (Ley de Ingresos 2027: 0.68 %). */
+export const INTEREST_WITHHOLDING_RATE = 0.0068;
+
+export interface FixedTermResult {
+  interestCents: number;
+  taxCents: number;
+  netCents: number;
+  endDate: string;
+  /** Lo que de verdad te queda al año (0.0932 = 9.32 %). */
+  netAnnualRate: number;
+}
+
+/** Inversión a plazo: cuánto te dan, cuánto te retienen y cuánto te queda. */
+export function fixedTerm(p: {
+  amountCents: number;
+  annualRate: number;
+  days: number;
+  startDate: string;
+  daily?: boolean;
+  withholdingRate?: number;
+}): FixedTermResult {
+  const days = Math.max(0, Math.round(p.days));
+  const factor = p.daily ? (1 + p.annualRate / 365) ** days - 1 : (p.annualRate / 365) * days;
+  const interestCents = Math.round(p.amountCents * factor);
+  const taxCents = Math.round((p.amountCents * (p.withholdingRate ?? INTEREST_WITHHOLDING_RATE) * days) / 365);
+  const netCents = interestCents - taxCents;
+  return {
+    interestCents,
+    taxCents,
+    netCents,
+    endDate: addDays(p.startDate, days),
+    netAnnualRate: p.amountCents && days ? (netCents / p.amountCents) * (365 / days) : 0,
   };
 }

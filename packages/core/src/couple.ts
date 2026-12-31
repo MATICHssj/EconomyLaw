@@ -16,7 +16,7 @@ export interface PersonMoney {
   name: string;
   /** Lo que le entró. */
   earnedCents: number;
-  /** Lo que gastó de verdad: lo suyo más su parte de lo compartido. */
+  /** Lo que utilizó de verdad: lo suyo más su parte de lo compartido. */
   spentCents: number;
   /** Lo que pagó con su dinero o su tarjeta, aunque fuera de los dos. */
   paidCents: number;

@@ -7,7 +7,7 @@ import { useData } from '@/stores/data';
 import { useUI } from '@/stores/ui';
 
 /**
- * Widget de Android: muestra cuánto puedes gastar hoy y un botón para anotar.
+ * Widget de Android: muestra cuánto tienes disponible hoy y un botón para anotar.
  * La app le manda el texto ya listo; el widget solo lo pinta.
  */
 
@@ -53,7 +53,7 @@ export function widgetContent(
   const money = (c: number) => (opts.privacy ? '$ ••••' : formatMoney(c));
   if (f.hasAccounts && f.available > 0 && f.nextPayday)
     return {
-      title: 'Puedes gastar hoy',
+      title: 'Disponible hoy',
       amount: money(f.safe.perDayCents),
       subtitle: f.nextIncome
         ? untilNextIncome(f.nextIncome, f.incomeSourcesCount > 1)
@@ -75,7 +75,7 @@ export async function clearWidget(): Promise<void> {
   await Widget.update({
     title: 'Fina',
     amount: 'Abre la app',
-    subtitle: 'para ver cuánto puedes gastar',
+    subtitle: 'para ver cuánto tienes disponible',
   }).catch(() => {});
 }
 

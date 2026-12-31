@@ -21,7 +21,7 @@ import {
 } from '@fina/core';
 import { useFinance, useToday } from '@/lib/finance';
 import { useData, useDocs } from '@/stores/data';
-import { Card, IconButton, Money, PageHeader, cx } from '@/components/ui';
+import { Card, IconButton, Money, cx } from '@/components/ui';
 
 interface DayEvent {
   title: string;
@@ -30,11 +30,16 @@ interface DayEvent {
   direction: 'in' | 'out';
 }
 
-/** Calendario de dinero: días de pago, cobros, vencimientos y lo que gastaste cada día. */
-export default function CalendarPage() {
+/** El mes: días de pago, cobros, vencimientos y lo que utilizaste cada día. */
+export function MonthCalendar({
+  selected,
+  onSelect: setSelected,
+}: {
+  selected: ISODate;
+  onSelect: (d: ISODate) => void;
+}) {
   const today = useToday();
-  const [month, setMonth] = useState(monthKey(today));
-  const [selected, setSelected] = useState<ISODate>(today);
+  const [month, setMonth] = useState(monthKey(selected));
   const f = useFinance();
   const recurring = useDocs('recurring');
   const plans = useDocs('installmentPlans');
@@ -89,7 +94,9 @@ export default function CalendarPage() {
           direction: 'out',
         });
     }
-    if (!recurring.some((r) => r.active && r.template.kind === 'income')) {
+    if (
+      !recurring.some((r) => r.active && r.frequency !== 'once' && r.template.kind === 'income')
+    ) {
       const sources = profile?.incomeSources ?? [];
       for (const n of upcomingIncome(sources, from, to, txs))
         add(n.date, {
@@ -118,7 +125,6 @@ export default function CalendarPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Calendario" subtitle="Tus pagos, cobros y vencimientos del mes." back />
       <Card className="p-3">
         <div className="mb-3 flex items-center justify-between">
           <IconButton label="Mes anterior" onClick={() => setMonth((m) => addMonthsKey(m, -1))}>
@@ -146,7 +152,7 @@ export default function CalendarPage() {
                 key={d}
                 type="button"
                 onClick={() => setSelected(d)}
-                aria-label={`${formatLongDate(d)}${ev.length ? `, ${ev.length} eventos` : ''}`}
+                aria-label={`${formatLongDate(d)}${ev.length ? `, ${ev.length} ${ev.length === 1 ? 'evento' : 'eventos'}` : ''}`}
                 aria-pressed={selected === d}
                 className={cx(
                   'flex min-h-14 flex-col items-center gap-0.5 rounded-xl border p-1 transition',
@@ -185,7 +191,8 @@ export default function CalendarPage() {
         <h2 className="font-semibold text-ink">{formatLongDate(selected, true)}</h2>
         {spent[selected] ? (
           <p className="text-sm text-muted">
-            Gastaste <Money cents={spent[selected]!} className="font-semibold text-ink" /> este día.
+            Utilizaste <Money cents={spent[selected]!} className="font-semibold text-ink" /> este
+            día.
           </p>
         ) : null}
         {sel.length === 0 ? (

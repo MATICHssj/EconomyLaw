@@ -36,6 +36,7 @@ function Numbers({ f, chosen }: { f: ReturnType<typeof useFinance>; chosen: Metr
   const plans = useDocs('installmentPlans');
   const { investments, goals, debts, loans, splits } = useData((s) => s.data);
   const pots = useCardPots();
+  const named = useLabels();
   const values = useMemo((): Record<MetricId, number> => {
     const spent = (from: string) => summarizePeriod(transactions, plans, from, f.today).spentCents;
     const active = investments.filter((i) => !i.archived);
@@ -71,7 +72,9 @@ function Numbers({ f, chosen }: { f: ReturnType<typeof useFinance>; chosen: Metr
           to={LINKS[id]}
           className="rounded-2xl border border-line bg-surface p-3 transition hover:border-accent-300"
         >
-          <span className="block text-xs font-medium text-muted">{METRICS[id]}</span>
+          <span className="block text-xs font-medium text-muted">
+            {named(`metric:${id}`, METRICS[id])}
+          </span>
           <Money cents={values[id]} className="text-lg font-bold text-ink" />
         </Link>
       ))}

@@ -40,7 +40,7 @@ test('pareja en este teléfono: hoy compartimos todo y luego ese día cada quien
 
   // Lo que anoto hoy ya viene como "De los dos".
   await page.getByRole('button', { name: 'Anotar un gasto o ingreso' }).click();
-  await page.getByLabel('¿Qué gastaste o recibiste?').fill('super 500');
+  await page.getByLabel('¿Qué pagaste o recibiste?').fill('super 500');
   await expect(page.getByRole('radio', { name: 'De los dos' })).toHaveAttribute(
     'aria-checked',
     'true',
@@ -74,11 +74,11 @@ test('pareja en este teléfono: hoy compartimos todo y luego ese día cada quien
   );
   await expect(page.locator('main')).toContainText('$250');
   await page.getByRole('radio', { name: 'Pareja', exact: true }).click();
-  await expect(page.locator('li').filter({ hasText: 'Gastaron' }).first()).toContainText('$500');
+  await expect(page.locator('li').filter({ hasText: 'Utilizaron' }).first()).toContainText('$500');
   await expect(page.getByText(/Lo personal de Sam vive en su teléfono/)).toBeVisible();
   // Se recuerda al volver a abrir.
   await page.reload();
-  await expect(page.getByText('Gastaron')).toBeVisible();
+  await expect(page.getByText('Utilizaron')).toBeVisible();
 
   expect(errors).toEqual([]);
 });

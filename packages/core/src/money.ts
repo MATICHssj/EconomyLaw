@@ -14,6 +14,19 @@ export function toCents(amount: number): Cents {
   return Math.round(amount * 100);
 }
 
+/**
+ * Lee un monto escrito como en Excel: "80+40", "=255.79+282.24-100" o "1,250.50".
+ * Devuelve centavos, o null si no se entiende. Mientras escribes ("80+") cuenta lo que ya hay.
+ */
+export function sumExpression(text: string): Cents | null {
+  const t = text.replace(/[\s$,=]/g, '').replace(/[−–]/g, '-').replace(/[+-]+$/, '');
+  if (!/^[+-]?(\d+\.?\d*|\.\d+)([+-](\d+\.?\d*|\.\d+))*$/.test(t)) return null;
+  return (t.match(/[+-]?[\d.]+/g) ?? []).reduce((s, x) => s + toCents(Number(x)), 0);
+}
+
+/** ¿Es una suma y no un solo número? */
+export const isSum = (text: string): boolean => /\d\s*[+\-−–]\s*[\d.]/.test(text);
+
 export function fromCents(cents: Cents): number {
   return cents / 100;
 }

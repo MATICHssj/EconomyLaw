@@ -40,7 +40,7 @@ describe('panorama de la pareja', () => {
   });
   const [ale, sam] = r.people;
 
-  it('separa lo que ganó, gastó y pagó cada quien', () => {
+  it('separa lo que ganó, utilizó y pagó cada quien', () => {
     expect([ale!.earnedCents, sam!.earnedCents]).toEqual([500000, 300000]);
     expect([ale!.spentCents, sam!.spentCents]).toEqual([20000, 20000]);
     expect([ale!.paidCents, sam!.paidCents]).toEqual([33000, 7000]);

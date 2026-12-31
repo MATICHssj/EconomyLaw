@@ -57,8 +57,8 @@ export function firebase(): { app: FirebaseApp; auth: Auth; db: Firestore } {
   return { app, auth: auth!, db: db! };
 }
 
-export function watchAuth(cb: (user: User | null) => void): () => void {
-  return onAuthStateChanged(firebase().auth, cb);
+export function watchAuth(cb: (user: User | null) => void | Promise<void>): () => void {
+  return onAuthStateChanged(firebase().auth, (u) => void cb(u));
 }
 
 let nativeGoogleReady = false;
@@ -281,6 +281,19 @@ export async function changeEmail(password: string, newEmail: string): Promise<v
 /** Borra el usuario de Firebase (cuando no hay servidor que lo haga). Requiere haber confirmado hace poco. */
 export async function deleteMe(): Promise<void> {
   await deleteUser(me());
+}
+
+/**
+ * Las reglas leen "correo confirmado" del token. Si lo confirmaste con Fina cerrada, el
+ * token guardado todavía dice que no (dura hasta una hora): se pide uno nuevo al abrir.
+ */
+export async function ensureVerifiedToken(user: User): Promise<void> {
+  const check = async () => {
+    const { claims } = await user.getIdTokenResult();
+    if (claims.email_verified !== true) await user.getIdToken(true);
+  };
+  // Sin internet o con mala señal no se espera: se abre con lo guardado en este dispositivo.
+  await Promise.race([check().catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
 }
 
 /** Vuelve a pedir el token para que Firestore vea "correo confirmado". */

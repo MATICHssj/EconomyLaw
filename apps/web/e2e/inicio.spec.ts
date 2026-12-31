@@ -38,19 +38,19 @@ test('Inicio a tu gusto y modo sencillo', async ({ page }) => {
   // Modo sencillo: letras grandes y 4 botones.
   await page.getByRole('switch', { name: 'Modo sencillo' }).click();
   await page.getByRole('link', { name: 'Inicio' }).click();
-  await expect(page.getByText('Hoy puedes gastar')).toBeVisible();
+  await expect(page.getByText('Disponible hoy')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Lo que debo pagar' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'En qué gasté' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'En qué se fue' })).toBeVisible();
   await expect(page.getByText('Tus gastos hormiga del mes')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Me entró dinero' }).click();
-  await expect(page.getByLabel('¿Qué gastaste o recibiste?')).toHaveValue('me pagaron ');
+  await expect(page.getByLabel('¿Qué pagaste o recibiste?')).toHaveValue('me pagaron ');
   await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: 'Anotar un gasto', exact: true }).click();
-  await page.getByLabel('¿Qué gastaste o recibiste?').fill('galleta 30');
+  await page.getByLabel('¿Qué pagaste o recibiste?').fill('galleta 30');
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
-  await page.getByRole('link', { name: 'En qué gasté' }).click();
+  await page.getByRole('link', { name: 'En qué se fue' }).click();
   await expect(page.getByText('Galleta').first()).toBeVisible();
 
   await page.getByRole('link', { name: 'Inicio' }).click();

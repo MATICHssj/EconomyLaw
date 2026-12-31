@@ -62,7 +62,9 @@ export function saveTargetOptions(accounts: Account[], goals: Goal[]) {
     ...accounts
       .filter((a) => !a.archived && (a.type === 'savings' || a.type === 'investment'))
       .map((a) => ({ value: `a:${a.id}`, label: a.name })),
-    ...goals.filter((g) => !g.archived).map((g) => ({ value: `g:${g.id}`, label: `Meta: ${g.name}` })),
+    ...goals
+      .filter((g) => !g.archived)
+      .map((g) => ({ value: `g:${g.id}`, label: `Meta: ${g.name}` })),
   ];
 }
 
@@ -179,15 +181,21 @@ export async function processPayFirst(): Promise<number> {
   if (!created.length) return 0;
   const goals = s.data.goals;
   const accounts = s.data.accounts;
-  toast(`Te pagaste primero: apartamos ${pesos(total)} en ${saveTargetLabel(cfg, accounts, goals)}.`, 'success', [
-    {
-      label: 'Deshacer',
-      onClick: () => {
-        const undo = [...created].reverse().map((c) => ({ ...c, before: c.after, after: c.before }));
-        void applyChanges(undo).then(() => toast('Listo, no se apartó.'));
+  toast(
+    `Te pagaste primero: apartamos ${pesos(total)} en ${saveTargetLabel(cfg, accounts, goals)}.`,
+    'success',
+    [
+      {
+        label: 'Deshacer',
+        onClick: () => {
+          const undo = [...created]
+            .reverse()
+            .map((c) => ({ ...c, before: c.after, after: c.before }));
+          void applyChanges(undo).then(() => toast('Listo, no se apartó.'));
+        },
       },
-    },
-  ]);
+    ],
+  );
   return created.filter((c) => c.col === 'transactions').length;
 }
 
@@ -229,7 +237,7 @@ export async function moveRoundUp(): Promise<void> {
   );
 }
 
-/** Manda a tu ahorro lo que no gastaste (o lo que te sobró del mes). */
+/** Manda a tu ahorro lo que no utilizaste (o lo que te sobró del mes). */
 export async function moveToSavings(p: {
   amountCents: number;
   target: SaveTarget;

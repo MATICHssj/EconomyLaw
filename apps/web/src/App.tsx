@@ -40,7 +40,7 @@ const CouplePage = lazy(() => import('@/features/household/CouplePage'));
 const RecurringPage = lazy(() => import('@/features/recurring/RecurringPage'));
 const GoalsPage = lazy(() => import('@/features/goals/GoalsPage'));
 const ReportsPage = lazy(() => import('@/features/reports/ReportsPage'));
-const CalendarPage = lazy(() => import('@/features/reports/CalendarPage'));
+const AgendaPage = lazy(() => import('@/features/agenda/AgendaPage'));
 const ImportPage = lazy(() => import('@/features/import/ImportPage'));
 const CategoriesPage = lazy(() => import('@/features/settings/CategoriesPage'));
 const RulesPage = lazy(() => import('@/features/settings/RulesPage'));
@@ -83,6 +83,10 @@ const TagsPage = lazy(() => import('@/features/control/TagsPage'));
 const StylePage = lazy(() => import('@/features/style/StylePage'));
 const SheetsPage = lazy(() => import('@/features/sheets/SheetsPage'));
 const SheetPage = lazy(() => import('@/features/sheets/SheetPage'));
+const FixedTermPage = lazy(() => import('@/features/tools/FixedTermPage'));
+const MonthsPage = lazy(() => import('@/features/reports/MonthsPage'));
+const YearPage = lazy(() => import('@/features/reports/YearPage'));
+const CompletePage = lazy(() => import('@/features/transactions/CompletePage'));
 const GrowthPage = lazy(() => import('@/features/tools/GrowthPage'));
 const HomeLayoutPage = lazy(() => import('@/features/home/HomeLayoutPage'));
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'));
@@ -117,7 +121,7 @@ const router = createHashRouter([
       { path: '/recurrentes', element: <RecurringPage /> },
       { path: '/metas', element: <GoalsPage /> },
       { path: '/reportes', element: <ReportsPage /> },
-      { path: '/calendario', element: <CalendarPage /> },
+      { path: '/calendario', element: <AgendaPage /> },
       { path: '/importar', element: <ImportPage /> },
       { path: '/categorias', element: <CategoriesPage /> },
       { path: '/reglas', element: <RulesPage /> },
@@ -139,6 +143,9 @@ const router = createHashRouter([
       { path: '/pagos', element: <PaymentsPage /> },
       { path: '/plazos', element: <FinancingPage /> },
       { path: '/ingresos', element: <IncomePage /> },
+      { path: '/mes-a-mes', element: <MonthsPage /> },
+      { path: '/tu-anio', element: <YearPage /> },
+      { path: '/completar', element: <CompletePage /> },
       { path: '/resumen', element: <SummaryPage /> },
       { path: '/quincenas', element: <QuincenasPage /> },
       { path: '/cobros', element: <ChargesPage /> },
@@ -154,6 +161,7 @@ const router = createHashRouter([
       { path: '/hojas', element: <SheetsPage /> },
       { path: '/hojas/:id', element: <SheetPage /> },
       { path: '/herramientas/invertir', element: <GrowthPage /> },
+      { path: '/herramientas/plazo', element: <FixedTermPage /> },
       { path: '/inicio-a-tu-gusto', element: <HomeLayoutPage /> },
       { path: '/debes', element: <OwedPage /> },
       { path: '/niveles', element: <LevelsPage /> },

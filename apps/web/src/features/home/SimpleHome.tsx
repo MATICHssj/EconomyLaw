@@ -87,7 +87,7 @@ export function SimpleHome() {
       >
         {showPerDay ? (
           <>
-            <p className="text-lg text-muted">Hoy puedes gastar</p>
+            <p className="text-lg text-muted">Disponible hoy</p>
             <Money cents={f.safe.perDayCents} className="block text-5xl font-extrabold text-ink" />
             <p className="mt-1 text-muted">
               {f.nextIncome
@@ -131,7 +131,7 @@ export function SimpleHome() {
           onClick={() => openCapture('me pagaron ')}
         />
         <BigButton icon={CalendarClock} label="Lo que debo pagar" to="/pagos" />
-        <BigButton icon={List} label="En qué gasté" to="/movimientos" />
+        <BigButton icon={List} label="En qué se fue" to="/movimientos" />
       </div>
 
       {nextPay && (

@@ -1,20 +1,21 @@
-import { useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import { NAV_CHOICES } from '@fina/core';
-import { NavLink, useLocation } from 'react-router';
+import { NavLink, useLocation, useNavigate } from 'react-router';
 import {
   CalendarClock,
   Download,
   Home,
   LayoutGrid,
   ListOrdered,
-  PiggyBank,
   Plus,
   RefreshCw,
 } from 'lucide-react';
 import { useFeatures } from '@/lib/features';
-import { useLabels } from '@/lib/destinations';
+import { SECTIONS, useLabels } from '@/lib/destinations';
+import { hasCloud } from '@/config';
+import { useSession } from '@/stores/session';
 import { useData } from '@/stores/data';
-import { iconFromValue } from './icons';
+import { EmojiIcon, iconFromValue } from './icons';
 import { useUI } from '@/stores/ui';
 import { cx } from './ui';
 import { Logo } from './Logo';
@@ -30,11 +31,54 @@ interface NavItem {
   icon: typeof Home;
 }
 
+/** En computadora hay lugar para tener tus cuentas a un clic, sin pasar por Más. */
+const DESK = [
+  '/cuentas',
+  '/tarjetas',
+  '/debes',
+  '/pagos',
+  '/presupuesto',
+  '/mes-a-mes',
+  '/hojas',
+  '/metas',
+  '/inversiones',
+  '/reportes',
+  '/importar',
+];
+const TILES = new Map(SECTIONS.flatMap((s) => s.tiles).map((t) => [t.to, t]));
+
+/** Pantallas con tablas o columnas: aprovechan todo el ancho. */
+const WIDE = /^\/($|movimientos$|mes-a-mes$|hojas\/)/;
+
+/** Atajos de teclado en computadora: N anota y / busca en tus movimientos. */
+function useShortcuts() {
+  const nav = useNavigate();
+  const openCapture = useUI((s) => s.openCapture);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      if (el.closest?.('input, textarea, select, [contenteditable]')) return;
+      if (document.querySelector('[role="dialog"]') || useUI.getState().locked) return;
+      if (e.key.toLowerCase() === 'n') {
+        e.preventDefault();
+        openCapture();
+      } else if (e.key === '/') {
+        e.preventDefault();
+        void nav('/movimientos');
+        setTimeout(() => document.getElementById('buscar-movimientos')?.focus(), 80);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [nav, openCapture]);
+}
+
 function useNavItems(): NavItem[] {
   const on = useFeatures();
-  // Aprende vive en Más; en su lugar, lo que tienes que pagar (útil desde el primer día).
-  const third: NavItem = on('budgets')
-    ? { to: '/presupuesto', label: 'Presupuesto', icon: PiggyBank }
+  // Aprende vive en Más; en su lugar, la agenda: qué toca pagar y cuándo (útil desde el primer día).
+  const third: NavItem = on('calendar')
+    ? { to: '/calendario', label: 'Agenda', icon: CalendarClock }
     : { to: '/pagos', label: 'Pagos', icon: CalendarClock };
   const chosen = useData((s) => s.settings.nav);
   const named = useLabels();
@@ -45,10 +89,7 @@ function useNavItems(): NavItem[] {
     const icon = to === '/movimientos' ? ListOrdered : (iconFromValue(c.icon) ?? LayoutGrid);
     return [{ to, label: c.label, icon }];
   });
-  const usual: NavItem[] = [
-    { to: '/movimientos', label: 'Movimientos', icon: ListOrdered },
-    third,
-  ];
+  const usual: NavItem[] = [{ to: '/movimientos', label: 'Movimientos', icon: ListOrdered }, third];
   const middle = [...mine, ...usual.filter((u) => !mine.some((m) => m.to === u.to))]
     .slice(0, 2)
     .map((x) => ({ ...x, label: named(x.to, x.label) }));
@@ -67,6 +108,15 @@ export function Layout({ children }: { children: ReactNode }) {
   const swUpdate = useUI((s) => s.swUpdate);
   const loc = useLocation();
   useScrollManagement();
+  useShortcuts();
+  const on = useFeatures();
+  const named = useLabels();
+  const user = useSession((s) => s.user);
+  const mode = useSession((s) => s.mode);
+  const desk = DESK.flatMap((to) => {
+    const t = TILES.get(to);
+    return t && (!t.feature || on(t.feature)) && !items.some((i) => i.to === to) ? [t] : [];
+  });
   const showDesktopCapture = loc.pathname !== '/';
 
   return (
@@ -78,7 +128,7 @@ export function Layout({ children }: { children: ReactNode }) {
         Saltar al contenido
       </a>
       {/* Barra lateral (escritorio) */}
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-surface px-4 py-5 lg:flex">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col overflow-y-auto border-r border-line bg-surface px-4 py-5 lg:flex">
         <div className="mb-6 px-2">
           <Logo />
         </div>
@@ -88,6 +138,9 @@ export function Layout({ children }: { children: ReactNode }) {
           className="mb-5 flex items-center justify-center gap-2 rounded-xl bg-accent-600 px-4 py-3 font-semibold text-white shadow-sm shadow-accent-600/30 transition hover:bg-accent-700"
         >
           <Plus className="h-5 w-5" /> Anotar
+          <kbd aria-hidden className="rounded bg-white/20 px-1.5 text-xs font-medium">
+            N
+          </kbd>
         </button>
         <nav aria-label="Principal" className="space-y-1">
           {items.map((it) => (
@@ -108,15 +161,51 @@ export function Layout({ children }: { children: ReactNode }) {
             </NavLink>
           ))}
         </nav>
+        {desk.length > 0 && (
+          <nav aria-label="Tus finanzas" className="mt-5 mb-4 space-y-0.5">
+            <p className="px-3 pb-1 text-xs font-semibold tracking-wide text-muted uppercase">
+              Tus finanzas
+            </p>
+            {desk.map((t) => (
+              <NavLink
+                key={t.to}
+                to={t.to}
+                end={t.to === '/tarjetas'}
+                className={({ isActive }) =>
+                  cx(
+                    'flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm font-medium transition',
+                    isActive
+                      ? 'bg-accent-50 text-accent-700 dark:bg-accent-950/60 dark:text-accent-200'
+                      : 'text-muted hover:bg-surface-2 hover:text-ink',
+                  )
+                }
+              >
+                <EmojiIcon emoji={t.emoji} className="h-4 w-4 shrink-0" />
+                <span className="truncate">{named(t.to, t.label)}</span>
+              </NavLink>
+            ))}
+          </nav>
+        )}
+        {hasCloud() && (
+          <NavLink
+            to="/ajustes"
+            className="mt-auto mb-2 truncate rounded-xl px-3 py-2 text-sm font-medium text-muted hover:bg-surface-2 hover:text-ink"
+          >
+            {mode === 'firebase' ? user?.email || 'Tu cuenta' : 'Iniciar sesión'}
+          </NavLink>
+        )}
         {!isInstalled() && (
           <NavLink
             to="/instalar"
-            className="mt-auto mb-3 flex items-center gap-3 rounded-xl px-3 py-2.5 font-medium text-muted transition hover:bg-surface-2 hover:text-ink"
+            className={cx(
+              !hasCloud() && 'mt-auto',
+              'mb-3 flex items-center gap-3 rounded-xl px-3 py-2.5 font-medium text-muted transition hover:bg-surface-2 hover:text-ink',
+            )}
           >
             <Download className="h-5 w-5" /> Instalar la app
           </NavLink>
         )}
-        <div className={cx('px-2 text-xs text-muted', isInstalled() && 'mt-auto')}>
+        <div className={cx('px-2 text-xs text-muted', isInstalled() && !hasCloud() && 'mt-auto')}>
           Hecho en México 🇲🇽 · Tus datos son tuyos
         </div>
       </aside>
@@ -138,7 +227,10 @@ export function Layout({ children }: { children: ReactNode }) {
         )}
         <main
           id="main"
-          className="mx-auto w-full max-w-3xl px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:max-w-5xl lg:px-8 lg:pt-6 lg:pb-10"
+          className={cx(
+            'mx-auto w-full max-w-3xl px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:px-8 lg:pt-6 lg:pb-10',
+            WIDE.test(loc.pathname) ? 'lg:max-w-[90rem]' : 'lg:max-w-5xl',
+          )}
         >
           {showDesktopCapture && (
             <div className="mb-4 hidden lg:block">

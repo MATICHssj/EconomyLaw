@@ -41,9 +41,9 @@ test('deslizar a los lados cambia de sección (sin chocar con las filas)', async
   await expect(page).toHaveURL(/#\/movimientos$/);
   await expect(page.getByRole('button', { name: 'Borrar' }).first()).toBeVisible();
 
-  // Movimientos → Pagos (en el título) y de regreso con swipe a la derecha
+  // Movimientos → Agenda (en el título) y de regreso con swipe a la derecha
   await swipe(page, 330, 60, 40);
-  await expect(page).toHaveURL(/#\/pagos$/);
+  await expect(page).toHaveURL(/#\/calendario$/);
   await swipe(page, 60, 330, 40);
   await expect(page).toHaveURL(/#\/movimientos$/);
 

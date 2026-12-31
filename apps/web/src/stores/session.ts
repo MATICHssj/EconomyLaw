@@ -100,7 +100,14 @@ export const useSession = create<SessionState>((set, get) => ({
       const fb = await import('@/lib/firebase');
       const { FirebaseBackend } = await import('@/lib/backend/firebase');
       authUnsub?.();
-      authUnsub = fb.watchAuth((user) => {
+      let turn = 0;
+      authUnsub = fb.watchAuth(async (user) => {
+        const mine = ++turn;
+        if (user?.emailVerified) {
+          await fb.ensureVerifiedToken(user);
+          // Mientras tanto saliste o entró otra cuenta: manda lo más nuevo.
+          if (mine !== turn) return;
+        }
         if (user && !user.emailVerified) {
           // Sin correo confirmado no se abren tus datos (las reglas tampoco lo permiten).
           writeMode('firebase');

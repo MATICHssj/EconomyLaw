@@ -268,7 +268,7 @@ export default function SettingsPage() {
         <CardTitle>Apariencia</CardTitle>
         <Toggle
           label="Modo sencillo"
-          description="Letras grandes y en Inicio solo lo esencial: cuánto puedes gastar y 4 botones."
+          description="Letras grandes y en Inicio solo lo esencial: cuánto tienes disponible y 4 botones."
           checked={settings.simpleMode}
           onChange={(v) => void updateSettings({ simpleMode: v })}
         />
@@ -539,7 +539,7 @@ export default function SettingsPage() {
           <span className="min-w-0 flex-1">
             <span className="block font-semibold text-ink">Resumen de tus finanzas</span>
             <span className="block text-xs text-muted">
-              Todo junto y fácil de leer. Eliges el periodo y si quieres lo que gastaste, lo que
+              Todo junto y fácil de leer. Eliges el periodo y si quieres lo que utilizaste, lo que
               recibiste o todo, y lo bajas en Excel.
             </span>
           </span>

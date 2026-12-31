@@ -5,6 +5,7 @@ import {
   formatLongDate,
   formatMonthKey,
   toCsv,
+  type MonthGrid,
   type Report,
   type Transaction,
 } from '@fina/core';
@@ -136,6 +137,34 @@ export async function exportTransactionsXlsx(txs: Transaction[]) {
   await saveFile(blob, `fina-movimientos-${new Date().toISOString().slice(0, 10)}.xlsx`);
 }
 
+/** La tabla "Mes a mes" tal como se ve, con montos que Excel puede sumar. */
+export async function exportMonthGridXlsx(g: MonthGrid, name: (id: string) => string) {
+  const { default: writeXlsxFile } = await import('write-excel-file');
+  const bold = { fontWeight: 'bold' as const };
+  const row = (label: string, cents: number[], total: number, extra = {}) => [
+    { type: String, value: label, ...extra },
+    ...[...cents, total].map((c) => ({
+      type: Number,
+      value: c / 100,
+      format: '#,##0.00',
+      ...extra,
+    })),
+  ];
+  const data = [
+    ['Categoría', ...g.months.map((m) => formatMonthKey(m, false)), 'Total'].map((value) => ({
+      type: String,
+      value,
+      ...bold,
+    })),
+    row('Te entró', g.incomeCents, g.totals.incomeCents, bold),
+    ...g.rows.map((r) => row(name(r.categoryId), r.cents, r.totalCents)),
+    row('Utilizado', g.spentCents, g.totals.spentCents, bold),
+    row('Te quedó', g.leftCents, g.totals.leftCents, bold),
+  ];
+  const blob = (await writeXlsxFile(data as never, { buffer: false } as never)) as unknown as Blob;
+  await saveFile(blob, `fina-mes-a-mes-${g.year}.xlsx`);
+}
+
 /** Respaldo completo: todos tus datos en JSON (para llevártelos a donde quieras). */
 export async function exportAllJson() {
   const s = useData.getState();
@@ -190,8 +219,8 @@ export function snoozeBackup(days = 14) {
 // ——————————————————— Resumen en Excel ———————————————————
 
 const SCOPE_LABELS: Record<Report['scope'], string> = {
-  all: 'Todo (lo que te entró y lo que gastaste)',
-  expenses: 'Solo lo que gastaste',
+  all: 'Todo (lo que te entró y lo que utilizaste)',
+  expenses: 'Solo lo que utilizaste',
   income: 'Solo lo que te entró',
 };
 
@@ -233,7 +262,7 @@ export async function exportReportXlsx(report: Report, balances: Record<string, 
   if (report.scope !== 'expenses')
     resumen.push([text('Te entró', true), money(report.incomeCents, true), null, null]);
   if (report.scope !== 'income') {
-    resumen.push([text('Gastaste', true), money(report.spentCents, true), null, null]);
+    resumen.push([text('Utilizado', true), money(report.spentCents, true), null, null]);
     resumen.push([text('Gasto diario promedio'), money(report.avgDailySpentCents), null, null]);
   }
   if (report.scope === 'all') {
@@ -277,7 +306,7 @@ export async function exportReportXlsx(report: Report, balances: Record<string, 
     );
   if (report.scope !== 'income') {
     section(
-      'Dónde más gastas',
+      'En qué se va más',
       ['Comercio', 'Monto', '% del gasto', 'Veces'],
       report.topMerchants.map((l) => [
         text(l.name),
@@ -299,7 +328,7 @@ export async function exportReportXlsx(report: Report, balances: Record<string, 
   }
 
   const porMes: Cell[][] = [
-    [text('Mes', true), text('Te entró', true), text('Gastaste', true), text('Te quedó', true)],
+    [text('Mes', true), text('Te entró', true), text('Utilizado', true), text('Te quedó', true)],
     ...report.byMonth.map((m) => [
       text(formatMonthKey(m.month)),
       money(m.incomeCents),

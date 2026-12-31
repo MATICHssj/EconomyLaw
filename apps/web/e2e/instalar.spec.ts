@@ -68,7 +68,7 @@ test('sin internet: abre, anota y guarda', async ({ page, context }) => {
   await expect(page.getByText(/Buen[oa]s/)).toBeVisible();
 
   await page.getByRole('button', { name: 'Anotar un gasto o ingreso' }).click();
-  await page.getByLabel('¿Qué gastaste o recibiste?').fill('elote 25');
+  await page.getByLabel('¿Qué pagaste o recibiste?').fill('elote 25');
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   await page.getByRole('link', { name: 'Movimientos', exact: true }).click();
   await expect(page.getByText('Elote').first()).toBeVisible();

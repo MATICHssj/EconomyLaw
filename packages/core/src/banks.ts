@@ -15,7 +15,7 @@ export interface BankGroup {
   owedCents: number;
   /** En el periodo: lo que te entró (sueldo, depósitos de otros). */
   inCents: number;
-  /** En el periodo: lo que gastaste o pagaste con esas cuentas. */
+  /** En el periodo: lo que utilizaste o pagaste con esas cuentas. */
   spentCents: number;
   /** En el periodo: lo que llegó desde otro banco tuyo. */
   movedInCents: number;

@@ -108,5 +108,5 @@ export const ACCOUNT_TYPE_ICONS: Record<AccountType, string> = {
 
 /** Cuentas de pasivo (su saldo representa lo que debes). */
 export const LIABILITY_TYPES = new Set<AccountType>(['credit', 'loan']);
-/** Cuentas de dinero disponible para gastar. */
+/** Cuentas de dinero disponible. */
 export const LIQUID_TYPES = new Set<AccountType>(['cash', 'debit', 'wallet', 'voucher']);

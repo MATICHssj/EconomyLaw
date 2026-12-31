@@ -3,7 +3,7 @@ import { useLocation, useNavigationType } from 'react-router';
 
 const VISITS_KEY = 'fina:visits';
 /** Pantallas que ya están en la barra de abajo: no cuentan como "lo que más usas". */
-const TAB_PATHS = new Set(['/', '/movimientos', '/presupuesto', '/pagos', '/mas']);
+const TAB_PATHS = new Set(['/', '/movimientos', '/calendario', '/mas']);
 
 /** Cuántas veces abriste cada pantalla (solo en este teléfono). */
 export function getVisits(): Record<string, number> {

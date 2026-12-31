@@ -14,7 +14,7 @@ interface Msg {
 
 const SUGGESTIONS = [
   '¿En qué se me va el dinero?',
-  '¿Cuánto gasté en Uber este mes?',
+  '¿Cuánto llevo en Uber este mes?',
   '¿Me alcanza para unos tenis de 1800?',
   '¿Cómo voy con mi presupuesto de comida?',
   '¿Cuánto debo?',

@@ -7,12 +7,13 @@ import { useUI } from '@/stores/ui';
 import { cx } from '@/components/ui';
 import { defaultWhose } from '@/features/household/usePartner';
 import { EntryPreview } from './EntryPreview';
+import { ReminderPreview } from './ReminderPreview';
 import { useCapture, useExamples } from './useCapture';
 
 /** Barra de captura siempre visible: escribe "galleta 30" y Enter. */
 export function QuickCaptureBar({ autoFocus }: { autoFocus?: boolean }) {
   const examples = useExamples();
-  const { text, setText, entries, problems, submit } = useCapture();
+  const { text, setText, entries, reminders, ready, asExpense, problems, submit } = useCapture();
   const household = useData((s) => s.household);
   const spaceFilter = useData((s) => s.spaceFilter);
   const speech = useSpeech((t) => setText(t));
@@ -77,17 +78,20 @@ export function QuickCaptureBar({ autoFocus }: { autoFocus?: boolean }) {
             <Mic className="h-5 w-5" />
           </button>
         )}
-        {entries.length > 0 && (
+        {ready && (
           <button
             type="submit"
             className="flex items-center gap-1 rounded-xl bg-accent-600 px-3 py-2 text-sm font-semibold text-white"
           >
-            Guardar <CornerDownLeft className="h-4 w-4" />
+            {reminders.length ? 'Agendar' : 'Guardar'} <CornerDownLeft className="h-4 w-4" />
           </button>
         )}
       </form>
       {text && (
         <div className="mt-2 space-y-2" aria-live="polite">
+          {reminders.map((r, i) => (
+            <ReminderPreview key={i} reminder={r} onExpense={asExpense} />
+          ))}
           {entries.map((e, i) => (
             <EntryPreview key={i} entry={e} compact />
           ))}

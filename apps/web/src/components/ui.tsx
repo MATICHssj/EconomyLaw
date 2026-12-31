@@ -2,6 +2,7 @@ import {
   forwardRef,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type ButtonHTMLAttributes,
@@ -11,9 +12,9 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { ChevronLeft, ChevronRight, CircleHelp, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CircleHelp, Plus, X } from 'lucide-react';
 import { lessonForPath } from '@/features/academy/help';
-import { formatMoney } from '@fina/core';
+import { formatMoney, isSum, sumExpression } from '@fina/core';
 import { useData } from '@/stores/data';
 import { useUI } from '@/stores/ui';
 import { EmojiIcon } from './icons';
@@ -378,32 +379,82 @@ export function MoneyInput({
   autoFocus?: boolean;
   id?: string;
 }) {
+  const autoId = useId();
+  const inputId = id ?? autoId;
   const [text, setText] = useState(value ? String(value / 100) : '');
   const last = useRef(value);
-  useEffect(() => {
+  const input = useRef<HTMLInputElement>(null);
+  // Un monto sugerido (no escrito por ti) se reemplaza al escribir; nunca se le pega lo nuevo.
+  const suggested = useRef(value !== 0);
+  useLayoutEffect(() => {
     if (value !== last.current) {
       setText(value ? String(value / 100) : '');
       last.current = value;
+      suggested.current = value !== 0;
     }
   }, [value]);
+  useLayoutEffect(() => {
+    if (suggested.current && document.activeElement === input.current) input.current?.select();
+  }, [text]);
+  const type = (raw: string) => {
+    // Se puede escribir como en Excel: 80+40.
+    const t = raw
+      .replace(/[−–]/g, '-')
+      .replace(/[^\d.,+-]/g, '')
+      .replace(/^[+-]+/, '');
+    suggested.current = false;
+    setText(t);
+    const cents = Math.max(0, sumExpression(t) ?? 0);
+    last.current = cents;
+    onChange(cents);
+  };
+  const sum = isSum(text);
   return (
-    <Input
-      id={id}
+    <Field
       label={label}
-      hint={hint}
-      inputMode="decimal"
-      autoFocus={autoFocus}
-      placeholder="$0"
-      value={text}
-      onChange={(e) => {
-        const t = e.target.value.replace(/[^\d.,]/g, '');
-        setText(t);
-        const n = Number(t.replace(/,/g, ''));
-        const cents = Number.isFinite(n) ? Math.round(n * 100) : 0;
-        last.current = cents;
-        onChange(cents);
-      }}
-    />
+      htmlFor={inputId}
+      hint={
+        sum ? (
+          <span aria-live="polite">
+            Suma <b className="text-ink">{formatMoney(Math.max(0, sumExpression(text) ?? 0))}</b>
+          </span>
+        ) : (
+          hint
+        )
+      }
+    >
+      <div className="relative">
+        <input
+          ref={input}
+          id={inputId}
+          className={cx(inputCls, 'pr-11')}
+          inputMode="decimal"
+          autoFocus={autoFocus}
+          placeholder="$0"
+          autoComplete="off"
+          value={text}
+          onChange={(e) => type(e.target.value)}
+          onClick={(e) => suggested.current && e.currentTarget.select()}
+          onFocus={(e) => suggested.current && e.currentTarget.select()}
+        />
+        {/* El teclado de números del teléfono no trae el "+". */}
+        {/\d$/.test(text) && (
+          <button
+            type="button"
+            aria-label="Sumar otro monto"
+            title="Sumar otro monto"
+            onPointerDown={(e) => e.preventDefault()}
+            onClick={() => {
+              type(`${text}+`);
+              input.current?.focus();
+            }}
+            className="absolute top-1/2 right-1 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink"
+          >
+            <Plus className="h-4 w-4" aria-hidden />
+          </button>
+        )}
+      </div>
+    </Field>
   );
 }
 
@@ -703,6 +754,8 @@ export function Sheet({
     document.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
     const timer = setTimeout(() => {
+      // Si ya estás escribiendo en un campo de esta ventana, no te quita el cursor.
+      if (ref.current?.contains(document.activeElement)) return;
       const el = focusFirstField
         ? ref.current?.querySelector<HTMLElement>(
             '[autofocus], input, select, textarea, button:not([data-close])',

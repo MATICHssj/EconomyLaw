@@ -57,7 +57,8 @@ export default function AutoSavePage() {
           .filter((g) => g.kind === 'savings')
           .reduce((s, g) => s + g.pct, 0)
       : 0;
-  const pcts = splitSave && !PCTS.includes(splitSave) ? [...PCTS, splitSave].sort((a, b) => a - b) : PCTS;
+  const pcts =
+    splitSave && !PCTS.includes(splitSave) ? [...PCTS, splitSave].sort((a, b) => a - b) : PCTS;
   const pf = saving.payFirst;
   const ru = saving.roundUp;
   const pfTarget: SaveTarget = hasSaveTarget(pf) ? pf : fallback;
@@ -84,18 +85,25 @@ export default function AutoSavePage() {
           <PiggyBank className="mx-auto h-10 w-10 text-accent-600" strokeWidth={1.5} aria-hidden />
           <p className="font-semibold text-ink">Primero, un lugar para tu ahorro</p>
           <p className="text-sm text-muted">
-            Lo que apartes se va a una cuenta de ahorro o a una meta. Crea una cuenta “Ahorro” con un
-            toque (luego le cambias el nombre).
+            Lo que apartes se va a una cuenta de ahorro o a una meta. Crea una cuenta “Ahorro” con
+            un toque (luego le cambias el nombre).
           </p>
           <div className="flex flex-wrap justify-center gap-2">
             <Button
               onClick={() =>
-                void saveDoc('accounts', newAccount({ name: 'Ahorro', type: 'savings' }), 'Cuenta de ahorro creada')
+                void saveDoc(
+                  'accounts',
+                  newAccount({ name: 'Ahorro', type: 'savings' }),
+                  'Cuenta de ahorro creada',
+                )
               }
             >
               Crear cuenta de ahorro
             </Button>
-            <Link to="/metas" className="inline-flex h-11 items-center px-3 font-semibold text-accent-700">
+            <Link
+              to="/metas"
+              className="inline-flex h-11 items-center px-3 font-semibold text-accent-700"
+            >
               Crear una meta
             </Link>
           </div>
@@ -114,7 +122,8 @@ export default function AutoSavePage() {
       <Card className="space-y-3">
         <CardTitle>
           <span className="flex items-center gap-2">
-            <Wallet className="h-5 w-5 text-accent-600" strokeWidth={1.75} aria-hidden /> Págate primero
+            <Wallet className="h-5 w-5 text-accent-600" strokeWidth={1.75} aria-hidden /> Págate
+            primero
           </span>
         </CardTitle>
         <Toggle
@@ -136,10 +145,16 @@ export default function AutoSavePage() {
         {pf.enabled && (
           <>
             <div>
-              <p className="mb-1.5 text-sm font-medium text-ink">¿Cuánto apartas de cada ingreso?</p>
+              <p className="mb-1.5 text-sm font-medium text-ink">
+                ¿Cuánto apartas de cada ingreso?
+              </p>
               <div className="flex flex-wrap gap-2">
                 {pcts.map((p) => (
-                  <Chip key={p} active={pf.pct === p} onClick={() => set({ payFirst: { ...pf, pct: p } })}>
+                  <Chip
+                    key={p}
+                    active={pf.pct === p}
+                    onClick={() => set({ payFirst: { ...pf, pct: p } })}
+                  >
                     {p} %{p === splitSave ? ' (tu reparto)' : ''}
                   </Chip>
                 ))}
@@ -154,12 +169,16 @@ export default function AutoSavePage() {
             {targetSelect(pfTarget, (t) => set({ payFirst: { ...pf, ...t } }))}
             <p className="text-sm text-muted">
               Ejemplo: te cae tu quincena de $8,000 → apartamos{' '}
-              <Money cents={Math.round((800_000 * pf.pct) / 100)} className="font-semibold text-ink" />.
+              <Money
+                cents={Math.round((800_000 * pf.pct) / 100)}
+                className="font-semibold text-ink"
+              />
+              .
               {payFirstMonth > 0 && (
                 <>
                   {' '}
-                  Este mes llevas <Money cents={payFirstMonth} className="font-semibold text-income" />{' '}
-                  apartados.
+                  Este mes llevas{' '}
+                  <Money cents={payFirstMonth} className="font-semibold text-income" /> apartados.
                 </>
               )}
             </p>
@@ -170,7 +189,8 @@ export default function AutoSavePage() {
       <Card className="space-y-3">
         <CardTitle>
           <span className="flex items-center gap-2">
-            <Coins className="h-5 w-5 text-accent-600" strokeWidth={1.75} aria-hidden /> Alcancía de redondeo
+            <Coins className="h-5 w-5 text-accent-600" strokeWidth={1.75} aria-hidden /> Alcancía de
+            redondeo
           </span>
         </CardTitle>
         <Toggle
@@ -194,14 +214,18 @@ export default function AutoSavePage() {
               <p className="mb-1.5 text-sm font-medium text-ink">Redondear a</p>
               <div className="flex flex-wrap gap-2">
                 {ROUND_UP_STEPS.map((st) => (
-                  <Chip key={st} active={ru.step === st} onClick={() => set({ roundUp: { ...ru, step: st } })}>
+                  <Chip
+                    key={st}
+                    active={ru.step === st}
+                    onClick={() => set({ roundUp: { ...ru, step: st } })}
+                  >
                     ${st}
                   </Chip>
                 ))}
               </div>
               <p className="mt-1.5 text-sm text-muted">
-                Un café de $43 → ${43 + roundUpOf(4300, ru.step) / 100}: ${roundUpOf(4300, ru.step) / 100} a tu
-                alcancía.
+                Un café de $43 → ${43 + roundUpOf(4300, ru.step) / 100}: $
+                {roundUpOf(4300, ru.step) / 100} a tu alcancía.
               </p>
             </div>
             {targetSelect(ruTarget, (t) => set({ roundUp: { ...ru, ...t } }))}
@@ -234,8 +258,8 @@ export default function AutoSavePage() {
       <Card className="space-y-2">
         <CardTitle>
           <span className="flex items-center gap-2">
-            <PiggyBank className="h-5 w-5 text-accent-600" strokeWidth={1.75} aria-hidden /> Lo que te
-            sobró del mes
+            <PiggyBank className="h-5 w-5 text-accent-600" strokeWidth={1.75} aria-hidden /> Lo que
+            te sobró del mes
           </span>
         </CardTitle>
         <Toggle
@@ -249,12 +273,12 @@ export default function AutoSavePage() {
       <Link to="/deseos" className="block">
         <Card className="flex items-center gap-3 transition hover:border-accent-300">
           <div className="min-w-0 flex-1">
-            <p className="font-semibold text-ink">Lista de deseos y lo que no gasté</p>
+            <p className="font-semibold text-ink">Lista de deseos y lo que no compré</p>
             <p className="text-sm text-muted">
               {notSpent > 0 ? (
                 <>
-                  Llevas <Money cents={notSpent} className="font-semibold text-income" /> que decidiste no
-                  gastar.
+                  Llevas <Money cents={notSpent} className="font-semibold text-income" /> que
+                  decidiste no comprar.
                 </>
               ) : (
                 'Espera unos días antes de comprar.'

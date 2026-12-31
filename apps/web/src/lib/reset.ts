@@ -38,6 +38,8 @@ const LOCAL_PROGRESS = [
   'fina:last-backup',
   'fina:backup-snooze',
   'fina:car',
+  'fina:invertir',
+  'fina:plazo',
   'fina:charges-ok',
   'fina:visits',
   'fina:insights-hidden',

@@ -150,7 +150,7 @@ export function IncomeSplitCard() {
           <Money cents={save} className="font-semibold text-income" />
         </li>
         <li className="flex justify-between gap-2">
-          <span className="text-muted">Libre para gastar · ~{days} días</span>
+          <span className="text-muted">Disponible · ~{days} días</span>
           <span className="font-semibold text-ink">
             <Money cents={free} /> <span className="text-xs font-normal text-muted">(</span>
             <Money cents={Math.round(free / days)} className="text-xs font-normal text-muted" />
@@ -260,7 +260,7 @@ export function MonthCloseCard() {
           <Money cents={r.incomeCents} className="font-bold text-ink" />
         </div>
         <div>
-          <p className="text-xs text-muted">Gastaste</p>
+          <p className="text-xs text-muted">Utilizado</p>
           <Money cents={r.spentCents} className="font-bold text-ink" />
         </div>
         <div>
@@ -275,13 +275,14 @@ export function MonthCloseCard() {
       <p className="text-sm text-muted">
         {top && (
           <>
-            Donde más gastaste: <b className="text-ink">{top.name}</b> (<Money cents={top.cents} />
+            En lo que más se fue: <b className="text-ink">{top.name}</b> (
+            <Money cents={top.cents} />
             ).{' '}
           </>
         )}
         {diff !== null && Math.abs(diff) >= 3 && (
           <>
-            Gastaste {Math.abs(diff)} % {diff < 0 ? 'menos' : 'más'} que el mes anterior .
+            Utilizaste {Math.abs(diff)} % {diff < 0 ? 'menos' : 'más'} que el mes anterior .
           </>
         )}
       </p>
@@ -289,7 +290,7 @@ export function MonthCloseCard() {
         <div className="space-y-2 rounded-xl bg-emerald-50 p-3 dark:bg-emerald-950/40">
           <p className="text-sm text-ink">
             Te sobraron <Money cents={leftover} className="font-semibold" />. ¿Los mandas a{' '}
-            {saveTargetLabel(target, accounts, goals)} antes de que se gasten?
+            {saveTargetLabel(target, accounts, goals)} antes de que se usen?
           </p>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" onClick={() => sendLeftover(leftover)}>

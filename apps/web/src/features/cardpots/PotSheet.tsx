@@ -298,6 +298,13 @@ export function PotSheet({
           hint="Solo lo que no has anotado como compra en Fina. Ya debe estar dentro del saldo de la tarjeta."
         />
         <Input
+          label="¿Para cuándo lo quieren terminar? (opcional)"
+          type="date"
+          value={d.dueDate ?? ''}
+          onChange={(e) => setD((x) => ({ ...x, dueDate: e.target.value || undefined }))}
+          hint="Fina te dice cuánto abonar cada mes."
+        />
+        <Input
           label="Nota (opcional)"
           value={d.note ?? ''}
           maxLength={300}

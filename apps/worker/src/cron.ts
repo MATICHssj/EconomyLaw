@@ -164,7 +164,7 @@ async function runForUser(deps: CronDeps, uid: string, today: string, now: Date)
       const top = topEntries(s.byCategory, 1)[0];
       const c = top ? categories.find((x) => x.id === top[0]) : undefined;
       const pct = top ? Math.round((top[1] / s.spentCents) * 100) : 0;
-      const body = `Esta semana gastaste ${formatMoney(s.spentCents)}${c ? `, sobre todo en ${c.name.toLowerCase()} (${pct} %)` : ''}.`;
+      const body = `Esta semana utilizaste ${formatMoney(s.spentCents)}${c ? `, sobre todo en ${c.name.toLowerCase()} (${pct} %)` : ''}.`;
       await notify(`week:${today}`, '📊 Tu resumen semanal', body, '/#/reportes');
       // Por WhatsApp solo si escribió en las últimas 24 h (mensaje de servicio gratuito).
       if (deps.wa && (await kv.get(`lastSeen:${uid}`))) {

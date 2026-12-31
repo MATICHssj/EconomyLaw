@@ -1,7 +1,13 @@
-import { useState } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { ChevronRight, Plus, Scale } from 'lucide-react';
-import type { CardBreakdown, PotSummary } from '@fina/core';
+import { ChevronRight, Plus, Scale, Send, SlidersHorizontal } from 'lucide-react';
+import {
+  cardPartsOf,
+  owesMessage,
+  type CardBreakdown,
+  type CardPart,
+  type PotSummary,
+} from '@fina/core';
 import {
   Button,
   Card,
@@ -11,13 +17,20 @@ import {
   Money,
   PageHeader,
   ProgressBar,
+  Sheet,
   Tip,
 } from '@/components/ui';
 import { AccountIcon } from '@/components/icons';
 import { OwnerLabel } from '@/features/household/OwnerField';
 import { useCardPots } from '@/lib/cardpots';
+import { shareText } from '@/lib/share';
+import { useData } from '@/stores/data';
+import { CardWays } from './CardWays';
+import { WhereCard } from './WhereCard';
 import { MatchSheet } from './MoneySheets';
+import { ImportPots } from './ImportPots';
 import { PotSheet } from './PotSheet';
+import { SetAsideCard } from './SetAsideCard';
 
 const potPath = (id: string) => `/tarjetas/quien-debe/${id}`;
 
@@ -27,7 +40,9 @@ const potPath = (id: string) => `/tarjetas/quien-debe/${id}`;
  */
 export default function CardPotsPage() {
   const o = useCardPots();
+  const saved = useData((x) => x.settings.cardParts);
   const [adding, setAdding] = useState(false);
+  const [choosing, setChoosing] = useState(false);
   const [matching, setMatching] = useState<CardBreakdown | null>(null);
   const [showDone, setShowDone] = useState(false);
   const active = o.pots.filter((p) => !p.pot.archived);
@@ -45,6 +60,89 @@ export default function CardPotsPage() {
         />
       </div>
     );
+
+  const parts = cardPartsOf(saved);
+  const splits = parts.some((x) => x === 'people' || x === 'pots');
+  const sections: Record<CardPart, () => ReactNode> = {
+    where: () => o.money.map((g) => <WhereCard key={g.cards[0]!.id} group={g} cards={o.cards} />),
+    aside: () =>
+      parts.includes('where') ? null : <SetAsideCard cards={o.cards} setAsides={o.setAsides} />,
+    people: () => (
+      <>
+        {o.people.length > 0 && (
+          <Card>
+            <CardTitle>Por persona</CardTitle>
+            <ul className="divide-y divide-line">
+              {o.people.map((p) => (
+                <li key={p.key} className="py-2.5">
+                  <div className="flex justify-between gap-3">
+                    <span className="min-w-0 truncate font-medium text-ink">
+                      {p.isMe ? 'Tú (de lo repartido)' : p.name}
+                    </span>
+                    <Money cents={Math.abs(p.cents)} className="font-bold text-ink" />
+                  </div>
+                  {!p.isMe && p.cents > 0 && (
+                    <button
+                      type="button"
+                      aria-label={`Mandarle la cuenta a ${p.name}`}
+                      onClick={() => shareText(owesMessage(p))}
+                      className="float-right -mr-2 inline-flex min-h-9 items-center gap-1.5 px-2 text-sm font-semibold text-accent-700"
+                    >
+                      <Send className="h-4 w-4" aria-hidden /> Mandar cuenta
+                    </button>
+                  )}
+                  <p className="text-xs text-muted">
+                    {p.cents < 0 && 'Pagó de más · '}
+                    {p.items.map((i, n) => (
+                      <span key={i.potId}>
+                        {n > 0 && ' · '}
+                        <Link to={potPath(i.potId)} className="underline-offset-2 hover:underline">
+                          {i.name} <Money cents={i.cents} />
+                        </Link>
+                      </span>
+                    ))}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+      </>
+    ),
+    pots: () => (
+      <>
+        {active.length > 0 && (
+          <Card>
+            <CardTitle>Personas y cosas</CardTitle>
+            <PotList pots={active} />
+          </Card>
+        )}
+
+        {done.length > 0 && (
+          <Card>
+            <button
+              type="button"
+              className="w-full text-left text-sm font-semibold text-accent-700"
+              aria-expanded={showDone}
+              onClick={() => setShowDone((v) => !v)}
+            >
+              {showDone ? 'Ocultar' : 'Ver'} lo ya terminado ({done.length})
+            </button>
+            {showDone && <PotList pots={done} />}
+          </Card>
+        )}
+      </>
+    ),
+    cards: () => (
+      <>
+        <h2 className="px-1 font-semibold text-ink">Por tarjeta</h2>
+        {o.cards.map((c) => (
+          <CardBlock key={c.account.id} card={c} onMatch={() => setMatching(c)} />
+        ))}
+      </>
+    ),
+    import: () => <ImportPots />,
+  };
 
   return (
     <div className="space-y-4">
@@ -75,7 +173,11 @@ export default function CardPotsPage() {
         </div>
       </Card>
 
-      {!o.pots.length && (
+      <Button block variant="secondary" onClick={() => setChoosing(true)}>
+        <SlidersHorizontal className="h-4 w-4" aria-hidden /> Cómo llevo mis tarjetas
+      </Button>
+
+      {!o.pots.length && splits && (
         <EmptyState
           emoji="i:people"
           title="Reparte el saldo de tu tarjeta"
@@ -84,64 +186,26 @@ export default function CardPotsPage() {
         />
       )}
 
-      {o.people.length > 0 && (
-        <Card>
-          <CardTitle>Por persona</CardTitle>
-          <ul className="divide-y divide-line">
-            {o.people.map((p) => (
-              <li key={p.key} className="py-2.5">
-                <div className="flex justify-between gap-3">
-                  <span className="min-w-0 truncate font-medium text-ink">
-                    {p.isMe ? 'Tú (de lo repartido)' : p.name}
-                  </span>
-                  <Money cents={Math.abs(p.cents)} className="font-bold text-ink" />
-                </div>
-                <p className="text-xs text-muted">
-                  {p.cents < 0 && 'Pagó de más · '}
-                  {p.items.map((i, n) => (
-                    <span key={i.potId}>
-                      {n > 0 && ' · '}
-                      <Link to={potPath(i.potId)} className="underline-offset-2 hover:underline">
-                        {i.name} <Money cents={i.cents} />
-                      </Link>
-                    </span>
-                  ))}
-                </p>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-
-      {active.length > 0 && (
-        <Card>
-          <CardTitle>Personas y cosas</CardTitle>
-          <PotList pots={active} />
-        </Card>
-      )}
-
-      <h2 className="px-1 font-semibold text-ink">Por tarjeta</h2>
-      {o.cards.map((c) => (
-        <CardBlock key={c.account.id} card={c} onMatch={() => setMatching(c)} />
+      {parts.map((id) => (
+        <Fragment key={id}>{sections[id]()}</Fragment>
       ))}
-
-      {done.length > 0 && (
-        <Card>
-          <button
-            type="button"
-            className="w-full text-left text-sm font-semibold text-accent-700"
-            aria-expanded={showDone}
-            onClick={() => setShowDone((v) => !v)}
-          >
-            {showDone ? 'Ocultar' : 'Ver'} lo ya terminado ({done.length})
-          </button>
-          {showDone && <PotList pots={done} />}
-        </Card>
-      )}
       <Tip>
         Una vez al mes compara cada tarjeta con la app de tu banco en <b>Cuadrar</b>. Cuando la
         diferencia es $0, sabes que no falta nada por anotar.
       </Tip>
+      <Sheet
+        open={choosing}
+        onClose={() => setChoosing(false)}
+        title="Cómo llevo mis tarjetas"
+        focusFirstField={false}
+        footer={
+          <Button block onClick={() => setChoosing(false)}>
+            Listo
+          </Button>
+        }
+      >
+        <CardWays />
+      </Sheet>
       <PotSheet open={adding} onClose={() => setAdding(false)} />
       <MatchSheet card={matching} onClose={() => setMatching(null)} />
     </div>

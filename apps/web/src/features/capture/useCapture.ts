@@ -1,28 +1,46 @@
 import { useMemo, useState } from 'react';
 import { examplesFor, profilePersonas, type Persona } from '@fina/core';
-import { parseMany, type ParsedEntry, type ParseResult } from '@fina/parser';
+import { parseMany, parseReminders, type ParsedEntry, type ParseResult } from '@fina/parser';
 import { hasWorker } from '@/config';
 import { aiCategorize } from '@/lib/api';
 import { commitEntries, parseContext, saveTransaction, type CommitOptions } from '@/lib/actions';
+import { saveReminders } from '@/lib/reminders';
 import { getDocs, useData } from '@/stores/data';
 
 /** Lógica compartida de captura: interpreta mientras escribes y guarda con Enter. */
 export function useCapture() {
-  const [text, setText] = useState('');
+  const [text, setTextState] = useState('');
+  /** Dijiste que "pagar luz 500 el 15" sí era un gasto ya hecho. */
+  const [asExpense, setAsExpense] = useState(false);
+  const setText = (t: string) => {
+    if (!t.trim()) setAsExpense(false);
+    setTextState(t);
+  };
   const rules = useData((s) => s.data.rules);
   const accounts = useData((s) => s.data.accounts);
   const loans = useData((s) => s.data.loans);
+  // "pagar luz 500 el 15" va a la agenda, no a tus gastos.
+  const reminders = useMemo(
+    () => (asExpense || !text.trim() ? [] : parseReminders(text, parseContext())),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [text, asExpense, accounts],
+  );
   const results: ParseResult[] = useMemo(() => {
-    if (!text.trim()) return [];
+    if (!text.trim() || reminders.length) return [];
     return parseMany(text, parseContext());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text, rules, accounts, loans]);
+  }, [text, reminders, rules, accounts, loans]);
   const entries = results
     .filter((r): r is { ok: true; entry: ParsedEntry } => r.ok)
     .map((r) => r.entry);
   const problems = results.filter((r) => !r.ok);
 
   async function submit(opts: CommitOptions = {}): Promise<boolean> {
+    if (reminders.length) {
+      await saveReminders(reminders, opts.space);
+      setText('');
+      return true;
+    }
     if (!entries.length) return false;
     const txs = await commitEntries(entries, opts);
     setText('');
@@ -42,7 +60,17 @@ export function useCapture() {
     return true;
   }
 
-  return { text, setText, results, entries, problems, submit };
+  return {
+    text,
+    setText,
+    results,
+    entries,
+    reminders,
+    ready: entries.length + reminders.length > 0,
+    asExpense: () => setAsExpense(true),
+    problems,
+    submit,
+  };
 }
 
 /** Ejemplos según tu tipo de persona (estudiante: "lonche 45"; trabajo: "+15000 quincena"…). */
@@ -59,6 +87,7 @@ export function useExamples(): string[] {
 export const EXAMPLES = [
   'galleta 30',
   'uber 85',
+  'pagar luz 500 el 15',
   'ayer tacos 120',
   '+15000 quincena',
   'netflix 299 cada mes',

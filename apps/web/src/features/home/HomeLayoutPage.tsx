@@ -45,7 +45,7 @@ export default function HomeLayoutPage() {
       <Card>
         <Toggle
           label="Modo sencillo"
-          description="Letras grandes y solo 4 botones: anotar un gasto, me entró dinero, lo que debo pagar y en qué gasté."
+          description="Letras grandes y solo 4 botones: anotar un gasto, me entró dinero, lo que debo pagar y en qué se fue."
           checked={settings.simpleMode}
           onChange={(v) => void updateSettings({ simpleMode: v })}
         />
@@ -145,7 +145,7 @@ export default function HomeLayoutPage() {
         <Card className="space-y-2">
           <CardTitle>Widget en tu teléfono (Android)</CardTitle>
           <p className="text-sm text-muted">
-            Ve cuánto puedes gastar hoy sin abrir la app, y anota un gasto con un toque.
+            Ve cuánto tienes disponible hoy sin abrir la app, y anota un gasto con un toque.
           </p>
           {isCapacitor() ? (
             <ol className="list-decimal space-y-1 pl-5 text-sm text-ink">

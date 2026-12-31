@@ -204,7 +204,7 @@ export function HouseholdSummary({
               <Money cents={m.fund.contributedCents} className="font-bold text-ink" />
             </div>
             <div className="rounded-xl bg-surface-2 p-2">
-              <div className="text-xs text-muted">Gastado</div>
+              <div className="text-xs text-muted">Utilizado</div>
               <Money cents={m.fund.spentCents} className="font-bold text-ink" />
             </div>
             <div className="rounded-xl bg-surface-2 p-2">

@@ -652,7 +652,7 @@ describe('ahorro automático', () => {
     expect(roundUpStatus(txs(), cfg).pendingCents).toBe(0);
   });
 
-  it('lista de deseos: "ya no lo quiero" se suma a lo que no gastaste', async () => {
+  it('lista de deseos: "ya no lo quiero" se suma a lo que no utilizaste', async () => {
     const { newWish, wishSummary } = await import('@fina/core');
     const { decideWish } = await import('@/features/saving/wishActions');
     const today = todayISO();
@@ -744,7 +744,7 @@ describe('Inicio a tu gusto, modo sencillo y widget', () => {
     expect(list.find((x) => x.id === 'numbers')?.hidden).toBe(false);
   });
 
-  it('el widget dice cuánto puedes gastar hoy y respeta "ocultar montos"', async () => {
+  it('el widget dice cuánto tienes disponible hoy y respeta "ocultar montos"', async () => {
     const { widgetContent } = await import('@/lib/widget');
     const { formatMoney } = await import('@fina/core');
     const base = {
@@ -758,7 +758,7 @@ describe('Inicio a tu gusto, modo sencillo y widget', () => {
     } as unknown as Parameters<typeof widgetContent>[0];
     const c = widgetContent(base, { privacy: false });
     expect(c).toEqual({
-      title: 'Puedes gastar hoy',
+      title: 'Disponible hoy',
       amount: formatMoney(45000),
       subtitle: 'hasta tu pago del 15',
     });
@@ -830,7 +830,7 @@ describe('avisos de Inicio', () => {
         id: 'over-income',
         tone: 'bad' as const,
         emoji: '🚨',
-        title: 'Gastas más de lo que te entra',
+        title: 'Utilizas más de lo que te entra',
       },
       { id: 'subs', tone: 'info' as const, emoji: '🔁', title: 'Tus suscripciones' },
     ];
@@ -986,9 +986,8 @@ describe('¿quién debe qué?', () => {
   const txs = () => useData.getState().data.transactions;
   it('repartir, abonar, cambiar partes, cuadrar con el banco y quitar', async () => {
     const { saveTransaction } = await import('@/lib/actions');
-    const { addPotCharge, addPotPayment, deletePot, matchBank, newMember, savePot } = await import(
-      '@/lib/cardpots'
-    );
+    const { addPotCharge, addPotPayment, deletePot, matchBank, newMember, savePot } =
+      await import('@/lib/cardpots');
     const card = newAccount({ name: 'Azul', type: 'credit', openingBalanceCents: -100000 });
     await saveDoc('accounts', card);
     const me = newMember('Ale', { isMe: true });
@@ -1004,7 +1003,14 @@ describe('¿quién debe qué?', () => {
       createdAt: new Date().toISOString(),
     };
     await savePot(pot);
-    await addPotCharge({ pot, cardId: card.id, amountCents: 90000, description: 'Vuelo', categoryId: 'travel', date: '2026-12-01' });
+    await addPotCharge({
+      pot,
+      cardId: card.id,
+      amountCents: 90000,
+      description: 'Vuelo',
+      categoryId: 'travel',
+      date: '2026-12-01',
+    });
     const flight = () => txs().find((t) => t.description === 'Vuelo')!;
     await waitFor(() => !!flight());
     expect(flight().myShareCents).toBe(45000);
@@ -1017,7 +1023,13 @@ describe('¿quién debe qué?', () => {
     await saveTransaction({ ...flight(), amountCents: 60000 });
     await waitFor(() => flight().myShareCents === 20000);
 
-    await addPotPayment({ pot: two, member: sam, cardId: card.id, amountCents: 40000, date: '2026-12-02' });
+    await addPotPayment({
+      pot: two,
+      member: sam,
+      cardId: card.id,
+      amountCents: 40000,
+      date: '2026-12-02',
+    });
     await waitFor(() => txs().some((t) => t.cardPotMemberId === sam.id));
     const s = useData.getState().data;
     const o = cardPotsOverview({
@@ -1032,7 +1044,9 @@ describe('¿quién debe qué?', () => {
     expect(o.pots[0]!.members.map((m) => m.owesCents)).toEqual([20000, 0]);
 
     await matchBank(card.id, 125000, -120000);
-    await waitFor(() => txs().some((t) => t.categoryId === 'adjustment' && t.accountId === card.id));
+    await waitFor(() =>
+      txs().some((t) => t.categoryId === 'adjustment' && t.accountId === card.id),
+    );
     const after = useData.getState().data;
     expect(computeBalances(after.accounts, after.transactions)[card.id]).toBe(-125000);
 

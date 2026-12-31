@@ -30,7 +30,7 @@ export function PayPlanCard() {
           <>En los próximos 30 días tienes que pagar </>
         )}
         <Money cents={due} className="font-semibold text-ink" /> y tienes{' '}
-        <Money cents={Math.max(0, f.available)} className="font-semibold text-ink" /> para gastar.
+        <Money cents={Math.max(0, f.available)} className="font-semibold text-ink" /> disponible.
       </p>
       <p
         className={cx(
@@ -50,7 +50,7 @@ export function PayPlanCard() {
           </>
         ) : left + savings >= 0 ? (
           <>
-            Te faltan <Money cents={-left} className="font-semibold" /> en tus cuentas para gastar:
+            Te faltan <Money cents={-left} className="font-semibold" /> en tus cuentas disponibles:
             pásalos de tu ahorro antes de la fecha.
           </>
         ) : (

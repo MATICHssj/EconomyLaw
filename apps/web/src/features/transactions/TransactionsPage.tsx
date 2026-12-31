@@ -33,6 +33,8 @@ import {
 } from '@/components/ui';
 import { useUI } from '@/stores/ui';
 import { TransactionRow } from './TransactionRow';
+import { TransactionsTable } from './TransactionsTable';
+import { useWide } from '@/lib/useWide';
 import { exportTransactionsCsv } from '@/lib/exporter';
 import { SpaceSwitcher } from '@/features/household/SpaceSwitcher';
 import { DayShareButton } from '@/features/household/TodayShare';
@@ -49,6 +51,7 @@ export function TransactionsPage() {
   const categories = useData((s) => s.data.categories);
   const today = useToday();
   const openCapture = useUI((s) => s.openCapture);
+  const wide = useWide();
   const [params] = useSearchParams();
   const [q, setQ] = useState(params.get('q') ?? '');
   const [kind, setKind] = useState<KindFilter>(() => kindParam(params.get('tipo')));
@@ -158,6 +161,7 @@ export function TransactionsPage() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Buscar (tacos, oxxo, #viaje, 120…)"
+              id="buscar-movimientos"
               aria-label="Buscar movimientos"
               className="min-w-0 flex-1 bg-transparent py-2.5 text-ink outline-none"
             />
@@ -317,7 +321,8 @@ export function TransactionsPage() {
         )
       ) : (
         <div className="mt-2 space-y-4">
-          {groups.map(([date, items]) => {
+          {wide && <TransactionsTable items={filtered} limit={limit} />}
+          {(wide ? [] : groups).map(([date, items]) => {
             const daySpent = items.filter(isSpending).reduce((s, t) => s + spendingAmount(t), 0);
             return (
               <section key={date}>
@@ -349,8 +354,10 @@ export function TransactionsPage() {
       )}
       {txs.length > 0 && (
         <p className="mt-6 text-center text-xs text-muted">
-          Tip: en el celular desliza un movimiento a la izquierda para editarlo o borrarlo. ¿Tienes
-          un estado de cuenta?{' '}
+          {wide
+            ? 'Tip: cambia la categoría o la cuenta en la misma tabla, o elige varios para cambiarlos juntos.'
+            : 'Tip: en el celular desliza un movimiento a la izquierda para editarlo o borrarlo.'}{' '}
+          ¿Tienes un estado de cuenta?{' '}
           <LinkButton to="/importar" variant="ghost" size="sm">
             Impórtalo
           </LinkButton>

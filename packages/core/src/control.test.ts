@@ -39,7 +39,7 @@ describe('por quincena', () => {
     expect(addQuincenas(q, -2).key).toBe('2025-12-1');
     expect(addQuincenas(q, 3).key).toBe('2026-02-2');
   });
-  it('resume lo que entró y se gastó en cada quincena', () => {
+  it('resume lo que entró y se utilizó en cada quincena', () => {
     const txs = [
       tx({ kind: 'income', amountMxnCents: 800_000, date: '2026-11-30', categoryId: 'salary' }),
       tx({ amountMxnCents: 30_000, date: '2026-11-20' }),

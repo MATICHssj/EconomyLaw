@@ -8,6 +8,7 @@ import { useData } from '@/stores/data';
 import { toast, useUI } from '@/stores/ui';
 import { Button, Chip, IconButton, Segmented, Sheet, Tip, cx } from '@/components/ui';
 import { EntryPreview } from './EntryPreview';
+import { ReminderPreview } from './ReminderPreview';
 import { useCapture, useExamples } from './useCapture';
 import { CaptureForm } from './CaptureForm';
 import { WhoFields } from '@/features/household/WhoFields';
@@ -32,7 +33,7 @@ export function CaptureSheet() {
   const close = useUI((s) => s.closeCapture);
   const tripId = useUI((s) => s.captureTripId);
   const trip = useData((s) => s.data.trips.find((t) => t.id === tripId));
-  const { text, setText, entries, problems, submit } = useCapture();
+  const { text, setText, entries, reminders, ready, asExpense, problems, submit } = useCapture();
   const spaceFilter = useData((s) => s.spaceFilter);
   const { household, uid, partner } = usePartner();
   const [mode, setModeState] = useState<Mode>(savedMode);
@@ -130,9 +131,13 @@ export function CaptureSheet() {
       title={trip ? `Anotar en ${trip.name}` : 'Anotar'}
       footer={
         mode === 'text' ? (
-          <Button block size="lg" disabled={!entries.length} onClick={onSave}>
+          <Button block size="lg" disabled={!ready} onClick={onSave}>
             <Send className="h-5 w-5" />
-            {entries.length > 1 ? `Guardar ${entries.length} movimientos` : 'Guardar'}
+            {reminders.length
+              ? 'Poner en mi agenda'
+              : entries.length > 1
+                ? `Guardar ${entries.length} movimientos`
+                : 'Guardar'}
           </Button>
         ) : undefined
       }
@@ -167,7 +172,7 @@ export function CaptureSheet() {
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder={showExamples ? 'Ej. galleta 30' : 'Qué y cuánto…'}
-              aria-label="¿Qué gastaste o recibiste?"
+              aria-label="¿Qué pagaste o recibiste?"
               enterKeyHint="done"
               autoComplete="off"
               autoCapitalize="none"
@@ -208,6 +213,9 @@ export function CaptureSheet() {
           </div>
           {speech.error && <p className="text-sm text-rose-600">{speech.error}</p>}
 
+          {reminders.map((r, i) => (
+            <ReminderPreview key={i} reminder={r} onExpense={asExpense} />
+          ))}
           {entries.length > 0 && (
             <div className="space-y-2" aria-live="polite">
               {entries.map((e, i) => (
@@ -216,7 +224,7 @@ export function CaptureSheet() {
             </div>
           )}
 
-          {text && (
+          {text && !reminders.length && (
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm text-muted">¿Cuándo?</span>
               {[
@@ -290,7 +298,8 @@ export function CaptureSheet() {
                 <Tip>
                   Escribe como hablas: <b>qué + cuánto</b>. Puedes agregar la cuenta (<i>con nu</i>
                   ), la fecha (<i>ayer</i>, <i>el lunes</i>), dividir (<i>entre 3</i>) o meses sin
-                  intereses (<i>a 12 msi</i>). ¿Prefieres llenar campos? Usa <b>Formulario</b>.
+                  intereses (<i>a 12 msi</i>). Si es para después, di cuándo:{' '}
+                  <i>pagar luz 500 el 15</i>. ¿Prefieres llenar campos? Usa <b>Formulario</b>.
                 </Tip>
               ) : (
                 <p className="text-xs text-muted">

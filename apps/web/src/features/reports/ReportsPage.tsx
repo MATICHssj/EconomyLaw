@@ -319,7 +319,7 @@ export default function ReportsPage() {
       {tab === 'advanced' && (
         <>
           <Card>
-            <CardTitle>¿Qué día de la semana gastas más?</CardTitle>
+            <CardTitle>¿Qué día de la semana se va más?</CardTitle>
             <div className="h-48" role="img" aria-label="Gasto por día de la semana">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={r.byWeekday} margin={{ top: 8, right: 4, left: -8, bottom: 0 }}>
@@ -348,7 +348,7 @@ export default function ReportsPage() {
             <Heatmap month={month} byDay={r.byDay} />
           </Card>
           <Card>
-            <CardTitle>Dónde más gastas</CardTitle>
+            <CardTitle>En qué se va más</CardTitle>
             <ul className="divide-y divide-line">
               {r.merchants.map((m) => (
                 <li key={m.name} className="flex justify-between py-2 text-sm">

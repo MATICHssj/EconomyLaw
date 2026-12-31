@@ -1,7 +1,16 @@
 import { CatIcon } from '@/components/icons';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { ChevronLeft, ChevronRight, Copy, Plus, Repeat, SlidersHorizontal, Sparkles, Trash2 } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Plus,
+  Repeat,
+  SlidersHorizontal,
+  Sparkles,
+  Trash2,
+} from 'lucide-react';
 import {
   BUDGET_METHOD_INFO,
   addMonthsKey,
@@ -132,7 +141,7 @@ export default function BudgetPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Presupuesto" subtitle="Dale un trabajo a tu dinero antes de gastarlo." />
+      <PageHeader title="Presupuesto" subtitle="Dale un trabajo a tu dinero antes de usarlo." />
       <SpaceSwitcher />
       <div className="flex items-center justify-between rounded-2xl bg-surface p-1.5">
         <IconButton label="Mes anterior" onClick={() => setMonth((m) => addMonthsKey(m, -1))}>
@@ -176,10 +185,16 @@ export default function BudgetPage() {
           </CardTitle>
           {income > 0 ? (
             <div className="space-y-4">
-              {splitBudget(income, data.cur.byCategory, categories, splitGroupsOf(settings.budgetSplit), {
-                savedCents: data.saved,
-                debtPaidCents: data.debtPaid,
-              }).groups.map((g) => {
+              {splitBudget(
+                income,
+                data.cur.byCategory,
+                categories,
+                splitGroupsOf(settings.budgetSplit),
+                {
+                  savedCents: data.saved,
+                  debtPaidCents: data.debtPaid,
+                },
+              ).groups.map((g) => {
                 const keep = g.kind === 'savings' || g.kind === 'debts';
                 return (
                   <div key={g.id}>
@@ -254,7 +269,7 @@ export default function BudgetPage() {
           <p className="mt-2 text-xs text-muted">
             Ingresos del mes <Money cents={zero.availableToAssignCents} /> − asignado{' '}
             <Money cents={zero.assignedCents} />. Activa “pasar sobrante” en un sobre para que lo
-            que no gastes se acumule.
+            que no utilices se acumule.
           </p>
         </Card>
       )}
@@ -265,7 +280,7 @@ export default function BudgetPage() {
             <Card>
               <div className="flex items-end justify-between">
                 <div>
-                  <p className="text-sm text-muted">Gastado de lo presupuestado</p>
+                  <p className="text-sm text-muted">Utilizado de lo presupuestado</p>
                   <p className="text-2xl font-bold text-ink">
                     <Money cents={totalSpent} />{' '}
                     <span className="text-base font-medium text-muted">
@@ -303,7 +318,7 @@ export default function BudgetPage() {
               <EmptyState
                 emoji="🐷"
                 title="Aún no hay presupuesto este mes"
-                text="Pon un tope a tus categorías y te aviso al 80 % y al 100 %. Te puedo sugerir montos según lo que gastaste los últimos 3 meses."
+                text="Pon un tope a tus categorías y te aviso al 80 % y al 100 %. Te puedo sugerir montos según lo que utilizaste los últimos 3 meses."
                 action={
                   <div className="flex flex-wrap justify-center gap-2">
                     <Button onClick={() => void suggest()}>
@@ -513,14 +528,14 @@ function BudgetLineSheet({
       <div className="space-y-4">
         {!editing?.categoryId && <CategoryPicker value={cat} onChange={setCat} />}
         <MoneyInput
-          label="¿Cuánto quieres gastar como máximo este mes?"
+          label="¿Cuánto quieres tener disponible este mes?"
           value={amount}
           onChange={setAmount}
           autoFocus={!!editing?.categoryId}
         />
         <Toggle
           label="Pasar sobrante al siguiente mes"
-          description="Lo que no gastes se acumula (método de sobres). Si te pasas, se descuenta."
+          description="Lo que no utilices se acumula (método de sobres). Si te pasas, se descuenta."
           checked={rollover}
           onChange={setRollover}
         />

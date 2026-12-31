@@ -1,4 +1,3 @@
-import { useFeatures } from '@/lib/features';
 import { Link } from 'react-router';
 import { ArrowDownLeft, ArrowUpRight, ChevronRight, CreditCard, RefreshCw } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -7,7 +6,6 @@ import {
   addDays,
   addQuincenas,
   daysBetween,
-  daysLeftInMonth,
   formatMoney,
   formatMonthKey,
   monthEnd,
@@ -16,8 +14,10 @@ import {
   payPeriodWords,
   quincenaOf,
   summarizePeriod,
+  HOME_WORDS,
 } from '@fina/core';
 import { useFinance, useMoneyDocs, usePayday } from '@/lib/finance';
+import { useLabels } from '@/lib/destinations';
 import { DueSoonStrip } from '@/features/payments/DueSoon';
 import { useData, useDocs } from '@/stores/data';
 import { useUI } from '@/stores/ui';
@@ -31,13 +31,12 @@ function checkedLabel(ago: number | null): string {
 }
 
 /**
- * El resumen de Inicio: cuánto tienes hoy, cuánto te entró, cuánto gastaste
+ * El resumen de Inicio: cuánto tienes hoy, cuánto te entró, cuánto utilizaste
  * este mes y cuánto debes. Todo en un solo lugar (sin repetirse más abajo).
  */
 export function KeyNumbers() {
   const f = useFinance();
   const settings = useData((s) => s.settings);
-  const on = useFeatures();
   const loans = useData((s) => s.data.loans);
   const { accounts, transactions: txs } = useMoneyDocs();
   const plans = useDocs('installmentPlans');
@@ -104,8 +103,8 @@ export function KeyNumbers() {
     : f.prevSamePoint.spentCents
       ? percent(f.spentToDate - f.prevSamePoint.spentCents, f.prevSamePoint.spentCents)
       : null;
-  const organized = on('budgets');
   const left = income - spent;
+  const named = useLabels();
 
   const tiles: Array<{
     label: string;
@@ -116,7 +115,7 @@ export function KeyNumbers() {
     tone: 'income' | 'spent' | 'owed';
   }> = [
     {
-      label: 'Te entró',
+      label: named('home:in', HOME_WORDS.in),
       cents: income,
       hint: monthName,
       icon: ArrowDownLeft,
@@ -124,7 +123,7 @@ export function KeyNumbers() {
       tone: 'income',
     },
     {
-      label: 'Gastaste',
+      label: named('home:out', HOME_WORDS.out),
       cents: spent,
       hint:
         diff !== null && Math.abs(diff) >= 3
@@ -135,7 +134,7 @@ export function KeyNumbers() {
       tone: 'spent',
     },
     {
-      label: 'Debes',
+      label: named('home:owe', HOME_WORDS.owe),
       cents: owed,
       hint:
         owed <= 0
@@ -157,7 +156,7 @@ export function KeyNumbers() {
       <div className="flex items-start gap-3 p-4 pb-3">
         {known ? (
           <Link to="/cuentas" className="min-w-0 flex-1">
-            <p className="text-sm font-medium text-muted">Tienes hoy</p>
+            <p className="text-sm font-medium text-muted">{named('home:have', HOME_WORDS.have)}</p>
             <Money
               cents={f.available}
               className={cx(
@@ -166,7 +165,7 @@ export function KeyNumbers() {
               )}
             />
             <p className="text-xs text-muted">
-              para gastar
+              disponible
               {savings > 0 && (
                 <>
                   {' '}
@@ -194,7 +193,7 @@ export function KeyNumbers() {
           </Link>
         ) : (
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium text-muted">Tienes hoy</p>
+            <p className="text-sm font-medium text-muted">{named('home:have', HOME_WORDS.have)}</p>
             <p className="text-lg font-bold text-ink">¿Cuánto dinero tienes?</p>
             <p className="text-xs text-muted">Dímelo y te lo llevo al día.</p>
           </div>
@@ -296,13 +295,13 @@ export function KeyNumbers() {
 
       <DueSoonStrip />
 
-      {(income > 0 || (organized && f.budgetTotal > 0)) && (
+      {income > 0 && (
         <div className="space-y-3 border-t border-line px-4 py-3">
           {income > 0 && (
             <div>
               <div className="mb-1 flex items-baseline justify-between gap-2 text-sm">
                 <span className="text-muted">
-                  {left >= 0 ? 'Te queda de lo que te entró' : 'Gastaste más de lo que te entró'}
+                  {left >= 0 ? 'Te queda de lo que te entró' : 'Utilizaste más de lo que te entró'}
                 </span>
                 <Money
                   cents={Math.abs(left)}
@@ -315,31 +314,8 @@ export function KeyNumbers() {
               <ProgressBar
                 value={percent(spent, income)}
                 status={spent > income ? 'over' : spent > income * 0.85 ? 'warn' : 'accent'}
-                label={`Gastaste el ${percent(spent, income)} % de lo que te entró`}
+                label={`Utilizaste el ${percent(spent, income)} % de lo que te entró`}
               />
-            </div>
-          )}
-          {organized && f.budgetTotal > 0 && (
-            <div>
-              <div className="mb-1 flex items-baseline justify-between gap-2 text-sm">
-                <span className="text-muted">Presupuesto del mes</span>
-                <span className="text-xs text-muted">quedan {daysLeftInMonth(f.today)} días</span>
-              </div>
-              <ProgressBar
-                value={percent(f.budgetSpent, f.budgetTotal)}
-                status={
-                  f.budgetSpent > f.budgetTotal
-                    ? 'over'
-                    : f.budgetSpent > f.budgetTotal * 0.8
-                      ? 'warn'
-                      : 'accent'
-                }
-                label="Presupuesto del mes"
-              />
-              <p className="mt-1 text-xs text-muted">
-                Llevas <Money cents={f.budgetSpent} className="font-semibold text-ink" /> de{' '}
-                <Money cents={f.budgetTotal} />
-              </p>
             </div>
           )}
         </div>

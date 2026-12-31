@@ -48,7 +48,7 @@ const PERIODS: Array<{ value: Period; label: string }> = [
 
 /**
  * Resumen de tus finanzas, fácil de leer: eliges el periodo y qué incluir
- * (lo que gastaste, lo que te entró o todo) y lo bajas en Excel.
+ * (lo que utilizaste, lo que te entró o todo) y lo bajas en Excel.
  */
 export default function SummaryPage() {
   const txs = useDocs('transactions');
@@ -157,7 +157,7 @@ export default function SummaryPage() {
           onChange={setScope}
           options={[
             { value: 'all', label: 'Todo' },
-            { value: 'expenses', label: 'Lo que gasté' },
+            { value: 'expenses', label: 'Lo utilizado' },
             { value: 'income', label: 'Lo que recibí' },
           ]}
         />
@@ -169,7 +169,7 @@ export default function SummaryPage() {
 
       <div className={cx('grid gap-2', scope === 'all' ? 'grid-cols-3' : 'grid-cols-2')}>
         {scope !== 'expenses' && <Stat label="Te entró" value={<Money cents={r.incomeCents} />} />}
-        {scope !== 'income' && <Stat label="Gastaste" value={<Money cents={r.spentCents} />} />}
+        {scope !== 'income' && <Stat label="Utilizado" value={<Money cents={r.spentCents} />} />}
         {scope === 'all' && (
           <Stat
             label="Te quedó"
@@ -198,7 +198,7 @@ export default function SummaryPage() {
         <CardTitle>Descargar</CardTitle>
         <p className="text-sm text-muted">
           El Excel trae varias hojas: <b className="text-ink">Resumen</b> (totales, en qué se te
-          fue, de dónde te llegó, dónde más gastas y lo más grande),{' '}
+          fue, de dónde te llegó, en qué se va más y lo más grande),{' '}
           <b className="text-ink">Por mes</b>, <b className="text-ink">Movimientos</b> y{' '}
           <b className="text-ink">Cuentas</b>.
         </p>
@@ -259,7 +259,7 @@ export default function SummaryPage() {
                 <tr>
                   <th className="py-1 text-left font-medium">Mes</th>
                   {scope !== 'expenses' && <th className="font-medium">Entró</th>}
-                  {scope !== 'income' && <th className="font-medium">Gastaste</th>}
+                  {scope !== 'income' && <th className="font-medium">Utilizado</th>}
                   {scope === 'all' && <th className="font-medium">Quedó</th>}
                 </tr>
               </thead>
@@ -292,7 +292,7 @@ export default function SummaryPage() {
 
       {scope !== 'income' && r.topMerchants.length > 0 && (
         <Card className="space-y-2">
-          <CardTitle>Dónde más gastas</CardTitle>
+          <CardTitle>En qué se va más</CardTitle>
           <ul className="divide-y divide-line text-sm">
             {r.topMerchants.slice(0, 5).map((l) => (
               <li key={l.id} className="flex justify-between gap-2 py-1.5">

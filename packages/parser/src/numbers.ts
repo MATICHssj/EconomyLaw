@@ -140,3 +140,15 @@ export function parseNumericToken(token: string): { value: number; hasCurrencySy
   if (!Number.isFinite(value)) return null;
   return { value: value * mult, hasCurrencySymbol, multiplier, sign };
 }
+
+const NUM = String.raw`\d+(?:,\d{3})*(?:\.\d+)?`;
+const SUM_RE = new RegExp(String.raw`=?\$?${NUM}\s*\+\s*\$?${NUM}(?:\s*\+\s*\$?${NUM}|-${NUM})*(?![\d.]*[\p{L}%])`, 'gu');
+
+/** "tacos 80+40" → "tacos 120": los montos se pueden escribir como suma, igual que en Excel. */
+export function joinSums(text: string): string {
+  return text.replace(SUM_RE, (m) => {
+    const parts = m.replace(/[\s$,=]/g, '').match(/[+-]?[\d.]+/g) ?? [];
+    const total = parts.reduce((s, x) => s + Math.round(Number(x) * 100), 0);
+    return total > 0 ? String(total / 100) : m;
+  });
+}

@@ -10,10 +10,15 @@ export function MoveMoneySheet({
   open,
   onClose,
   fromAccountId,
+  toAccountId,
+  amountCents = 0,
 }: {
   open: boolean;
   onClose: () => void;
   fromAccountId?: string;
+  /** Destino y monto ya puestos (por ejemplo, para apartar lo de una tarjeta). */
+  toAccountId?: string;
+  amountCents?: number;
 }) {
   const accounts = useDocs('accounts').filter((a) => !a.archived);
   const f = useFinance();
@@ -30,16 +35,17 @@ export function MoveMoneySheet({
     setShownFor(true);
     const start =
       fromAccountId ??
-      accounts.find((a) => a.type === 'debit')?.id ??
-      accounts.find((a) => !LIABILITY_TYPES.has(a.type))?.id ??
+      accounts.find((a) => a.type === 'debit' && a.id !== toAccountId)?.id ??
+      accounts.find((a) => !LIABILITY_TYPES.has(a.type) && a.id !== toAccountId)?.id ??
       '';
     setFrom(start);
     setTo(
-      accounts.find((a) => a.id !== start && a.type === 'cash')?.id ??
+      toAccountId ??
+        accounts.find((a) => a.id !== start && a.type === 'cash')?.id ??
         accounts.find((a) => a.id !== start)?.id ??
         '',
     );
-    setAmount(0);
+    setAmount(amountCents);
     setDate(today);
     setNote('');
   } else if (!open && shownFor) setShownFor(false);

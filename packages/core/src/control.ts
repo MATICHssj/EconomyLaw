@@ -91,7 +91,7 @@ export interface QuincenaSummary extends Quincena {
   byCategory: Record<string, number>;
 }
 
-/** Lo que te entró y lo que gastaste en las últimas quincenas (la más reciente al final). */
+/** Lo que te entró y lo que utilizaste en las últimas quincenas (la más reciente al final). */
 export function quincenaSummaries(
   transactions: Transaction[],
   plans: InstallmentPlan[],
@@ -296,7 +296,7 @@ export interface TagSummary {
   topCategoryId: string | null;
 }
 
-/** Cuánto gastas por persona o cosa (#coche, #mamá, #perro…). */
+/** Cuánto utilizas por persona o cosa (#coche, #mamá, #perro…). */
 export function tagSummaries(transactions: Transaction[], today: ISODate): TagSummary[] {
   const month = monthKey(today);
   const map = new Map<string, TagSummary & { cats: Map<string, number> }>();

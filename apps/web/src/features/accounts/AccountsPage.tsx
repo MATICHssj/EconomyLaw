@@ -18,7 +18,7 @@ import { AccountForm } from './AccountForm';
 import { SpaceSwitcher } from '@/features/household/SpaceSwitcher';
 
 const GROUPS: Array<{ label: string; types: Account['type'][] }> = [
-  { label: 'Para gastar', types: ['cash', 'debit', 'wallet', 'voucher'] },
+  { label: 'Disponible', types: ['cash', 'debit', 'wallet', 'voucher'] },
   { label: 'Tarjetas y créditos', types: ['credit', 'loan'] },
   { label: 'Ahorro e inversión', types: ['savings', 'investment'] },
 ];

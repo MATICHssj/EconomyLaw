@@ -142,7 +142,7 @@ const pesos = (c: number) => `$${(c / 100).toLocaleString('es-MX', { maximumFrac
 
 /**
  * Reparte un pago: aparta en tu ahorro o metas, abona a tu tarjeta y anota lo que
- * das (lo de mamá, la renta). Lo "para gastar" se queda en tu cuenta como sobre.
+ * das (lo de mamá, la renta). Lo "disponible" se queda en tu cuenta como sobre.
  * Todo en un solo paso que se puede deshacer.
  */
 export async function commitPaySplit(p: {
@@ -365,7 +365,7 @@ export function newPlanItem(
   };
 }
 
-/** Sobres de un reparto: cuánto llevas de cada "para gastar". */
+/** Sobres de un reparto: cuánto llevas de cada "disponible". */
 export function useEnvelopes(split: PaySplit | undefined) {
   // En pareja cuenta "tu parte" de lo de los dos, aunque estés viendo solo lo tuyo.
   const txs = useData((s) => s.data.transactions);

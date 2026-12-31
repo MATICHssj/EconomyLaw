@@ -102,7 +102,7 @@ const QUICK: Array<{ label: string; name: string; type: Account['type']; institu
 ];
 
 const GROUPS: Array<{ label: string; types: Account['type'][] }> = [
-  { label: 'Para gastar', types: ['cash', 'debit', 'wallet', 'voucher'] },
+  { label: 'Disponible', types: ['cash', 'debit', 'wallet', 'voucher'] },
   { label: 'Ahorro e inversión', types: ['savings', 'investment'] },
   { label: 'Tarjetas y créditos (lo que debes)', types: ['credit', 'loan'] },
 ];
@@ -384,7 +384,7 @@ export function BalanceCheckSheet() {
           )}
         >
           <div>
-            <p className="text-xs text-muted">Te quedaría para gastar</p>
+            <p className="text-xs text-muted">Te quedaría disponible</p>
             <Money cents={preview.have} className="text-lg font-bold text-ink" />
           </div>
           <div>

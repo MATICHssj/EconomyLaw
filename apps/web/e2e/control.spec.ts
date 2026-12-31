@@ -64,7 +64,7 @@ test('control: cobros raros, por quincena, etiquetas y garantías', async ({ pag
   await sheet.getByRole('button', { name: 'Guardar cambios' }).click();
   await expect(sheet).toBeHidden();
   await page.getByRole('button', { name: 'Ver foto del ticket' }).click();
-  await expect(page.getByRole('img', { name: 'Foto del ticket' })).toBeVisible();
+  await expect(page.getByRole('dialog').getByRole('img', { name: 'Foto del ticket' })).toBeVisible();
   await page.getByRole('button', { name: 'Cerrar foto' }).click();
 
   expect(errors).toEqual([]);
