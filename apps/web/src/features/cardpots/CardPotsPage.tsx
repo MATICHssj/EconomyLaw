@@ -17,7 +17,9 @@ import { AccountIcon } from '@/components/icons';
 import { OwnerLabel } from '@/features/household/OwnerField';
 import { useCardPots } from '@/lib/cardpots';
 import { MatchSheet } from './MoneySheets';
+import { ImportPots } from './ImportPots';
 import { PotSheet } from './PotSheet';
+import { SetAsideCard } from './SetAsideCard';
 
 const potPath = (id: string) => `/tarjetas/quien-debe/${id}`;
 
@@ -74,6 +76,8 @@ export default function CardPotsPage() {
           </div>
         </div>
       </Card>
+
+      <SetAsideCard cards={o.cards} setAsides={o.setAsides} />
 
       {!o.pots.length && (
         <EmptyState
@@ -138,6 +142,7 @@ export default function CardPotsPage() {
           {showDone && <PotList pots={done} />}
         </Card>
       )}
+      <ImportPots />
       <Tip>
         Una vez al mes compara cada tarjeta con la app de tu banco en <b>Cuadrar</b>. Cuando la
         diferencia es $0, sabes que no falta nada por anotar.

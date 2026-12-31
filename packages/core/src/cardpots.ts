@@ -1,5 +1,6 @@
 import { LIABILITY_TYPES } from './institutions';
 import { allocateCents } from './money';
+import { normalizeText } from './ids';
 import type { Account, CardPot, CardPotMember, Transaction } from './schemas';
 
 /**
@@ -186,4 +187,128 @@ export function cardPotsOverview(p: {
   const list = [...people.values()].filter((x) => x.items.length).sort((a, b) => b.cents - a.cents);
   const othersCents = list.filter((x) => !x.isMe).reduce((s, x) => s + x.cents, 0);
   return { owedCents, othersCents, mineCents: owedCents - othersCents, cards, pots, people: list };
+}
+
+// ——————————————————— Dinero apartado para pagar la tarjeta ———————————————————
+
+export interface SetAside {
+  /** Cuenta donde se junta el dinero. */
+  account: Account;
+  cards: Account[];
+  haveCents: number;
+  /** Lo tuyo o sin repartir de esas tarjetas: es lo que debería estar apartado. */
+  needCents: number;
+  /** + falta apartar · − sobra */
+  gapCents: number;
+}
+
+/**
+ * Cada vez que usas la tarjeta apartas ese dinero en otra cuenta. Lo que se debe tiene que
+ * ser igual a lo apartado más lo que todavía falta de cada persona o cosa.
+ */
+export function setAsides(o: Pick<CardPotsOverview, 'cards'>, accounts: Account[], balances: Record<string, number>): SetAside[] {
+  const out = new Map<string, SetAside>();
+  for (const c of o.cards) {
+    const account = accounts.find((a) => a.id === c.account.setAsideAccountId && !a.archived && !LIABILITY_TYPES.has(a.type));
+    if (!account) continue;
+    const s = out.get(account.id) ?? { account, cards: [], haveCents: balances[account.id] ?? 0, needCents: 0, gapCents: 0 };
+    s.cards.push(c.account);
+    s.needCents += c.restCents;
+    s.gapCents = s.needCents - s.haveCents;
+    out.set(account.id, s);
+  }
+  return [...out.values()];
+}
+
+// ——————————————————— Traer "cuentas a pagos" de un Excel ———————————————————
+
+export interface FoundPot {
+  id: string;
+  name: string;
+  purchases: Array<{ what: string; cents: number }>;
+  payments: Array<{ date: string | null; cents: number; who: string | null }>;
+  /** Nombres que aparecen junto a las compras o los abonos. */
+  people: string[];
+  totalCents: number;
+  paidCents: number;
+}
+
+const head = (v: unknown) => (typeof v === 'string' ? normalizeText(v) : '');
+const IS_WHAT = /^(compra|compras|concepto|que|detalle|articulo|descripcion)$/;
+const IS_AMOUNT = /^(monto|importe|precio|costo|total)$/;
+const IS_PAID = /^(abono|abonos|pago|pagos)$/;
+const IS_WHO = /^(quien|persona|quien pago|quien abono)$/;
+const money = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && Math.abs(v) < 1e8 ? Math.round(v * 100) : 0);
+const label = (v: unknown) => (typeof v === 'string' ? v.trim().slice(0, 60) : '');
+
+/**
+ * Busca bloques con una lista de compras (Compra, Monto) y debajo sus abonos (Fecha, Abono,
+ * Quién). Puede haber varios lado a lado en la misma hoja.
+ */
+export function findPots(sheets: Array<{ name: string; rows: unknown[][] }>): FoundPot[] {
+  const out: FoundPot[] = [];
+  for (const { rows } of sheets) {
+    rows.forEach((row, r) => {
+      for (let c = 0; c + 1 < row.length; c++) {
+        if (!IS_WHAT.test(head(row[c])) || !IS_AMOUNT.test(head(row[c + 1]))) continue;
+        // El bloque llega hasta donde empieza el siguiente.
+        let end = c + 2;
+        while (end < row.length && !IS_WHAT.test(head(row[end]))) end++;
+        const span = Array.from({ length: end - c }, (_, i) => c + i);
+        const paidRow = rows.findIndex((x, i) => i > r && i <= r + 80 && span.some((k) => IS_PAID.test(head(x[k]))));
+        if (paidRow < 0) continue;
+        const paidCol = span.find((k) => IS_PAID.test(head(rows[paidRow]![k])))!;
+        const whoCol = span.find((k) => IS_WHO.test(head(rows[paidRow]![k])));
+        const dateCol = span.find((k) => head(rows[paidRow]![k]) === 'fecha');
+        const ownerCol = span.find((k) => IS_WHO.test(head(row[k])));
+
+        const purchases = rows
+          .slice(r + 1, paidRow)
+          .map((x) => ({ what: label(x[c]), cents: money(x[c + 1]) }))
+          .filter((x) => x.cents !== 0 && !/^(total|abonado|falta)$/.test(normalizeText(x.what)));
+        const totalCents = purchases.reduce((s, x) => s + x.cents, 0);
+        if (totalCents <= 0) continue;
+        const payments: FoundPot['payments'] = [];
+        for (let i = paidRow + 1, gap = 0; i < rows.length && gap < 5; i++) {
+          const x = rows[i]!;
+          const cents = money(x[paidCol]);
+          if (cents <= 0) {
+            gap++;
+            continue;
+          }
+          gap = 0;
+          const d = dateCol === undefined ? null : x[dateCol];
+          payments.push({
+            cents,
+            date: d instanceof Date && !Number.isNaN(d.getTime()) ? d.toISOString().slice(0, 10) : null,
+            who: (whoCol === undefined ? '' : label(x[whoCol])).slice(0, 40) || null,
+          });
+        }
+        const names = new Map<string, string>();
+        const addName = (n: string | null) => n && !names.has(normalizeText(n)) && names.set(normalizeText(n), n.slice(0, 40));
+        if (ownerCol !== undefined) for (const x of rows.slice(r + 1, paidRow)) addName(label(x[ownerCol]));
+        for (const p of payments) addName(p.who);
+
+        // El nombre está arriba, en la primera columna del bloque: el texto más alto pegado a él.
+        let name = '';
+        for (let i = r - 1; i >= Math.max(0, r - 7); i--) {
+          const t = label(rows[i]![c]);
+          if (t && !/^(total|abonado|falta|resumen)$/.test(normalizeText(t))) {
+            name = t;
+            break;
+          }
+        }
+        out.push({
+          id: `p${out.length}`,
+          name: name || purchases[0]!.what || 'Cuenta',
+          purchases,
+          payments,
+          people: [...names.values()].slice(0, 10),
+          totalCents,
+          paidCents: payments.reduce((s, x) => s + x.cents, 0),
+        });
+      }
+    });
+  }
+  return out;
 }

@@ -359,6 +359,8 @@ export const AccountSchema = z.object({
   ownerUid: z.string().optional(),
   /** Para qué la usas: "súper y gasolina", "solo viajes"… */
   purpose: z.string().max(80).optional(),
+  /** Tarjetas: cuenta donde vas apartando el dinero para pagarla. */
+  setAsideAccountId: z.string().optional(),
   createdAt: z.string(),
 });
 export type Account = z.infer<typeof AccountSchema>;

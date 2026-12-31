@@ -3,14 +3,24 @@ import {
   assignToPot,
   cardPotsOverview,
   computeBalances,
+  formatMoney,
+  setAsides,
   newId,
   todayISO,
   type CardPot,
   type CardPotMember,
+  type FoundPot,
   type Transaction,
 } from '@fina/core';
 import { useData } from '@/stores/data';
-import { balanceAdjustmentTx, clean, commitWithUndo, find, type Change } from './actions';
+import {
+  balanceAdjustmentTx,
+  clean,
+  commitWithUndo,
+  find,
+  newAccount,
+  type Change,
+} from './actions';
 
 /** "¿Quién debe qué?" calculado con todas tus tarjetas (las tuyas y las del hogar). */
 export function useCardPots() {
@@ -19,7 +29,8 @@ export function useCardPots() {
   const pots = useData((s) => s.data.cardPots);
   return useMemo(() => {
     const balances = computeBalances(accounts, transactions);
-    return { balances, ...cardPotsOverview({ accounts, balances, pots, transactions }) };
+    const overview = cardPotsOverview({ accounts, balances, pots, transactions });
+    return { balances, ...overview, setAsides: setAsides(overview, accounts, balances) };
   }, [accounts, transactions, pots]);
 }
 
@@ -198,4 +209,104 @@ export async function matchBank(
     ],
     'Listo: ya cuadra con tu banco',
   );
+}
+
+/** Elige dónde se aparta el dinero de esas tarjetas; `accountId: null` crea una cuenta nueva. */
+export async function chooseSetAside(p: {
+  cardIds: string[];
+  accountId: string | null;
+  haveCents: number;
+}): Promise<void> {
+  const changes: Change[] = [];
+  let id = p.accountId;
+  if (!id) {
+    const acc = newAccount({
+      name: 'Apartado para tarjetas',
+      type: 'savings',
+      openingBalanceCents: p.haveCents,
+    });
+    id = acc.id;
+    changes.push({ space: 'personal', col: 'accounts', before: null, after: acc });
+  }
+  for (const card of useData.getState().data.accounts.filter((a) => a.type === 'credit')) {
+    // Las que ya no elegiste dejan de usar esta cuenta.
+    const next = p.cardIds.includes(card.id)
+      ? id
+      : card.setAsideAccountId === id
+        ? undefined
+        : card.setAsideAccountId;
+    if (next === card.setAsideAccountId) continue;
+    const { setAsideAccountId: _old, ...rest } = clean(card);
+    changes.push({
+      space: card.space,
+      col: 'accounts',
+      before: clean(card),
+      after: next ? { ...rest, setAsideAccountId: next } : rest,
+    });
+  }
+  if (changes.length) await commitWithUndo(changes, 'Listo: ya sé dónde apartas para tu tarjeta');
+}
+
+export type PotPayer = 'me' | 'other' | 'group';
+
+/**
+ * Trae cuentas a pagos de un Excel con todo y abonos. Los abonos viejos no tocan ninguna
+ * cuenta: el saldo de la tarjeta ya los trae descontados.
+ */
+export async function importPots(
+  list: Array<{ found: FoundPot; payer: PotPayer }>,
+  opts: { cardId: string | null; me: string; myName: string },
+): Promise<void> {
+  const changes: Change[] = [];
+  const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  for (const { found, payer } of list) {
+    const members =
+      payer === 'me'
+        ? [newMember(opts.myName, { isMe: true })]
+        : payer === 'other'
+          ? [newMember(found.name.slice(0, 40))]
+          : found.people.map((n) => newMember(n, { isMe: same(n, opts.me) }));
+    const pot: CardPot = {
+      id: newId(),
+      name: found.name,
+      kind: payer === 'other' ? 'person' : 'project',
+      accountId: opts.cardId,
+      openingCents: found.totalCents,
+      members,
+      archived: found.totalCents <= found.paidCents,
+      createdAt: new Date().toISOString(),
+      note:
+        found.purchases
+          .map((x) => `${x.what || 'Compra'} ${formatMoney(x.cents)}`)
+          .join(' · ')
+          .slice(0, 300) || undefined,
+    };
+    changes.push({ space: 'personal', col: 'cardPots', before: null, after: pot });
+    for (const p of found.payments) {
+      const member =
+        members.find((m) => p.who && same(m.name, p.who)) ??
+        members.find((m) => m.isMe) ??
+        members[0]!;
+      changes.push({
+        space: 'personal',
+        col: 'transactions',
+        before: null,
+        after: {
+          ...baseTx({
+            kind: member.isMe ? 'debt_payment' : 'loan_collected',
+            amountCents: p.cents,
+            accountId: null,
+            description: `Abono${member.isMe ? '' : ` de ${member.name}`}: ${pot.name}`,
+            date: p.date ?? todayISO(),
+          }),
+          cardPotId: pot.id,
+          cardPotMemberId: member.id,
+          source: 'import',
+          ...(member.isMe ? {} : { person: member.name }),
+        },
+      });
+    }
+  }
+  const n = list.length;
+  await commitWithUndo(changes, `Listo: ${n} ${n === 1 ? 'cuenta' : 'cuentas'} con sus abonos`);
 }

@@ -1,3 +1,4 @@
+import { joinSums } from './numbers';
 import {
   addDays,
   addMonths,
@@ -257,7 +258,8 @@ function parseOne(text: string, ctx: ParseContext, opts: ReminderOptions, force:
  * Lee pendientes: "pagar luz 500 el 15", "recuérdame el predial en 5 días",
  * "renta 7500 cada día 1, internet 499 el 10". Vacío = no es un pendiente.
  */
-export function parseReminders(text: string, ctx: ParseContext = {}, opts: ReminderOptions = {}): ParsedReminder[] {
+export function parseReminders(input: string, ctx: ParseContext = {}, opts: ReminderOptions = {}): ParsedReminder[] {
+  const text = joinSums(input);
   if (!text.trim()) return [];
   const pieces = text
     .split(/\n|;|,(?=\s)/)

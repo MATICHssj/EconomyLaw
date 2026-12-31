@@ -243,3 +243,13 @@ describe('varios ingresos', () => {
     expect(p('renta 6000')).toMatchObject({ kind: 'expense', categoryId: 'housing' });
   });
 });
+
+describe('montos como suma', () => {
+  const amounts = (t: string) => parseMany(t, { today: '2027-01-05' }).map((r) => (r.ok ? r.entry.amountCents : null));
+  it('suma lo que escribes junto', () => {
+    expect(amounts('comida 80+40')).toEqual([12000]);
+    expect(amounts('súper 255.79 + 282.24 + 10')).toEqual([54803]);
+    expect(amounts('tacos 100+50-20, agua 15')).toEqual([13000, 1500]);
+    expect(amounts('+15000 quincena')).toEqual([1500000]);
+  });
+});

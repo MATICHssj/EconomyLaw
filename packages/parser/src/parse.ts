@@ -10,7 +10,7 @@ import {
 import { findDate } from './dates';
 import { ACRONYMS, CATEGORY_FALLBACK, EMOJI_CATEGORIES, GENERIC_KEYWORDS, INCOME_CATEGORIES, KEYWORDS, MERCHANTS, STOPWORDS } from './dictionary';
 import { allowedDistance, editDistance } from './fuzzy';
-import { isNumberWord, parseNumericToken, wordsToNumber } from './numbers';
+import { joinSums, isNumberWord, parseNumericToken, wordsToNumber } from './numbers';
 
 // ——————————————————— Tipos públicos ———————————————————
 
@@ -176,7 +176,7 @@ export function parse(text: string, ctx: ParseContext = {}): ParseResult {
 
   // 1) Etiquetas y emojis
   const tags: string[] = [];
-  let body = rawText.replace(TAG_RE, (_, tag: string) => {
+  let body = joinSums(rawText).replace(TAG_RE, (_, tag: string) => {
     tags.push(normalizeWord(tag).replace(/[^a-z0-9_-]/g, ''));
     return ' ';
   });
@@ -964,7 +964,7 @@ export function splitEntries(text: string): string[] {
 }
 
 export function parseMany(text: string, ctx: ParseContext = {}): ParseResult[] {
-  const pieces = splitEntries(text);
+  const pieces = splitEntries(joinSums(text));
   if (pieces.length <= 1) return [parse(text, ctx)];
   const results = pieces.map((p) => parse(p, ctx));
   // Herencia de fecha explícita del primer pedazo

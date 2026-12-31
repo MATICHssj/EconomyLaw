@@ -192,6 +192,12 @@ export const SECTIONS: Array<{ title: string; tiles: Tile[] }> = [
         keywords: 'interés simple compuesto calculadora inversión retiro mensualidad rendimiento',
       },
       {
+        to: '/herramientas/plazo',
+        emoji: 'i:coins',
+        label: 'Inversión a plazo: ¿cuánto me queda?',
+        keywords: 'pagaré cetes plazo fijo días tasa retención isr impuesto rendimiento neto',
+      },
+      {
         to: '/herramientas/afore',
         emoji: 'i:sprout',
         label: 'Mi retiro (Afore)',

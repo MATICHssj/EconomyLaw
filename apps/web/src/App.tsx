@@ -83,6 +83,7 @@ const TagsPage = lazy(() => import('@/features/control/TagsPage'));
 const StylePage = lazy(() => import('@/features/style/StylePage'));
 const SheetsPage = lazy(() => import('@/features/sheets/SheetsPage'));
 const SheetPage = lazy(() => import('@/features/sheets/SheetPage'));
+const FixedTermPage = lazy(() => import('@/features/tools/FixedTermPage'));
 const GrowthPage = lazy(() => import('@/features/tools/GrowthPage'));
 const HomeLayoutPage = lazy(() => import('@/features/home/HomeLayoutPage'));
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'));
@@ -154,6 +155,7 @@ const router = createHashRouter([
       { path: '/hojas', element: <SheetsPage /> },
       { path: '/hojas/:id', element: <SheetPage /> },
       { path: '/herramientas/invertir', element: <GrowthPage /> },
+      { path: '/herramientas/plazo', element: <FixedTermPage /> },
       { path: '/inicio-a-tu-gusto', element: <HomeLayoutPage /> },
       { path: '/debes', element: <OwedPage /> },
       { path: '/niveles', element: <LevelsPage /> },

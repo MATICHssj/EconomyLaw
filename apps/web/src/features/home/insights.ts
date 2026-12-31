@@ -9,6 +9,7 @@ import {
   monthlyEquivalent,
   warrantyStatus,
 } from '@fina/core';
+import { useCardPots } from '@/lib/cardpots';
 import { useChargeAlerts } from '@/lib/charges';
 import type { useFinance } from '@/lib/finance';
 import { useCategoryMap } from '@/lib/finance';
@@ -31,6 +32,7 @@ export function useInsights(f: ReturnType<typeof useFinance>): Insight[] {
   const txs = useData((s) => s.data.transactions);
   const income = useData((s) => s.profile?.monthlyIncomeCents);
   const charges = useChargeAlerts();
+  const pots = useCardPots();
   return useMemo(() => {
     const out: Insight[] = [];
     const daysLeft = daysLeftInMonth(f.today);
@@ -86,6 +88,18 @@ export function useInsights(f: ReturnType<typeof useFinance>): Insight[] {
         });
       }
     }
+
+    // Compras con tarjeta sin su dinero apartado (solo si elegiste dónde lo apartas).
+    for (const s of pots.setAsides)
+      if (s.gapCents > 0)
+        out.push({
+          id: `set-aside-${s.account.id}`,
+          tone: 'warn',
+          emoji: 'i:card',
+          title: `Te falta apartar ${formatMoney(s.gapCents)} para tu tarjeta`,
+          text: `En ${s.account.name} tienes ${formatMoney(s.haveCents)} de ${formatMoney(s.needCents)}.`,
+          to: '/tarjetas/quien-debe',
+        });
 
     // Cargos que se jalan solos (domiciliados): avisa si la cuenta no alcanza.
     for (const { item, balanceCents } of autoChargeShortfalls(f.upcoming, f.balances, 3)) {
@@ -203,5 +217,5 @@ export function useInsights(f: ReturnType<typeof useFinance>): Insight[] {
 
     const order = { bad: 0, warn: 1, info: 2, good: 3 };
     return out.sort((a, b) => order[a.tone] - order[b.tone]);
-  }, [f, catMap, on, txs, income, charges]);
+  }, [f, catMap, on, txs, income, charges, pots]);
 }
