@@ -754,6 +754,8 @@ export function Sheet({
     document.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
     const timer = setTimeout(() => {
+      // Si ya estás escribiendo en un campo de esta ventana, no te quita el cursor.
+      if (ref.current?.contains(document.activeElement)) return;
       const el = focusFirstField
         ? ref.current?.querySelector<HTMLElement>(
             '[autofocus], input, select, textarea, button:not([data-close])',

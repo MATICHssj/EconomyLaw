@@ -1,3 +1,4 @@
+import { useWide } from '@/lib/useWide';
 import { useFeatures } from '@/lib/features';
 import { Bug, CalendarDays } from 'lucide-react';
 import { CatIcon, EmojiIcon } from '@/components/icons';
@@ -61,6 +62,17 @@ function greeting(): string {
   return 'Buenas noches';
 }
 
+/** En computadora, lo que se consulta de reojo va en la columna de la derecha. */
+const SIDE: ReadonlySet<HomeSectionId> = new Set<HomeSectionId>([
+  'perDay',
+  'alerts',
+  'nextStep',
+  'savings',
+  'trip',
+  'ant',
+  'assistant',
+]);
+
 export function HomePage() {
   return (
     <PersonalPanel.Provider value>
@@ -104,6 +116,8 @@ function HomeContent() {
     .slice(0, 5);
   const top = topEntries(f.monthSummary.byCategory, 5);
   const topMax = top[0]?.[1] ?? 1;
+
+  const wide = useWide(1200);
 
   if (settings.simpleMode) return <SimpleHome />;
 
@@ -394,6 +408,10 @@ function HomeContent() {
     ),
   };
 
+  const shown = homeSections(settings.home)
+    .filter((x) => !x.hidden)
+    .map((x) => x.id);
+
   return (
     <div className="space-y-4">
       <header className="flex items-center justify-between pt-1">
@@ -421,11 +439,21 @@ function HomeContent() {
         </>
       ) : (
         <>
-          {homeSections(settings.home)
-            .filter((x) => !x.hidden)
-            .map((x) => (
-              <Fragment key={x.id}>{sections[x.id]}</Fragment>
-            ))}
+          {wide ? (
+            <div className="grid grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] items-start gap-5">
+              {[false, true].map((side) => (
+                <div key={String(side)} className="space-y-4">
+                  {shown
+                    .filter((id) => SIDE.has(id) === side)
+                    .map((id) => (
+                      <Fragment key={id}>{sections[id]}</Fragment>
+                    ))}
+                </div>
+              ))}
+            </div>
+          ) : (
+            shown.map((id) => <Fragment key={id}>{sections[id]}</Fragment>)
+          )}
 
           <div className="flex flex-wrap justify-center gap-1">
             <Link

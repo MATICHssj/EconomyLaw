@@ -852,6 +852,30 @@ export async function saveTransaction(
   await commitWithUndo(changes, prev ? 'Cambios guardados' : 'Movimiento guardado');
 }
 
+/** Cambia la categoría de varios movimientos de una vez (un solo "Deshacer"). */
+export async function setCategoryMany(ids: string[], categoryId: string): Promise<void> {
+  const changes: Change[] = ids.flatMap((id) => {
+    const tx = find('transactions', id);
+    if (!tx || tx.categoryId === categoryId) return [];
+    const status = tx.status === 'review' && categoryId !== 'review' ? 'cleared' : tx.status;
+    return [
+      {
+        space: tx.space,
+        col: 'transactions' as const,
+        before: clean(tx),
+        after: { ...clean(tx), categoryId, status, updatedAt: now() },
+      },
+    ];
+  });
+  if (!changes.length) return;
+  await commitWithUndo(
+    changes,
+    changes.length === 1
+      ? 'Categoría cambiada'
+      : `Categoría cambiada en ${changes.length} movimientos`,
+  );
+}
+
 export async function deleteTransaction(id: string): Promise<void> {
   const tx = find('transactions', id);
   if (!tx) return;

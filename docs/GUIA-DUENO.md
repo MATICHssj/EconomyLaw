@@ -33,6 +33,8 @@ En este punto la app ya funciona, pero **sin cuenta** (cada teléfono guarda lo 
 
 ## 2. Crear Firebase (cuentas y nube)
 
+> **Camino corto (solo la web, sin secretos):** haz 2.1, 2.2, 2.4, 2.5 y 2.6. Luego, en **Firestore Database → Reglas** (*Rules*), borra lo que haya, pega completo el archivo [`firebase/firestore.rules`](../firebase/firestore.rules) y toca **Publicar**. Por último pon los 6 datos de `firebaseConfig` en `apps/web/src/app.public.json` (son públicos). Con eso ya se puede entrar con Google en el celular y en la computadora. Los pasos 2.7, 2.8 y 4 son para la app de Android y para que las reglas se publiquen solas; mientras no los hagas, cada vez que cambien las reglas hay que volver a pegarlas.
+
 Firebase es el servicio gratuito de Google que guarda las cuentas y los datos. El plan **Spark** es gratis y no pide tarjeta.
 
 **2.1 Crear el proyecto**

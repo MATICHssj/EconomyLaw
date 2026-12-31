@@ -5,6 +5,7 @@ import {
   formatLongDate,
   formatMonthKey,
   toCsv,
+  type MonthGrid,
   type Report,
   type Transaction,
 } from '@fina/core';
@@ -134,6 +135,34 @@ export async function exportTransactionsXlsx(txs: Transaction[]) {
   ];
   const blob = (await writeXlsxFile(data as never, { buffer: false } as never)) as unknown as Blob;
   await saveFile(blob, `fina-movimientos-${new Date().toISOString().slice(0, 10)}.xlsx`);
+}
+
+/** La tabla "Mes a mes" tal como se ve, con montos que Excel puede sumar. */
+export async function exportMonthGridXlsx(g: MonthGrid, name: (id: string) => string) {
+  const { default: writeXlsxFile } = await import('write-excel-file');
+  const bold = { fontWeight: 'bold' as const };
+  const row = (label: string, cents: number[], total: number, extra = {}) => [
+    { type: String, value: label, ...extra },
+    ...[...cents, total].map((c) => ({
+      type: Number,
+      value: c / 100,
+      format: '#,##0.00',
+      ...extra,
+    })),
+  ];
+  const data = [
+    ['Categoría', ...g.months.map((m) => formatMonthKey(m, false)), 'Total'].map((value) => ({
+      type: String,
+      value,
+      ...bold,
+    })),
+    row('Te entró', g.incomeCents, g.totals.incomeCents, bold),
+    ...g.rows.map((r) => row(name(r.categoryId), r.cents, r.totalCents)),
+    row('Utilizado', g.spentCents, g.totals.spentCents, bold),
+    row('Te quedó', g.leftCents, g.totals.leftCents, bold),
+  ];
+  const blob = (await writeXlsxFile(data as never, { buffer: false } as never)) as unknown as Blob;
+  await saveFile(blob, `fina-mes-a-mes-${g.year}.xlsx`);
 }
 
 /** Respaldo completo: todos tus datos en JSON (para llevártelos a donde quieras). */

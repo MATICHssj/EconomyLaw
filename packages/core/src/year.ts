@@ -66,3 +66,43 @@ export function yearReview(transactions: Transaction[], plans: InstallmentPlan[]
     spentChangeCents: beforeHasData ? period.spentCents - before.spentCents : null,
   };
 }
+
+export interface MonthGrid {
+  year: number;
+  months: string[];
+  /** Un renglón por categoría con gasto en el año, de mayor a menor. */
+  rows: Array<{ categoryId: string; cents: number[]; totalCents: number }>;
+  incomeCents: number[];
+  spentCents: number[];
+  leftCents: number[];
+  totals: { incomeCents: number; spentCents: number; leftCents: number };
+}
+
+/** Tu año como hoja de cálculo: categorías por mes. Hasta `today`, igual que `yearReview`. */
+export function monthGrid(transactions: Transaction[], plans: InstallmentPlan[], year: number, today: string): MonthGrid {
+  const months = Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, '0')}`);
+  const periods = months.map((key) => {
+    const end = `${key}-31`;
+    return summarizePeriod(transactions, plans, `${key}-01`, end < today ? end : today);
+  });
+  const ids = new Set(periods.flatMap((p) => Object.keys(p.byCategory)));
+  const sum = (v: number[]) => v.reduce((a, b) => a + b, 0);
+  const rows = [...ids]
+    .map((categoryId) => {
+      const cents = periods.map((p) => p.byCategory[categoryId] ?? 0);
+      return { categoryId, cents, totalCents: sum(cents) };
+    })
+    .filter((r) => r.totalCents !== 0)
+    .sort((a, b) => b.totalCents - a.totalCents);
+  const incomeCents = periods.map((p) => p.incomeCents);
+  const spentCents = periods.map((p) => p.spentCents);
+  return {
+    year,
+    months,
+    rows,
+    incomeCents,
+    spentCents,
+    leftCents: incomeCents.map((v, i) => v - spentCents[i]!),
+    totals: { incomeCents: sum(incomeCents), spentCents: sum(spentCents), leftCents: sum(incomeCents) - sum(spentCents) },
+  };
+}

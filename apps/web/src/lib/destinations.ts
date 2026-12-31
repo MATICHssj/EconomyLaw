@@ -120,6 +120,13 @@ export const SECTIONS: Array<{ title: string; tiles: Tile[] }> = [
         keywords: 'ticket factura foto garantía',
       },
       {
+        to: '/mes-a-mes',
+        emoji: 'i:chartColumn',
+        label: 'Mes a mes',
+        feature: 'reports',
+        keywords: 'tabla excel año meses categorías comparar computadora',
+      },
+      {
         to: '/tu-anio',
         emoji: 'i:chartColumn',
         label: 'Tu año en números',
