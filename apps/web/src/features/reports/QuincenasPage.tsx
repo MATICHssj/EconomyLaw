@@ -16,7 +16,7 @@ import {
 } from '@/components/ui';
 
 /**
- * De un pago al siguiente: lo que te entró y lo que gastaste. Con 15 y último son las
+ * De un pago al siguiente: lo que te entró y lo que utilizaste. Con 15 y último son las
  * quincenas del calendario; con otros días, según cuándo te pagan.
  */
 export default function QuincenasPage() {
@@ -49,7 +49,7 @@ export default function QuincenasPage() {
     <div className="space-y-4">
       <PageHeader
         title={words.title}
-        subtitle="Lo que te entra y lo que gastas de un pago al siguiente."
+        subtitle="Lo que te entra y lo que utilizas de un pago al siguiente."
         back
       />
 
@@ -60,7 +60,7 @@ export default function QuincenasPage() {
         {noIncomeYet ? (
           <div className="mt-2 grid grid-cols-2 gap-2 text-center">
             <div>
-              <p className="text-xs text-muted">Llevas gastado</p>
+              <p className="text-xs text-muted">Llevas utilizado</p>
               <Money cents={cur.spentCents} className="block text-lg font-bold text-ink" />
             </div>
             <div>
@@ -75,7 +75,7 @@ export default function QuincenasPage() {
               <Money cents={cur.incomeCents} className="block font-bold text-income" />
             </div>
             <div>
-              <p className="text-xs text-muted">Gastaste</p>
+              <p className="text-xs text-muted">Utilizado</p>
               <Money cents={cur.spentCents} className="block font-bold text-ink" />
             </div>
             <div>
@@ -101,7 +101,7 @@ export default function QuincenasPage() {
                   ? 'warn'
                   : 'accent'
             }
-            label={`Gastaste el ${Math.round((cur.spentCents / cur.incomeCents) * 100)} % de lo que te entró`}
+            label={`Utilizaste el ${Math.round((cur.spentCents / cur.incomeCents) * 100)} % de lo que te entró`}
           />
         )}
         <p className="mt-2 text-sm text-muted">
@@ -113,7 +113,7 @@ export default function QuincenasPage() {
             : prev && (
                 <>
                   {' '}
-                  {capitalize(words.last)} gastaste{' '}
+                  {capitalize(words.last)} utilizaste{' '}
                   <Money cents={prev.spentCents} className="font-semibold text-ink" />.
                 </>
               )}
@@ -133,7 +133,7 @@ export default function QuincenasPage() {
                   {q.key === cur.key && ' (esta)'}
                 </span>
                 <span className="text-xs text-muted">
-                  entró <Money cents={q.incomeCents} className="text-income" /> · gastaste{' '}
+                  entró <Money cents={q.incomeCents} className="text-income" /> · utilizado{' '}
                   <Money cents={q.spentCents} className="text-ink" />
                 </span>
               </div>
@@ -159,7 +159,7 @@ export default function QuincenasPage() {
             <span className="h-2 w-2 rounded-full bg-emerald-500/70" /> Te entró
           </span>
           <span className="flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-accent-500" /> Gastaste
+            <span className="h-2 w-2 rounded-full bg-accent-500" /> Utilizado
           </span>
         </p>
       </Card>
@@ -195,7 +195,7 @@ export default function QuincenasPage() {
         />
         <p className="text-sm text-muted">
           {view === 'quincena'
-            ? `En Inicio verás lo que te entró y gastaste ${words.now}.`
+            ? `En Inicio verás lo que te entró y utilizaste ${words.now}.`
             : 'En Inicio verás lo del mes completo.'}
         </p>
       </Card>

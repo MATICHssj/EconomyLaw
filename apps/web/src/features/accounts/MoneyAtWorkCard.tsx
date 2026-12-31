@@ -73,7 +73,7 @@ export function MoneyAtWorkCard() {
         {w.status === 'move' && (
           <>
             Para el pago de {nextName} te faltan{' '}
-            <Money cents={w.moveCents} className="font-semibold" /> en tus cuentas para gastar.
+            <Money cents={w.moveCents} className="font-semibold" /> en tus cuentas disponibles.
             Pásalos de tu ahorro antes del día de pago.
           </>
         )}

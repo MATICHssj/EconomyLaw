@@ -4,7 +4,9 @@ import {
   ACCENT_PALETTES,
   APP_STYLES,
   applyStyle,
+  HOME_WORDS,
   METRICS,
+  MONEY_PLACES,
   NAV_CHOICES,
   type AccentName,
   type MetricId,
@@ -25,6 +27,7 @@ import {
   cx,
 } from '@/components/ui';
 import { DESTINATIONS, SECTIONS, useLabels } from '@/lib/destinations';
+import { CardWays } from '@/features/cardpots/CardWays';
 import { useFeatures } from '@/lib/features';
 import { useData } from '@/stores/data';
 import { toast } from '@/stores/ui';
@@ -98,6 +101,12 @@ export default function StylePage() {
       <NavBar />
       <PickNumbers />
       <PickShortcuts />
+      {on('creditCards') && (
+        <Card>
+          <CardTitle>Cómo llevas tus tarjetas</CardTitle>
+          <CardWays />
+        </Card>
+      )}
       <Names />
 
       <Card className="space-y-2">
@@ -311,6 +320,13 @@ function PickShortcuts() {
   );
 }
 
+/** Además de las pantallas, también cambian de nombre los números y las partes de la tarjeta. */
+const EXTRA_NAMES = [
+  ...Object.entries(HOME_WORDS).map(([k, v]) => ({ to: `home:${k}`, label: `En Inicio: ${v}` })),
+  ...Object.entries(METRICS).map(([k, v]) => ({ to: `metric:${k}`, label: `Número: ${v}` })),
+  ...Object.entries(MONEY_PLACES).map(([k, v]) => ({ to: `card:${k}`, label: `Tarjeta: ${v}` })),
+];
+
 /** Ponle a cada sección el nombre que tú usas. */
 function Names() {
   const labels = useData((s) => s.settings.labels);
@@ -318,18 +334,20 @@ function Names() {
   const [to, setTo] = useState('');
   const [name, setName] = useState('');
   const original = (path: string) =>
+    EXTRA_NAMES.find((x) => x.to === path)?.label ??
     DESTINATIONS.find((d) => d.to === path)?.label ??
     NAV_CHOICES.find((c) => c.to === path)?.label ??
     path;
   const options = [
     { to: '/movimientos', label: 'Movimientos' },
     ...SECTIONS.filter((s) => s.title !== 'Aprende y configura').flatMap((s) => s.tiles),
+    ...EXTRA_NAMES,
   ];
   return (
     <Card className="space-y-3">
       <CardTitle>Llámale como tú le dices</CardTitle>
       <p className="text-sm text-muted">
-        Por ejemplo, “Reparte tu quincena” puede ser “Mis sobres”.
+        Por ejemplo, “Reparte tu quincena” puede ser “Mis sobres” y “Utilizado”, “Lo que usé”.
       </p>
       {Object.entries(labels).map(([path, mine]) => (
         <div key={path} className="flex items-center gap-2 text-sm">
@@ -351,14 +369,14 @@ function Names() {
         </div>
       ))}
       <Select
-        label="Sección"
+        label="¿Qué quieres renombrar?"
         value={to}
         onChange={(e) => {
           setTo(e.target.value);
           setName(labels[e.target.value] ?? '');
         }}
         options={[
-          { value: '', label: 'Elige una sección…' },
+          { value: '', label: 'Elige…' },
           ...options.map((d) => ({ value: d.to, label: d.label })),
         ]}
       />
@@ -366,10 +384,10 @@ function Names() {
         <div className="flex items-end gap-2">
           <div className="flex-1">
             <Input
-              label="Tu nombre para esa sección"
+              label="Tu nombre"
               value={name}
               maxLength={30}
-              placeholder={original(to)}
+              placeholder={original(to).replace(/^(En Inicio|Número|Tarjeta): /, '')}
               onChange={(e) => setName(e.target.value)}
             />
           </div>

@@ -4,7 +4,7 @@ import type { Category, InstallmentPlan, Transaction } from './schemas';
 
 /**
  * Resumen de tus finanzas en un periodo, fácil de leer y listo para Excel:
- * lo que te entró, lo que gastaste, en qué, de dónde, por mes y lo más grande.
+ * lo que te entró, lo que utilizaste, en qué, de dónde, por mes y lo más grande.
  * Los MSI cuentan por mensualidad (lo que de verdad pagas cada mes).
  */
 export type ReportScope = 'all' | 'expenses' | 'income';

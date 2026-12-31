@@ -91,7 +91,7 @@ describe('viajes: resumen', () => {
     expect(s.spentByBucket.food).toBe(60000);
     expect(s.status).toBe('active');
     expect(s.dayNumber).toBe(2);
-    // Allá: comida 2,500 + actividades 1,500 = 4,000; ya gastó 600 antes de hoy; quedan 4 días.
+    // Allá: comida 2,500 + actividades 1,500 = 4,000; ya utilizó 600 antes de hoy; quedan 4 días.
     expect(s.canSpendPerDayCents).toBe(Math.floor((400000 - 60000) / 4));
     expect(s.dailyBudgetCents).toBe(80000);
   });

@@ -57,7 +57,7 @@ export default function BuyCheckPage() {
   const [decided, setDecided] = useState<string | null>(null);
 
   // Con cuánto cuentas: con cuentas, lo que tienes menos lo apartado para pagos.
-  // Sin cuentas: lo que te entra al mes menos lo que llevas gastado.
+  // Sin cuentas: lo que te entra al mes menos lo que llevas utilizado.
   const withAccounts = f.hasAccounts && f.available > 0;
   const income = work.income || f.monthSummary.incomeCents;
   const freeCents = withAccounts
@@ -187,9 +187,17 @@ export default function BuyCheckPage() {
                 const wait = settings.saving?.wishWaitDays || 3;
                 await saveDoc(
                   'wishes',
-                  newWish({ id: newId(), name: label, priceCents: price, today: todayISO(), waitDays: wait }),
+                  newWish({
+                    id: newId(),
+                    name: label,
+                    priceCents: price,
+                    today: todayISO(),
+                    waitDays: wait,
+                  }),
                 );
-                reset(`Lo anoté en tu lista de deseos. En ${wait} días te pregunto si todavía lo quieres.`);
+                reset(
+                  `Lo anoté en tu lista de deseos. En ${wait} días te pregunto si todavía lo quieres.`,
+                );
               }}
             >
               Lo pienso unos días
@@ -200,10 +208,17 @@ export default function BuyCheckPage() {
               onClick={async () => {
                 await saveDoc(
                   'wishes',
-                  newWish({ id: newId(), name: label, priceCents: price, today: todayISO(), waitDays: 0, impulse: true }),
+                  newWish({
+                    id: newId(),
+                    name: label,
+                    priceCents: price,
+                    today: todayISO(),
+                    waitDays: 0,
+                    impulse: true,
+                  }),
                 );
                 reset(
-                  `Bien: $${Math.round(price / 100).toLocaleString('es-MX')} que no gastaste. Se suma a “Lo que no gasté”.`,
+                  `Bien: $${Math.round(price / 100).toLocaleString('es-MX')} que no utilizaste. Se suma a “Lo que no compré”.`,
                 );
               }}
             >
@@ -221,7 +236,7 @@ export default function BuyCheckPage() {
           </>
         ) : (
           <>
-            Cuento con lo que te entra al mes menos lo que llevas gastado. Si agregas tus cuentas,
+            Cuento con lo que te entra al mes menos lo que llevas utilizado. Si agregas tus cuentas,
             el cálculo es más exacto.
           </>
         )}{' '}

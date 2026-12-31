@@ -78,7 +78,7 @@ export function useTargetText() {
       case 'spend':
         return cat
           ? `Para ${cat.name.toLowerCase()}: te digo cuánto te queda`
-          : 'Se queda en tu cuenta para gastar';
+          : 'Se queda disponible en tu cuenta';
       case 'save': {
         const goal = t.goalId ? goals.find((g) => g.id === t.goalId) : undefined;
         if (goal)

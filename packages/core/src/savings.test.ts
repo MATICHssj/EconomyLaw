@@ -63,7 +63,7 @@ describe('lista de deseos', () => {
     expect(wishDaysLeft(w, '2026-12-02')).toBe(2);
     expect(wishDaysLeft(w, '2026-12-05')).toBe(0);
   });
-  it('"mejor no" cuenta como lo que no gastaste', () => {
+  it('"mejor no" cuenta como lo que no utilizaste', () => {
     const a = newWish({ id: 'a', name: 'Audífonos', priceCents: 90_000, today: '2026-12-03', waitDays: 3, impulse: true });
     const b = { ...newWish({ id: 'b', name: 'Chamarra', priceCents: 120_000, today: '2026-11-10', waitDays: 3 }), status: 'skipped' as const, decidedOn: '2026-11-14' };
     const c = newWish({ id: 'c', name: 'Libro', priceCents: 30_000, today: '2026-12-01', waitDays: 3 });

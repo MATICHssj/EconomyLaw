@@ -56,7 +56,7 @@ export function financialHealth(h: HealthInput): HealthScore {
     score: Math.round(sRatio * 25),
     max: 25,
     value: h.monthlyIncomeCents > 0 ? `${Math.round(savingsRate * 100)} %` : 'Registra tus ingresos',
-    tip: savingsRate >= 0.2 ? '¡Ahorras 20 % o más! Pon ese dinero a trabajar en CETES o tu meta.' : savingsRate > 0 ? 'Intenta llegar al 20 %: separa el ahorro el mismo día de tu quincena.' : 'Estás gastando más de lo que ganas. Revisa tus 3 categorías más altas.',
+    tip: savingsRate >= 0.2 ? '¡Ahorras 20 % o más! Pon ese dinero a trabajar en CETES o tu meta.' : savingsRate > 0 ? 'Intenta llegar al 20 %: separa el ahorro el mismo día de tu quincena.' : 'Estás utilizando más de lo que ganas. Revisa tus 3 categorías más altas.',
     status: status(sRatio),
   });
 

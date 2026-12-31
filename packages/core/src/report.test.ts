@@ -54,7 +54,7 @@ describe('resumen de tus finanzas', () => {
     expect(r.transactions).toHaveLength(5);
   });
 
-  it('solo lo que gastaste o solo lo que recibiste', () => {
+  it('solo lo que utilizaste o solo lo que recibiste', () => {
     const g = buildReport({ transactions: txs, categories, from: '2026-11-01', to: '2026-11-30', scope: 'expenses' });
     expect(g).toMatchObject({ incomeCents: 0, spentCents: 50_000, savedPct: null });
     expect(g.transactions.every((t) => t.kind === 'expense')).toBe(true);

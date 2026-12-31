@@ -139,10 +139,10 @@ export const TRACKER_TEMPLATES: TrackerTemplate[] = [
     id: 'habits',
     name: 'Hábitos de la semana',
     icon: 'i:check',
-    hint: 'Inglés, ejercicio, no gastar: palomea cada día.',
+    hint: 'Inglés, ejercicio, no comprar de más: palomea cada día.',
     mode: 'checks',
     columns: [c('what', 'Hábito', 'text'), ...['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d, i) => c(`d${i + 1}`, d, 'check'))],
-    starters: [{ what: 'Anotar mis gastos' }, { what: 'Día sin gastar de más' }],
+    starters: [{ what: 'Anotar mis gastos' }, { what: 'Día sin compras de más' }],
   },
   {
     id: 'blank',

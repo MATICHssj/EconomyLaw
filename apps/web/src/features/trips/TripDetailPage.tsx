@@ -132,7 +132,7 @@ export default function TripDetailPage() {
         </div>
         <div className="mt-4 grid grid-cols-3 gap-2">
           <Stat label="Presupuesto" value={<Money cents={s.budgetCents} />} />
-          <Stat label="Gastado" value={<Money cents={s.spentCents} />} />
+          <Stat label="Utilizado" value={<Money cents={s.spentCents} />} />
           <Stat
             label={s.remainingCents < 0 ? 'Te pasaste' : 'Te queda'}
             value={
@@ -145,7 +145,7 @@ export default function TripDetailPage() {
         </div>
         {s.status === 'active' && s.canSpendPerDayCents !== null && (
           <div className="mt-3 rounded-xl bg-surface/80 p-3 text-sm">
-            Hoy puedes gastar{' '}
+            Disponible hoy{' '}
             <Money cents={s.canSpendPerDayCents} className="font-bold text-accent-700" /> allá
             (comida, transporte, actividades) · llevas <Money cents={s.todaySpentCents} />
           </div>

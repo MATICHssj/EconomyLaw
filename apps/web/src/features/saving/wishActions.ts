@@ -16,7 +16,7 @@ export async function decideWish(wish: Wish, status: 'bought' | 'skipped' | 'wai
   await commitWithUndo(
     [{ space: prev.space, col: 'wishes', before, after }],
     status === 'skipped'
-      ? `Bien: ${pesos} que no gastaste.`
+      ? `Bien: ${pesos} que no utilizaste.`
       : status === 'bought'
         ? 'Listo. Anota el gasto para que cuente.'
         : 'Lo regresaste a tu lista.',

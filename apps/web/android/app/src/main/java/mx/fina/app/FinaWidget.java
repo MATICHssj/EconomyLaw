@@ -10,7 +10,7 @@ import android.content.SharedPreferences;
 import android.widget.RemoteViews;
 
 /**
- * Widget de la pantalla de inicio: cuánto puedes gastar hoy y un botón "+"
+ * Widget de la pantalla de inicio: cuánto tienes disponible hoy y un botón "+"
  * para anotar. El texto lo calcula la app (WidgetPlugin.update) y aquí solo se pinta.
  */
 public class FinaWidget extends AppWidgetProvider {
@@ -27,7 +27,7 @@ public class FinaWidget extends AppWidgetProvider {
         RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget_fina);
         v.setTextViewText(R.id.widget_title, p.getString("title", "Fina"));
         v.setTextViewText(R.id.widget_amount, p.getString("amount", "Abre la app"));
-        v.setTextViewText(R.id.widget_subtitle, p.getString("subtitle", "para ver cuánto puedes gastar"));
+        v.setTextViewText(R.id.widget_subtitle, p.getString("subtitle", "para ver cuánto tienes disponible"));
         v.setOnClickPendingIntent(R.id.widget_root, open(ctx, null, 1));
         v.setOnClickPendingIntent(R.id.widget_add, open(ctx, "capture", 2));
         return v;

@@ -282,7 +282,7 @@ export interface SourceSummary {
   avgCents: number;
   minCents: number;
   maxCents: number;
-  /** Negocios con etiqueta: lo que gastaste en el negocio este mes y la ganancia. */
+  /** Negocios con etiqueta: lo que utilizaste en el negocio este mes y la ganancia. */
   businessExpensesCents?: number;
   profitCents?: number;
 }

@@ -383,7 +383,7 @@ export interface MoneyAtWork {
   /** Lo que gana al mes (aprox., antes de impuestos). */
   monthlyYieldCents: number;
   best: { name: string; rate: number } | null;
-  /** Para gastar (efectivo, débito, monederos). */
+  /** Disponible (efectivo, débito, monederos). */
   liquidCents: number;
   /** Ahorro e inversión. */
   savedCents: number;

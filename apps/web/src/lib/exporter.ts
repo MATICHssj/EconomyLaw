@@ -190,8 +190,8 @@ export function snoozeBackup(days = 14) {
 // ——————————————————— Resumen en Excel ———————————————————
 
 const SCOPE_LABELS: Record<Report['scope'], string> = {
-  all: 'Todo (lo que te entró y lo que gastaste)',
-  expenses: 'Solo lo que gastaste',
+  all: 'Todo (lo que te entró y lo que utilizaste)',
+  expenses: 'Solo lo que utilizaste',
   income: 'Solo lo que te entró',
 };
 
@@ -233,7 +233,7 @@ export async function exportReportXlsx(report: Report, balances: Record<string, 
   if (report.scope !== 'expenses')
     resumen.push([text('Te entró', true), money(report.incomeCents, true), null, null]);
   if (report.scope !== 'income') {
-    resumen.push([text('Gastaste', true), money(report.spentCents, true), null, null]);
+    resumen.push([text('Utilizado', true), money(report.spentCents, true), null, null]);
     resumen.push([text('Gasto diario promedio'), money(report.avgDailySpentCents), null, null]);
   }
   if (report.scope === 'all') {
@@ -277,7 +277,7 @@ export async function exportReportXlsx(report: Report, balances: Record<string, 
     );
   if (report.scope !== 'income') {
     section(
-      'Dónde más gastas',
+      'En qué se va más',
       ['Comercio', 'Monto', '% del gasto', 'Veces'],
       report.topMerchants.map((l) => [
         text(l.name),
@@ -299,7 +299,7 @@ export async function exportReportXlsx(report: Report, balances: Record<string, 
   }
 
   const porMes: Cell[][] = [
-    [text('Mes', true), text('Te entró', true), text('Gastaste', true), text('Te quedó', true)],
+    [text('Mes', true), text('Te entró', true), text('Utilizado', true), text('Te quedó', true)],
     ...report.byMonth.map((m) => [
       text(formatMonthKey(m.month)),
       money(m.incomeCents),

@@ -97,7 +97,7 @@ export function useInsights(f: ReturnType<typeof useFinance>): Insight[] {
           tone: 'warn',
           emoji: 'i:card',
           title: `Te falta apartar ${formatMoney(s.gapCents)} para tu tarjeta`,
-          text: `En ${s.account.name} tienes ${formatMoney(s.haveCents)} de ${formatMoney(s.needCents)}.`,
+          text: `En ${s.account.name} tienes ${formatMoney(s.haveCents)} de ${formatMoney(s.haveCents + s.gapCents)}.`,
           to: '/tarjetas/quien-debe',
         });
 
@@ -121,7 +121,7 @@ export function useInsights(f: ReturnType<typeof useFinance>): Insight[] {
         tone: 'warn',
         emoji: 'i:transfer',
         title: `Pasa ${formatMoney(w.moveCents)} de tu ahorro para tu tarjeta`,
-        text: `Tu pago es de ${formatMoney(w.nextDue.amountCents)} y en tus cuentas para gastar tienes ${formatMoney(Math.max(0, w.liquidCents))}. Muévelo antes del día de pago para no generar intereses.`,
+        text: `Tu pago es de ${formatMoney(w.nextDue.amountCents)} y en tus cuentas disponibles tienes ${formatMoney(Math.max(0, w.liquidCents))}. Muévelo antes del día de pago para no generar intereses.`,
         to: '/tarjetas',
       });
     if (w.status === 'short')
@@ -209,7 +209,7 @@ export function useInsights(f: ReturnType<typeof useFinance>): Insight[] {
         id: 'over-income',
         tone: 'bad',
         emoji: '🚨',
-        title: 'Este mes gastas más de lo que te entra',
+        title: 'Este mes utilizas más de lo que te entra',
         text: `Vas ${formatMoney(f.monthSummary.spentCents - monthlyIncome)} arriba. Revisa tus categorías más altas.`,
         to: '/reportes',
       });

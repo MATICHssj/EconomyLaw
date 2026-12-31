@@ -11,13 +11,15 @@ async function onboarding(page: Page, name: string) {
   await page.getByRole('button', { name: '¡Empezar!' }).click();
 }
 
-test('reiniciar desde cero: confirmación, 5 segundos para arrepentirte y copia de rescate', async ({ page }) => {
+test('reiniciar desde cero: confirmación, 5 segundos para arrepentirte y copia de rescate', async ({
+  page,
+}) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('./');
   await onboarding(page, 'Ana');
   await page.getByRole('button', { name: 'Anotar un gasto o ingreso' }).click();
-  await page.getByLabel('¿Qué gastaste o recibiste?').fill('tacos 120');
+  await page.getByLabel('¿Qué pagaste o recibiste?').fill('tacos 120');
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
 
   await page.goto('./#/ajustes');

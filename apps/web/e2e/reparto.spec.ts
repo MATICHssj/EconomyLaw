@@ -25,7 +25,7 @@ test('reparte tu quincena: armar el reparto, repartir el pago, ver los sobres y 
 
   // Te pagaron la quincena.
   await page.getByRole('button', { name: 'Anotar un gasto o ingreso' }).click();
-  await page.getByLabel('¿Qué gastaste o recibiste?').fill('me pagaron 14500');
+  await page.getByLabel('¿Qué pagaste o recibiste?').fill('me pagaron 14500');
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
 
   // Armar el reparto: ahorro, lo de mamá y gastos de la quincena.
@@ -49,7 +49,7 @@ test('reparte tu quincena: armar el reparto, repartir el pago, ver los sobres y 
   await sheet.getByRole('button', { name: 'Repartir $14,500' }).click();
   await expect(page.getByText(/Repartiste \$14,500/)).toBeVisible();
 
-  // Tus sobres: cuánto te queda para gastar hasta tu siguiente pago.
+  // Tus sobres: cuánto te queda disponible hasta tu siguiente pago.
   await expect(page.getByText(/Tu quincena del/)).toBeVisible();
   await expect(page.getByText('Te quedan $11,550')).toBeVisible();
 

@@ -21,7 +21,7 @@ test('quien empieza: Inicio pregunta cuánto tienes y no repite el primer paso',
 }) => {
   await start(page, false);
   await expect(page.getByText('¿Cuánto dinero tienes?')).toBeVisible();
-  await expect(page.getByText(/para gastar/)).toHaveCount(0);
+  await expect(page.getByText(/disponible/)).toHaveCount(0);
   await expect(page.getByText(/Tu siguiente paso/)).toHaveCount(0);
   await expect(page.getByText('¡Bienvenido a Fina!')).toBeVisible();
 });

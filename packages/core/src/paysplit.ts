@@ -5,7 +5,7 @@ import type { PaySplit, PaySplitItem, PaySplitKind, PaySplitLine, Transaction } 
 /** Qué significa cada tipo de concepto, en palabras sencillas. */
 export const PAY_SPLIT_KIND_INFO: Record<PaySplitKind, { label: string; hint: string }> = {
   spend: {
-    label: 'Para gastar',
+    label: 'Disponible',
     hint: 'Se queda en tu cuenta. Si eliges una categoría (gasolina, súper…), te digo cuánto te queda.',
   },
   save: {
@@ -99,12 +99,12 @@ export interface Envelope {
   budgetCents: number;
   spentCents: number;
   leftCents: number;
-  /** De lo gastado, cuánto fue tu parte de gastos de los dos (modo pareja). */
+  /** De lo utilizado, cuánto fue tu parte de gastos de los dos (modo pareja). */
   sharedCents: number;
 }
 
 /**
- * Tus "sobres" para gastar de un reparto: cuánto llevas gastado de cada uno
+ * Tus "sobres" disponible de un reparto: cuánto llevas utilizado de cada uno
  * desde ese pago (hasta el siguiente reparto o hoy).
  * Los que tienen categoría cuentan solo esa (y sus subcategorías); el primero sin
  * categoría ("Gastos de la quincena") se lleva todo lo demás.

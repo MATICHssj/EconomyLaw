@@ -14,11 +14,7 @@ import { Badge, Button, Card, CardTitle, Money, PageHeader } from '@/components/
 import { LevelGuide } from './LevelGuide';
 import { FeatureToggles } from './FeatureToggles';
 import { SplitEditorSheet, SplitExample, useExampleIncome } from './SplitEditor';
-import {
-  useChooseBudgetMethod,
-  useCurrentSplitChoice,
-  useScrollToHash,
-} from './useBudgetMethod';
+import { useChooseBudgetMethod, useCurrentSplitChoice, useScrollToHash } from './useBudgetMethod';
 
 /**
  * "¿Qué incluye cada nivel?": explica cada nivel con ejemplos, deja prender o
@@ -40,10 +36,7 @@ export default function LevelsPage() {
     toast(`Listo: ahora repartes con ${label}`, 'success');
   }
 
-  const current = (c: string) =>
-    choice === c ? (
-      <Badge tone="good">la que usas</Badge>
-    ) : null;
+  const current = (c: string) => (choice === c ? <Badge tone="good">la que usas</Badge> : null);
 
   return (
     <div className="space-y-4">
@@ -94,7 +87,11 @@ export default function LevelsPage() {
             te aviso.
           </p>
           {choice !== 'category' && (
-            <Button size="sm" variant="soft" onClick={() => void use('category', 'topes por categoría')}>
+            <Button
+              size="sm"
+              variant="soft"
+              onClick={() => void use('category', 'topes por categoría')}
+            >
               Usar esta
             </Button>
           )}
@@ -127,8 +124,9 @@ export default function LevelsPage() {
           <p className="rounded-xl bg-surface-2 p-2.5 text-sm text-ink">
             Ejemplo: de <Money cents={income} /> le das <Money cents={pct(40)} /> a renta,{' '}
             <Money cents={pct(25)} /> al súper, <Money cents={pct(10)} /> a transporte,{' '}
-            <Money cents={pct(15)} /> a ahorro y <Money cents={income - pct(40) - pct(25) - pct(10) - pct(15)} />{' '}
-            a salidas. Por asignar: <b>$0</b>. Lo que no gastes de salidas pasa al otro mes.
+            <Money cents={pct(15)} /> a ahorro y{' '}
+            <Money cents={income - pct(40) - pct(25) - pct(10) - pct(15)} /> a salidas. Por asignar:{' '}
+            <b>$0</b>. Lo que no utilices de salidas pasa al otro mes.
           </p>
           {choice !== 'zero' && (
             <Button size="sm" variant="soft" onClick={() => void use('zero', 'base cero')}>
@@ -143,8 +141,8 @@ export default function LevelsPage() {
             {current('custom')}
           </div>
           <p className="text-sm text-muted">
-            Pon tus propios grupos (por ejemplo “Casa”, “Escuela de los niños”, “Negocio”, “Ahorro”),
-            el porcentaje de cada uno y qué categorías van en cada grupo.
+            Pon tus propios grupos (por ejemplo “Casa”, “Escuela de los niños”, “Negocio”,
+            “Ahorro”), el porcentaje de cada uno y qué categorías van en cada grupo.
           </p>
           {choice === 'custom' && (
             <SplitExample groups={splitGroupsOf(settings.budgetSplit)} incomeCents={income} />

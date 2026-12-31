@@ -23,7 +23,7 @@ test('ponte al corriente: dices cuánto tienes y el inicio cuadra', async ({ pag
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Anotar un gasto o ingreso' }).click();
-  await page.getByLabel('¿Qué gastaste o recibiste?').fill('tacos 120');
+  await page.getByLabel('¿Qué pagaste o recibiste?').fill('tacos 120');
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(panel).toContainText('$880');
 
@@ -39,9 +39,9 @@ test('ponte al corriente: dices cuánto tienes y el inicio cuadra', async ({ pag
 
   await expect(panel).toContainText('$900');
   await expect(panel.getByRole('link', { name: /Debes/ })).toContainText('$1,500');
-  // El ajuste no cuenta como gasto: sigues llevando $120 gastados.
-  await expect(panel.getByRole('link', { name: /Gastaste/ })).toContainText('$120');
-  // "Cuánto gastaste" ya no aparece dos veces en Inicio.
+  // El ajuste no cuenta como gasto: sigues llevando $120 utilizados.
+  await expect(panel.getByRole('link', { name: /Utilizado/ })).toContainText('$120');
+  // "Cuánto utilizaste" ya no aparece dos veces en Inicio.
   await expect(page.getByText('este mes llevas')).toHaveCount(0);
   expect(errors).toEqual([]);
 });

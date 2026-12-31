@@ -41,7 +41,7 @@ export default function YearPage() {
         <EmptyState
           emoji="i:chartColumn"
           title="Todavía no hay movimientos"
-          text="Anota lo que gastas y lo que te entra, y aquí verás tu año completo."
+          text="Anota lo que pagas y lo que te entra, y aquí verás tu año completo."
         />
       ) : (
         <>
@@ -56,14 +56,14 @@ export default function YearPage() {
           <Card className="space-y-3">
             <div>
               <p className="text-sm text-muted">
-                {y.savedCents >= 0 ? 'Te quedó' : 'Gastaste de más'}
+                {y.savedCents >= 0 ? 'Te quedó' : 'Utilizaste de más'}
                 {current && ' hasta hoy'}
               </p>
               <Money cents={Math.abs(y.savedCents)} className="text-3xl font-bold text-ink" />
             </div>
             <div className="grid grid-cols-2 gap-2">
               <Box label="Te entró" cents={y.incomeCents} />
-              <Box label="Gastaste" cents={y.spentCents} />
+              <Box label="Utilizado" cents={y.spentCents} />
               <Box label="Gasto promedio al mes" cents={y.averageSpentCents} />
               {y.highest && (
                 <Box
@@ -74,7 +74,7 @@ export default function YearPage() {
             </div>
             {y.spentChangeCents !== null && y.spentChangeCents !== 0 && (
               <p className="text-sm text-muted">
-                Gastaste{' '}
+                Utilizaste{' '}
                 <Money cents={Math.abs(y.spentChangeCents)} className="font-semibold text-ink" />{' '}
                 {y.spentChangeCents > 0 ? 'más' : 'menos'} que en las mismas fechas de {year - 1}.
               </p>
@@ -108,7 +108,7 @@ export default function YearPage() {
                         />
                       </div>
                       <p className="mt-0.5 text-xs text-muted">
-                        Entró <Money cents={m.incomeCents} /> · Gastaste{' '}
+                        Entró <Money cents={m.incomeCents} /> · Utilizado{' '}
                         <Money cents={m.spentCents} />
                       </p>
                     </li>

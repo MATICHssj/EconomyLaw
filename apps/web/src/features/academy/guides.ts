@@ -14,14 +14,14 @@ export const GUIDES: Lesson[] = [
     track: 'app',
     level: 'basic',
     body: [
-      'En **Inicio**, arriba, ves tu resumen: **cuánto tienes hoy**, **cuánto te entró**, **cuánto gastaste** este mes y **cuánto debes**. Toca cualquiera para ver el detalle.',
-      'Más abajo: **cuánto puedes gastar al día** hasta tu próximo pago y lo que tienes que pagar pronto.',
+      'En **Inicio**, arriba, ves tu resumen: **cuánto tienes hoy**, **cuánto te entró**, **cuánto utilizaste** este mes y **cuánto debes**. Toca cualquiera para ver el detalle.',
+      'Más abajo: **cuánto tienes disponible al día** hasta tu próximo pago y lo que tienes que pagar pronto.',
       'Abajo está la barra: **Inicio**, **Movimientos** (todo lo que has anotado), el botón **+** para anotar, **Pagos** (o Presupuesto) y **Más** (ahí está todo lo demás, incluido Aprende).',
       'Para cambiar de sección también puedes **deslizar el dedo a los lados**.',
       'No necesitas configurar nada para empezar: anota tus gastos y Fina hace las cuentas por ti.',
     ],
     steps: [
-      { text: 'Mira cuánto puedes gastar hoy', to: '/' },
+      { text: 'Mira cuánto tienes disponible hoy', to: '/' },
       { text: 'Toca + y anota tu primer gasto', to: '/?capture=1' },
       { text: 'Revisa tus movimientos', to: '/movimientos' },
     ],
@@ -89,7 +89,7 @@ export const GUIDES: Lesson[] = [
     track: 'app',
     level: 'basic',
     body: [
-      'Escríbele como a una amiga: **“¿cuánto gasté en comida este mes?”**, “¿me alcanza para unos tenis de 1,800?”, “¿en qué se me va el dinero?” o “¿quién me debe?”.',
+      'Escríbele como a una amiga: **“¿cuánto llevo en comida este mes?”**, “¿me alcanza para unos tenis de 1,800?”, “¿en qué se me va el dinero?” o “¿quién me debe?”.',
       'Responde con tus números reales, sin inventar. También funciona por WhatsApp.',
     ],
     steps: [{ text: 'Hazle tu primera pregunta', to: '/asistente' }],
@@ -155,7 +155,7 @@ export const GUIDES: Lesson[] = [
     track: 'app',
     level: 'organized',
     body: [
-      'En **Presupuesto** ponle un tope a **3 categorías** donde más gastas (por ejemplo comida, salidas y transporte). No hace falta hacerlo con todo.',
+      'En **Presupuesto** ponle un tope a **3 categorías** en las que más se va tu dinero (por ejemplo comida, salidas y transporte). No hace falta hacerlo con todo.',
       'Te aviso cuando llegues al **80 %**. Si prefieres algo automático, reparte por **porcentajes**: 50/30/20, 70/20/10, págate primero (80/20) o los tuyos.',
     ],
     steps: [
@@ -287,7 +287,7 @@ GUIDES.push(
     track: 'app',
     level: 'basic',
     body: [
-      '**Gasolina:** toca cuántas rayas marca tu tanque y cuánto vas a cargar; te digo cuántos días te dura, cuándo volver a cargar y cuánto gastas al mes.',
+      '**Gasolina:** toca cuántas rayas marca tu tanque y cuánto vas a cargar; te digo cuántos días te dura, cuándo volver a cargar y cuánto pagas al mes.',
       '**Dividir la cuenta** con propina, **tu aguinaldo** (cuánto te toca y para cuándo) y **¿MSI o de contado?**',
       'Están en **Más → Herramientas**.',
     ],

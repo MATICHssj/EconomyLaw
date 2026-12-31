@@ -155,7 +155,7 @@ export interface TripSummary {
   spentByBucket: Record<TripBucket, number>;
   remainingCents: number;
   perPersonCents: number;
-  /** Presupuesto diario para gastar allá (comida, transporte, actividades…). */
+  /** Presupuesto diario disponible allá (comida, transporte, actividades…). */
   dailyBudgetCents: number;
   /** En curso: lo que puedes gastar por día lo que queda del viaje. */
   canSpendPerDayCents: number | null;
@@ -537,7 +537,7 @@ export function tripCandidates(
     if (tx.recurringId || NEVER_TRIP.has(tx.categoryId ?? '')) continue;
     const text = `${tx.merchant ?? ''} ${tx.description}`;
     if (tx.date >= trip.startDate && tx.date <= trip.endDate) {
-      out.push({ tx, reason: 'Lo gastaste durante el viaje', strong: true });
+      out.push({ tx, reason: 'Lo utilizaste durante el viaje', strong: true });
       continue;
     }
     if (

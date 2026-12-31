@@ -200,7 +200,7 @@ export type SavingSettings = z.infer<typeof SavingSettingsSchema>;
 
 /**
  * Qué haces con cada parte de tu pago:
- * - spend: se queda para gastar (si eliges categoría, te digo cuánto te queda),
+ * - spend: se queda disponible (si eliges categoría, te digo cuánto te queda),
  * - save: lo apartas o inviertes (cuenta de ahorro/inversión o una meta),
  * - card: abono a tu tarjeta,
  * - give: se lo das a alguien o lo pagas (lo de tu mamá, la renta…).
@@ -286,7 +286,7 @@ export const SettingsSchema = z.object({
   balanceCheckedAt: isoDate.optional(),
   /** Crear recordatorios solos para lo que se repite (suscripciones, servicios…). */
   autoReminders: z.boolean().default(true),
-  /** Ver lo que te entró y gastaste por mes o por quincena (en Inicio y reportes). */
+  /** Ver lo que te entró y utilizaste por mes o por quincena (en Inicio y reportes). */
   periodView: z.enum(['month', 'quincena']).default('month'),
   /** Inicio a tu gusto: orden y partes ocultas. */
   home: z
@@ -304,6 +304,8 @@ export const SettingsSchema = z.object({
   metrics: z.array(z.string().max(30)).max(6).default([]),
   /** Cómo le dices tú a cada sección: { '/reparto': 'Mis sobres' }. */
   labels: z.record(z.string().max(60), z.string().max(30)).default({}),
+  /** Cómo llevas tus tarjetas: qué partes ves y en qué orden. Vacío = como viene. */
+  cardParts: z.array(z.string().max(20)).max(10).default([]),
   /** Más espacio o más cosas en la pantalla. */
   density: z.enum(['cozy', 'compact']).default('cozy'),
   /** Modo sencillo: letras grandes y solo lo esencial. */
@@ -329,6 +331,16 @@ export const CreditInfoSchema = z.object({
   minPaymentRate: z.number().min(0).max(1).default(0.05),
 });
 export type CreditInfo = z.infer<typeof CreditInfoSchema>;
+
+export const PendingMoveSchema = z.object({
+  id: z.string(),
+  /** Quién lo tiene. Vacío = tú. */
+  who: z.string().max(40).optional(),
+  cents: positiveCents,
+  note: z.string().max(80).optional(),
+  date: isoDate,
+});
+export type PendingMove = z.infer<typeof PendingMoveSchema>;
 
 export const AccountSchema = z.object({
   id: z.string(),
@@ -361,6 +373,8 @@ export const AccountSchema = z.object({
   purpose: z.string().max(80).optional(),
   /** Tarjetas: cuenta donde vas apartando el dinero para pagarla. */
   setAsideAccountId: z.string().optional(),
+  /** Tarjetas: dinero que sí está, pero falta pasarlo ("Sam pone 300 de gasolina"). */
+  pendingMoves: z.array(PendingMoveSchema).max(60).optional(),
   createdAt: z.string(),
 });
 export type Account = z.infer<typeof AccountSchema>;
@@ -401,7 +415,7 @@ export const TransactionSchema = z.object({
   investmentId: z.string().optional(),
   /** Viaje al que pertenece el gasto. */
   tripId: z.string().optional(),
-  /** Apartado automático: págate primero, redondeo, lo que sobró o lo que no gastaste. */
+  /** Apartado automático: págate primero, redondeo, lo que sobró o lo que no utilizaste. */
   autoSave: z.enum(['payfirst', 'roundup', 'leftover', 'notspent', 'paysplit']).optional(),
   /** Salió de un reparto de quincena (ahorro, abono a tarjeta, lo de mamá…). */
   paySplitId: z.string().optional(),
@@ -883,7 +897,7 @@ export type WishStatus = (typeof WISH_STATUSES)[number];
 
 /**
  * Lista de deseos con espera: lo anotas, esperas unos días y luego decides.
- * Lo que decides no comprar cuenta en "Lo que no gasté".
+ * Lo que decides no comprar cuenta en "Lo que no compré".
  */
 export const WishSchema = z.object({
   id: z.string(),

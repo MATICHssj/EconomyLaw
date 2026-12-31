@@ -101,8 +101,8 @@ test('Fina a tu modo: estilo, barra, nombre propio y deshacer', async ({ page })
 
   await page.getByLabel('Segundo').selectOption('/tarjetas');
   await expect(bar.getByRole('link', { name: 'Tarjetas' })).toBeVisible();
-  await page.getByLabel('Sección').selectOption('/tarjetas');
-  await page.getByLabel('Tu nombre para esa sección').fill('Mis plásticos');
+  await page.getByLabel('¿Qué quieres renombrar?').selectOption('/tarjetas');
+  await page.getByLabel('Tu nombre').fill('Mis plásticos');
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   await bar.getByRole('link', { name: 'Mis plásticos' }).click();
   await expect(page.getByRole('heading', { name: 'Mis plásticos' })).toBeVisible();

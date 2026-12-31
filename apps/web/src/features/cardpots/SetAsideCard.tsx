@@ -23,9 +23,6 @@ export function SetAsideCard({
   return (
     <>
       {setAsides.map((s) => {
-        const owed = cards
-          .filter((c) => s.cards.some((x) => x.id === c.account.id))
-          .reduce((t, c) => t + c.owedCents, 0);
         return (
           <Card key={s.account.id} aria-label={`Dinero apartado en ${s.account.name}`}>
             <CardTitle
@@ -42,8 +39,9 @@ export function SetAsideCard({
               Dinero apartado
             </CardTitle>
             <dl className="space-y-1.5 text-sm">
-              <Row label={`Se debe en ${names(s)}`} cents={owed} />
-              <Row label="Falta de personas y cosas" cents={s.needCents - owed} />
+              <Row label={`Se debe en ${names(s)}`} cents={s.owedCents} />
+              <Row label="Se paga poco a poco" cents={-s.laterCents} />
+              {s.pendingCents > 0 && <Row label="Falta moverlo" cents={-s.pendingCents} />}
               <Row label={`Ya tienes en ${s.account.name}`} cents={-s.haveCents} />
               <div className="flex items-center justify-between gap-3 border-t border-line pt-2">
                 <dt className="font-semibold text-ink">
@@ -117,7 +115,7 @@ function Row({ label, cents }: { label: string; cents: number }) {
   );
 }
 
-function ChooseSheet({
+export function ChooseSheet({
   open,
   current,
   cards,

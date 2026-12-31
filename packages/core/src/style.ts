@@ -8,10 +8,10 @@ import type { Settings } from './schemas';
 /** Números que puedes poner en Inicio. */
 export const METRICS = {
   available: 'Lo que tengo',
-  perDay: 'Puedo gastar al día',
-  spentToday: 'Gasté hoy',
-  spentWeek: 'Gasté en 7 días',
-  spentMonth: 'Gasté este mes',
+  perDay: 'Disponible al día',
+  spentToday: 'Utilizado hoy',
+  spentWeek: 'Utilizado en 7 días',
+  spentMonth: 'Utilizado este mes',
   earnedMonth: 'Me entró este mes',
   cards: 'Debo en tarjetas',
   othersOwe: 'Me deben de mis tarjetas',
@@ -20,6 +20,8 @@ export const METRICS = {
   saved: 'En mis metas',
   netWorth: 'Tengo menos debo',
 } as const;
+/** Las palabras del resumen de Inicio. */
+export const HOME_WORDS = { have: 'Tienes hoy', in: 'Te entró', out: 'Utilizado', owe: 'Debes' } as const;
 export type MetricId = keyof typeof METRICS;
 export const isMetric = (id: string): id is MetricId => Object.hasOwn(METRICS, id);
 

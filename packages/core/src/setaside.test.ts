@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { cardPotsOverview, findPots, owesMessage, potPlan, potSummary, setAsides } from './cardpots';
+import { cardMoney, cardPartsOf, cardPotsOverview, cardWayOf, findPots, owesMessage, potPlan, potSummary, setAsides } from './cardpots';
 import { yearReview, yearsWithData } from './year';
 import { computeBalances } from './balances';
 import { fixedTerm } from './growth';
 import { isSum, sumExpression } from './money';
-import { AccountSchema, CardPotSchema, TransactionSchema, type Transaction } from './schemas';
+import { AccountSchema, CardPotSchema, InstallmentPlanSchema, TransactionSchema, type Transaction } from './schemas';
 
 const at = '2027-01-02T10:00:00Z';
 const acc = (p: object) => AccountSchema.parse({ createdAt: at, ...p });
@@ -16,19 +16,19 @@ const tx = (p: Partial<Transaction>): Transaction =>
   TransactionSchema.parse({ id: Math.random().toString(), amountMxnCents: p.amountCents, accountId: null, categoryId: null, description: 'x', date: '2027-01-03', createdAt: at, updatedAt: at, ...p });
 const run = (txs: Transaction[], pots = [pot]) => {
   const balances = computeBalances(accounts, txs);
-  return setAsides(cardPotsOverview({ accounts, balances, pots, transactions: txs }), accounts, balances)[0]!;
+  return setAsides(cardMoney(cardPotsOverview({ accounts, balances, pots, transactions: txs }), { accounts, balances }))[0]!;
 };
 
 describe('dinero apartado para la tarjeta', () => {
   it('cuadra cuando lo apartado más lo que falta de cada quien da el saldo', () => {
-    expect(run([])).toMatchObject({ haveCents: 200000, needCents: 200000, gapCents: 0 });
+    expect(run([])).toMatchObject({ haveCents: 200000, laterCents: 150000, gapCents: 0 });
   });
   it('una compra nueva pide apartar ese dinero', () => {
     expect(run([tx({ kind: 'expense', accountId: 'azul', amountCents: 12000 })]).gapCents).toBe(12000);
   });
   it('si un abono llega a la cuenta apartada, sigue cuadrando', () => {
     const t = tx({ kind: 'loan_collected', accountId: 'ap', amountCents: 50000, cardPotId: 'sofa', cardPotMemberId: 'l' });
-    expect(run([t])).toMatchObject({ haveCents: 250000, needCents: 250000, gapCents: 0 });
+    expect(run([t])).toMatchObject({ haveCents: 250000, laterCents: 100000, gapCents: 0 });
   });
   it('pagar la tarjeta desde lo apartado no la descuadra', () => {
     expect(run([tx({ kind: 'debt_payment', accountId: 'ap', toAccountId: 'azul', amountCents: 80000 })]).gapCents).toBe(0);
@@ -36,7 +36,8 @@ describe('dinero apartado para la tarjeta', () => {
   it('sin cuenta elegida no estorba', () => {
     const only = [saved, { ...card, setAsideAccountId: undefined }];
     const balances = computeBalances(only, []);
-    expect(setAsides(cardPotsOverview({ accounts: only, balances, pots: [], transactions: [] }), only, balances)).toEqual([]);
+    const o = cardPotsOverview({ accounts: only, balances, pots: [], transactions: [] });
+    expect(setAsides(cardMoney(o, { accounts: only, balances }))).toEqual([]);
   });
 });
 
@@ -118,5 +119,35 @@ describe('tu año', () => {
   it('no cuenta lo que todavía no pasa', () => {
     expect(yearReview(list, [], 2027, '2027-01-02').spentCents).toBe(0);
     expect(yearsWithData(list, '2026-12-31')).toEqual([2026, 2025]);
+  });
+});
+
+describe('¿dónde está el dinero?', () => {
+  it('pone cada peso del saldo en su lugar', () => {
+    const c = acc({
+      id: 'roja',
+      name: 'Roja',
+      type: 'credit',
+      openingBalanceCents: -1000000,
+      setAsideAccountId: 'ap',
+      pendingMoves: [{ id: 'm', who: 'Teo', cents: 30000, note: 'gasolina', date: '2027-01-02' }],
+    });
+    const list = [saved, c];
+    const tv = CardPotSchema.parse({ id: 'tv', name: 'Tele', kind: 'person', accountId: 'roja', openingCents: 600000, members: [{ id: 'a', name: 'Ana' }], createdAt: at });
+    const trip = CardPotSchema.parse({ id: 'v', name: 'Viaje', accountId: 'roja', openingCents: 100001, members: [{ id: 'yo', name: 'Yo', isMe: true }, { id: 'l', name: 'Luz' }], createdAt: at });
+    const plan = InstallmentPlanSchema.parse({ id: 'p', description: 'Silla', totalCents: 60000, months: 6, accountId: 'roja', startDate: '2026-12-15', createdAt: at });
+    const balances = computeBalances(list, []);
+    const o = cardPotsOverview({ accounts: list, balances, pots: [tv, trip], transactions: [] });
+    const [g] = cardMoney(o, { accounts: list, balances, plans: [plan], today: '2027-01-02' });
+    expect(g).toMatchObject({ owedCents: 1000000, haveCents: 200000, pendingCents: 30000 });
+    expect(g!.othersCents + g!.mineCents).toBe(600000 + 100001 + 50000);
+    expect(g!.others.map((x) => x.name)).toEqual(['Ana: Tele', 'Luz: Viaje']);
+    expect(g!.mine.map((x) => x.name)).toEqual(['Viaje', 'Silla (a meses)']);
+    expect(g!.leftCents).toBe(1000000 - 200000 - 30000 - 750001);
+  });
+  it('cada quien elige qué partes ve', () => {
+    expect(cardWayOf(cardPartsOf([]))).toBe('people');
+    expect(cardPartsOf(['where', 'inventada', 'cards'])).toEqual(['where', 'cards']);
+    expect(cardWayOf(['cards', 'where'])).toBeNull();
   });
 });

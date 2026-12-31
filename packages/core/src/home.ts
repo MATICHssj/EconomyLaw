@@ -22,13 +22,13 @@ export const HOME_SECTIONS = [
 export type HomeSectionId = (typeof HOME_SECTIONS)[number];
 
 export const HOME_SECTION_INFO: Record<HomeSectionId, { label: string; hint: string }> = {
-  numbers: { label: 'Tu dinero hoy', hint: 'Cuánto tienes, te entró, gastaste y debes.' },
+  numbers: { label: 'Tu dinero hoy', hint: 'Cuánto tienes, te entró, utilizaste y debes.' },
   capture: { label: 'Anotar rápido', hint: 'La barra para escribir “galleta 30”.' },
   shortcuts: { label: 'Tus atajos', hint: 'Las pantallas que tú elijas, a un toque.' },
   metrics: { label: 'Tus números', hint: 'Los números que tú elijas ver siempre.' },
   sheets: { label: 'Mis hojas', hint: 'Las hojas que fijaste, con su total.' },
   savings: { label: 'Ahorro', hint: 'Reparte tu quincena, lo que te sobró, deseos y alcancía.' },
-  perDay: { label: 'Puedes gastar al día', hint: 'Lo que te alcanza por día hasta tu siguiente pago.' },
+  perDay: { label: 'Disponible al día', hint: 'Lo que te alcanza por día hasta tu siguiente pago.' },
   alerts: { label: 'Avisos', hint: 'Pagos por vencer, cobros raros, duplicados y respaldo.' },
   nextStep: { label: 'Tu siguiente paso', hint: 'La siguiente misión para aprender a usar la app.' },
   couple: { label: 'Pareja o familia', hint: 'Cómo van con el dinero compartido.' },

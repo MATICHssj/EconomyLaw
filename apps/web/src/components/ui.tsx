@@ -2,6 +2,7 @@ import {
   forwardRef,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type ButtonHTMLAttributes,
@@ -383,18 +384,25 @@ export function MoneyInput({
   const [text, setText] = useState(value ? String(value / 100) : '');
   const last = useRef(value);
   const input = useRef<HTMLInputElement>(null);
-  useEffect(() => {
+  // Un monto sugerido (no escrito por ti) se reemplaza al escribir; nunca se le pega lo nuevo.
+  const suggested = useRef(value !== 0);
+  useLayoutEffect(() => {
     if (value !== last.current) {
       setText(value ? String(value / 100) : '');
       last.current = value;
+      suggested.current = value !== 0;
     }
   }, [value]);
+  useLayoutEffect(() => {
+    if (suggested.current && document.activeElement === input.current) input.current?.select();
+  }, [text]);
   const type = (raw: string) => {
     // Se puede escribir como en Excel: 80+40.
     const t = raw
       .replace(/[−–]/g, '-')
       .replace(/[^\d.,+-]/g, '')
       .replace(/^[+-]+/, '');
+    suggested.current = false;
     setText(t);
     const cents = Math.max(0, sumExpression(t) ?? 0);
     last.current = cents;
@@ -426,6 +434,8 @@ export function MoneyInput({
           autoComplete="off"
           value={text}
           onChange={(e) => type(e.target.value)}
+          onClick={(e) => suggested.current && e.currentTarget.select()}
+          onFocus={(e) => suggested.current && e.currentTarget.select()}
         />
         {/* El teclado de números del teléfono no trae el "+". */}
         {/\d$/.test(text) && (

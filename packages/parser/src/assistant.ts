@@ -205,7 +205,7 @@ export function askAssistant(question: string, data: AssistantData): AssistantAn
     const total = items.reduce((s, i) => s + i.amountCents, 0);
     const top = topEntries(by, 5);
     if (!top.length) return { intent: 'top', text: `No hay gastos registrados ${p.label}.` };
-    return { intent: 'top', text: `${capitalizeFirst(p.label)} gastaste ${formatMoney(total)}. Lo que más pesa:\n${top.map(([c, v], i) => `${i + 1}. ${catName(c)}: ${formatMoney(v)} (${percent(v, total)} %)`).join('\n')}` };
+    return { intent: 'top', text: `${capitalizeFirst(p.label)} utilizaste ${formatMoney(total)}. Lo que más pesa:\n${top.map(([c, v], i) => `${i + 1}. ${catName(c)}: ${formatMoney(v)} (${percent(v, total)} %)`).join('\n')}` };
   }
 
   if (/cuanto (gane|me pagaron|ingrese|me entro|cobre)|mis ingresos/.test(q)) {
@@ -268,6 +268,6 @@ function capitalizeFirst(s: string): string {
 function help(): AssistantAnswer {
   return {
     intent: 'help',
-    text: 'Puedes preguntarme cosas como:\n• ¿Cuánto gasté en Uber en octubre?\n• ¿En qué se me va el dinero este mes?\n• ¿Me alcanza para unos tenis de 1,800?\n• ¿Cómo voy con mi presupuesto de comida?\n• ¿Cuánto debo? / ¿Quién me debe?\n• Mis gastos hormiga',
+    text: 'Puedes preguntarme cosas como:\n• ¿Cuánto llevo en Uber este mes?\n• ¿En qué se me va el dinero este mes?\n• ¿Me alcanza para unos tenis de 1,800?\n• ¿Cómo voy con mi presupuesto de comida?\n• ¿Cuánto debo? / ¿Quién me debe?\n• Mis gastos hormiga',
   };
 }

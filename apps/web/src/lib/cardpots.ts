@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import {
   assignToPot,
+  cardMoney,
   cardPotsOverview,
   computeBalances,
   formatMoney,
@@ -10,9 +11,11 @@ import {
   type CardPot,
   type CardPotMember,
   type FoundPot,
+  type PendingMove,
   type Transaction,
 } from '@fina/core';
 import { useData } from '@/stores/data';
+import { useToday } from './finance';
 import {
   balanceAdjustmentTx,
   clean,
@@ -27,11 +30,14 @@ export function useCardPots() {
   const accounts = useData((s) => s.data.accounts);
   const transactions = useData((s) => s.data.transactions);
   const pots = useData((s) => s.data.cardPots);
+  const plans = useData((s) => s.data.installmentPlans);
+  const today = useToday();
   return useMemo(() => {
     const balances = computeBalances(accounts, transactions);
     const overview = cardPotsOverview({ accounts, balances, pots, transactions });
-    return { balances, ...overview, setAsides: setAsides(overview, accounts, balances) };
-  }, [accounts, transactions, pots]);
+    const money = cardMoney(overview, { accounts, balances, plans, transactions, today });
+    return { balances, ...overview, money, setAsides: setAsides(money) };
+  }, [accounts, transactions, pots, plans, today]);
 }
 
 export const newMember = (name: string, extra: Partial<CardPotMember> = {}): CardPotMember => ({
@@ -245,6 +251,77 @@ export async function chooseSetAside(p: {
     });
   }
   if (changes.length) await commitWithUndo(changes, 'Listo: ya sé dónde apartas para tu tarjeta');
+}
+
+// ——————————————————— Lo tengo, falta moverlo ———————————————————
+
+/** Cambia la lista de "falta moverlo" de una tarjeta. */
+function pendingChange(
+  cardId: string,
+  edit: (list: PendingMove[]) => PendingMove[],
+): Change | null {
+  const card = find('accounts', cardId);
+  if (!card) return null;
+  const before = clean(card);
+  const { pendingMoves = [], ...rest } = before;
+  const list = edit(pendingMoves);
+  return {
+    space: card.space,
+    col: 'accounts',
+    before,
+    after: list.length ? { ...rest, pendingMoves: list } : rest,
+  };
+}
+
+export async function addPending(cardId: string, move: Omit<PendingMove, 'id' | 'date'>) {
+  const c = pendingChange(cardId, (l) =>
+    [...l, { ...move, id: newId(), date: todayISO() }].slice(-60),
+  );
+  if (c) await commitWithUndo([c], 'Anotado: falta moverlo');
+}
+
+export async function removePending(cardId: string, id: string) {
+  const c = pendingChange(cardId, (l) => l.filter((x) => x.id !== id));
+  if (c) await commitWithUndo([c], 'Se quitó de la lista');
+}
+
+/**
+ * "Ya lo movimos": lo tuyo sale de la cuenta que elijas y lo de los demás entra directo. Llega
+ * a donde apartas o, si no apartas, a la tarjeta.
+ */
+export async function settlePending(
+  moves: Array<PendingMove & { cardId: string }>,
+  p: { targetId: string | null; fromAccountId: string | null },
+): Promise<void> {
+  const changes: Change[] = [];
+  for (const cardId of new Set(moves.map((m) => m.cardId))) {
+    const ids = moves.filter((m) => m.cardId === cardId).map((m) => m.id);
+    const c = pendingChange(cardId, (l) => l.filter((x) => !ids.includes(x.id)));
+    if (c) changes.push(c);
+  }
+  for (const m of moves) {
+    const to = p.targetId ?? m.cardId;
+    if (!m.who && (!p.fromAccountId || p.fromAccountId === to)) continue;
+    const tx = baseTx({
+      kind: m.who ? 'loan_collected' : p.targetId ? 'transfer' : 'debt_payment',
+      amountCents: m.cents,
+      accountId: m.who ? to : p.fromAccountId,
+      description: [m.who ? `Lo de ${m.who}` : 'Para la tarjeta', m.note]
+        .filter(Boolean)
+        .join(': '),
+      date: todayISO(),
+    });
+    changes.push({
+      space: 'personal',
+      col: 'transactions',
+      before: null,
+      after: m.who ? { ...tx, person: m.who } : { ...tx, toAccountId: to },
+    });
+  }
+  await commitWithUndo(
+    changes,
+    moves.length === 1 ? 'Listo: ya se movió' : 'Listo: ya se movió todo',
+  );
 }
 
 export type PotPayer = 'me' | 'other' | 'group';

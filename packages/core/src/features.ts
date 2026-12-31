@@ -108,15 +108,15 @@ export const LEVEL_DETAILS: Record<
   basic: {
     forWho:
       'Para empezar: si nunca has llevado tus cuentas o lo dejaste a medias. Estudiantes, primer trabajo o quien solo quiere ver en qué se le va el dinero.',
-    time: 'Un minuto al día: anotas lo que gastas en una línea, por ejemplo “uber 85”.',
+    time: 'Un minuto al día: anotas lo que pagas en una línea, por ejemplo “uber 85”.',
     youGet: [
       'Anotar en una línea, con formulario, por voz o por WhatsApp',
-      'Cuánto llevas gastado en el mes y en qué',
+      'Cuánto llevas utilizado en el mes y en qué',
       'Gastos hormiga y resumen de la semana',
       'Pagos pendientes, tus tarjetas, compras a plazos, tus ingresos y tu recibo de nómina',
       'Reparte tu quincena en conceptos: ahorro, lo de mamá, tus gastos, inversión, viajes y otros',
       'Mis hojas: tablas a tu medida (pagos de un viaje, casa entre varios, tu ventita…)',
-      'Lista de deseos con espera y lo que no gastaste',
+      'Lista de deseos con espera y lo que no utilizaste',
       'Viajes y lecciones cortas en Aprende',
     ],
     examples: [
@@ -138,7 +138,7 @@ export const LEVEL_DETAILS: Record<
       'Reportes, salud financiera e importar estados de cuenta',
     ],
     examples: [
-      'Carla, con sueldo y tarjeta: sabe cuánto puede gastar con la tarjeta sin pasarse del pago.',
+      'Carla, con sueldo y tarjeta: sabe cuánto tiene disponible en la tarjeta sin pasarse del pago.',
       'Jorge y su familia: le ponen tope al súper y a las salidas, y apartan para las vacaciones.',
     ],
     budget: 'Eliges cómo repartir: topes por categoría o porcentajes (50/30/20, 70/20/10, págate primero o los tuyos).',
@@ -205,7 +205,7 @@ export const FEATURE_HINTS: Record<FeatureId, string> = {
   payments: 'Lo que tienes que pagar pronto.',
   financing: 'Carro, casa o compu a plazos.',
   income: 'Tus sueldos, negocios y lo que te dan.',
-  wishlist: 'Espera unos días antes de comprar y ve lo que no gastaste.',
+  wishlist: 'Espera unos días antes de comprar y ve lo que no utilizaste.',
   autoSave: 'Págate primero, alcancía de redondeo y lo que te sobró del mes.',
   chargeAlerts: 'Te aviso si algo subió de precio, te cobraron doble o hay un cargo nuevo.',
   warranties: 'Foto del ticket y hasta cuándo dura la garantía.',

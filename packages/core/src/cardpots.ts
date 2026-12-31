@@ -2,7 +2,8 @@ import { LIABILITY_TYPES } from './institutions';
 import { addMonths } from './dates';
 import { allocateCents, formatMoney } from './money';
 import { normalizeText } from './ids';
-import type { Account, CardPot, CardPotMember, Transaction } from './schemas';
+import { planStatus } from './installments';
+import type { Account, CardPot, CardPotMember, InstallmentPlan, PendingMove, Transaction } from './schemas';
 
 /**
  * "¿Quién debe qué?": el banco da un solo saldo por tarjeta; aquí se reparte entre
@@ -233,34 +234,171 @@ export function owesMessage(p: Pick<PersonOwes, 'name' | 'items'>): string {
 
 // ——————————————————— Dinero apartado para pagar la tarjeta ———————————————————
 
+export interface MoneyItem {
+  key: string;
+  name: string;
+  cents: number;
+  potId?: string;
+}
+
+/**
+ * ¿Dónde está el dinero de lo que se debe? Cada peso del saldo está en un lugar: ya apartado,
+ * lo paga alguien más, lo pagas tú poco a poco, o sí está pero falta moverlo.
+ */
+export interface CardMoney {
+  /** Cuenta donde se aparta; null = todavía no eliges una. */
+  account: Account | null;
+  cards: Account[];
+  owedCents: number;
+  haveCents: number;
+  others: MoneyItem[];
+  othersCents: number;
+  mine: MoneyItem[];
+  mineCents: number;
+  pending: Array<PendingMove & { cardId: string }>;
+  pendingCents: number;
+  /** + falta ubicar o apartar · − sobra */
+  leftCents: number;
+}
+
+const total = (list: Array<{ cents: number }>) => list.reduce((s, x) => s + x.cents, 0);
+
+/** Las tarjetas que se pagan desde la misma cuenta van juntas; las demás, cada una por su lado. */
+export function cardMoney(
+  o: Pick<CardPotsOverview, 'cards' | 'pots'>,
+  p: { accounts: Account[]; balances: Record<string, number>; plans?: InstallmentPlan[]; transactions?: Transaction[]; today?: string },
+): CardMoney[] {
+  const inPot = new Set((p.transactions ?? []).filter((t) => t.cardPotId && t.installmentPlanId).map((t) => t.installmentPlanId));
+  const groups = new Map<string, CardMoney>();
+  for (const c of o.cards) {
+    const account =
+      p.accounts.find((a) => a.id === c.account.setAsideAccountId && !a.archived && !LIABILITY_TYPES.has(a.type)) ?? null;
+    const key = account?.id ?? c.account.id;
+    let g = groups.get(key);
+    if (!g) {
+      g = {
+        account,
+        cards: [],
+        owedCents: 0,
+        haveCents: account ? (p.balances[account.id] ?? 0) : 0,
+        others: [],
+        othersCents: 0,
+        mine: [],
+        mineCents: 0,
+        pending: [],
+        pendingCents: 0,
+        leftCents: 0,
+      };
+      groups.set(key, g);
+    }
+    g.cards.push(c.account);
+    g.owedCents += c.owedCents;
+    const add = (list: MoneyItem[], item: MoneyItem) => {
+      const same = list.find((x) => x.key === item.key);
+      if (same) same.cents += item.cents;
+      else if (item.cents) list.push(item);
+    };
+    for (const part of c.parts) {
+      const s = o.pots.find((x) => x.pot.id === part.pot.id);
+      const others = (s?.members ?? []).filter((m) => !m.member.isMe && m.owesCents !== 0);
+      const owed = s?.owedCents ?? 0;
+      let rest = part.cents;
+      // Si está en varias tarjetas, cada quien va en la misma proporción en todas.
+      for (const m of others) {
+        const cents = owed ? Math.round((part.cents * m.owesCents) / owed) : 0;
+        rest -= cents;
+        add(g.others, { key: `${part.pot.id}:${m.member.id}`, name: `${m.member.name}: ${part.pot.name}`, cents, potId: part.pot.id });
+      }
+      add(g.mine, { key: part.pot.id, name: part.pot.name, cents: rest, potId: part.pot.id });
+    }
+    // Tus compras a meses: solo lo que todavía no te cobran.
+    if (p.today)
+      for (const plan of p.plans ?? [])
+        if (plan.accountId === c.account.id && !inPot.has(plan.id))
+          add(g.mine, { key: `plan:${plan.id}`, name: `${plan.description} (a meses)`, cents: planStatus(plan, p.today).remainingCents });
+    for (const m of c.account.pendingMoves ?? []) g.pending.push({ ...m, cardId: c.account.id });
+  }
+  for (const g of groups.values()) {
+    g.others.sort((a, b) => b.cents - a.cents);
+    g.mine.sort((a, b) => b.cents - a.cents);
+    g.othersCents = total(g.others);
+    g.mineCents = total(g.mine);
+    g.pendingCents = total(g.pending);
+    g.leftCents = g.owedCents - g.haveCents - g.othersCents - g.mineCents - g.pendingCents;
+  }
+  return [...groups.values()];
+}
+
 export interface SetAside {
   /** Cuenta donde se junta el dinero. */
   account: Account;
   cards: Account[];
+  owedCents: number;
   haveCents: number;
-  /** Lo tuyo o sin repartir de esas tarjetas: es lo que debería estar apartado. */
-  needCents: number;
+  pendingCents: number;
+  /** Lo que se paga poco a poco, tuyo o de alguien más: no hace falta apartarlo ya. */
+  laterCents: number;
   /** + falta apartar · − sobra */
   gapCents: number;
 }
 
-/**
- * Cada vez que usas la tarjeta apartas ese dinero en otra cuenta. Lo que se debe tiene que
- * ser igual a lo apartado más lo que todavía falta de cada persona o cosa.
- */
-export function setAsides(o: Pick<CardPotsOverview, 'cards'>, accounts: Account[], balances: Record<string, number>): SetAside[] {
-  const out = new Map<string, SetAside>();
-  for (const c of o.cards) {
-    const account = accounts.find((a) => a.id === c.account.setAsideAccountId && !a.archived && !LIABILITY_TYPES.has(a.type));
-    if (!account) continue;
-    const s = out.get(account.id) ?? { account, cards: [], haveCents: balances[account.id] ?? 0, needCents: 0, gapCents: 0 };
-    s.cards.push(c.account);
-    s.needCents += c.restCents;
-    s.gapCents = s.needCents - s.haveCents;
-    out.set(account.id, s);
-  }
-  return [...out.values()];
+/** Lo mismo, visto desde la cuenta donde apartas: ¿cuánto te falta juntar? */
+export function setAsides(groups: CardMoney[]): SetAside[] {
+  return groups.flatMap((g) =>
+    g.account
+      ? [
+          {
+            account: g.account,
+            cards: g.cards,
+            owedCents: g.owedCents,
+            haveCents: g.haveCents,
+            pendingCents: g.pendingCents,
+            laterCents: g.othersCents + g.mineCents,
+            gapCents: g.leftCents,
+          },
+        ]
+      : [],
+  );
 }
+
+// ——————————————————— Cómo llevas tus tarjetas ———————————————————
+
+export const CARD_PARTS = {
+  where: { label: '¿Dónde está el dinero?', hint: 'Lo que ya tienes, lo que paga alguien más, lo que pagas poco a poco y lo que falta mover.' },
+  aside: { label: 'Dinero apartado', hint: 'Si lo que juntas alcanza para pagar.' },
+  people: { label: 'Por persona', hint: 'Cuánto le falta a cada quien.' },
+  pots: { label: 'Personas y cosas', hint: 'Viajes, compras y personas con sus abonos.' },
+  cards: { label: 'Por tarjeta', hint: 'Lo que se debe en cada una y cuadrar con el banco.' },
+  import: { label: 'Traer de mi Excel', hint: 'Cuentas a pagos que ya llevas en un archivo.' },
+} as const;
+export type CardPart = keyof typeof CARD_PARTS;
+
+export const CARD_WAYS: Array<{ id: string; label: string; hint: string; parts: CardPart[] }> = [
+  { id: 'simple', label: 'Solo mis tarjetas', hint: 'Lo que debes en cada una, sin repartir nada.', parts: ['cards'] },
+  { id: 'people', label: 'Quién debe qué', hint: 'Repartes el saldo entre personas y cosas.', parts: ['aside', 'people', 'pots', 'cards', 'import'] },
+  { id: 'where', label: '¿Dónde está el dinero?', hint: 'Cada peso que se debe: ya lo tienes, lo paga alguien más, lo pagas poco a poco o falta moverlo.', parts: ['where', 'cards'] },
+  { id: 'mix', label: 'Combinación', hint: 'Dónde está el dinero y también cuánto lleva cada persona.', parts: ['where', 'people', 'pots', 'cards', 'import'] },
+];
+
+/** Las partes que ves, en tu orden. Sin elegir, sale "Quién debe qué". */
+export function cardPartsOf(saved: string[]): CardPart[] {
+  const mine = [...new Set(saved)].filter((x): x is CardPart => Object.hasOwn(CARD_PARTS, x));
+  return mine.length ? mine : CARD_WAYS[1]!.parts;
+}
+
+/** ¿A cuál de las formas se parece? null = armada a tu gusto. */
+export function cardWayOf(parts: CardPart[]): string | null {
+  return CARD_WAYS.find((w) => w.parts.join() === parts.join())?.id ?? null;
+}
+
+/** Los cuatro lugares donde puede estar el dinero (se les puede cambiar el nombre). */
+export const MONEY_PLACES = {
+  have: 'Ya lo tengo',
+  others: 'Lo paga alguien más',
+  mine: 'Lo pago poco a poco',
+  pending: 'Lo tengo, falta moverlo',
+} as const;
+export type MoneyPlace = keyof typeof MONEY_PLACES;
 
 // ——————————————————— Traer "cuentas a pagos" de un Excel ———————————————————
 

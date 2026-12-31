@@ -219,7 +219,7 @@ export default function BanksPage() {
 function BankCard({ group: g }: { group: BankGroup }) {
   const stats = [
     { label: 'Te entró', cents: g.inCents },
-    { label: 'Gastaste', cents: g.spentCents },
+    { label: 'Utilizado', cents: g.spentCents },
     { label: 'Llegó de tus otras cuentas', cents: g.movedInCents },
     { label: 'Mandaste a otras cuentas', cents: g.movedOutCents },
   ].filter((s) => s.cents > 0);

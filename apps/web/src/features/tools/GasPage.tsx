@@ -144,7 +144,7 @@ export default function GasPage() {
           />
           <Stat label="Llenarlo ahora costaría" value={<Money cents={r.fillCostCents} />} />
           <Stat
-            label="Al mes gastas en gasolina"
+            label="Al mes pagas de gasolina"
             value={<Money cents={r.monthlyCostCents} />}
             hint={`${formatMoney(r.costPerKmCents)} por km`}
           />

@@ -57,7 +57,7 @@ export default function WishlistPage() {
       />
 
       <Card className="bg-emerald-50/70 dark:bg-emerald-950/30">
-        <p className="text-sm text-muted">Lo que no gasté</p>
+        <p className="text-sm text-muted">Lo que no compré</p>
         <p className="text-3xl font-bold text-ink">
           <Money cents={s.notSpentCents} />
         </p>
@@ -83,7 +83,7 @@ export default function WishlistPage() {
                   amountCents: toMove,
                   target,
                   kind: 'notspent',
-                  description: 'Ahorro: lo que no gasté',
+                  description: 'Ahorro: lo que no compré',
                 })
               }
             >
@@ -152,7 +152,10 @@ export default function WishlistPage() {
                   </p>
                 </div>
                 <Money cents={w.priceCents} className="font-semibold text-income" />
-                <IconButton label={`Borrar ${w.name}`} onClick={() => void deleteDoc('wishes', w.id, 'Borrado')}>
+                <IconButton
+                  label={`Borrar ${w.name}`}
+                  onClick={() => void deleteDoc('wishes', w.id, 'Borrado')}
+                >
                   <Trash2 className="h-4 w-4" />
                 </IconButton>
               </li>
@@ -224,7 +227,15 @@ export default function WishlistPage() {
   );
 }
 
-function WishCard({ wish, today, hoursLabel }: { wish: Wish; today: string; hoursLabel: string | null }) {
+function WishCard({
+  wish,
+  today,
+  hoursLabel,
+}: {
+  wish: Wish;
+  today: string;
+  hoursLabel: string | null;
+}) {
   const left = wishDaysLeft(wish, today);
   const total = Math.max(1, daysBetween(wish.addedOn, wish.readyOn));
   const passed = Math.min(total, daysBetween(wish.addedOn, today));
@@ -268,11 +279,19 @@ function WishCard({ wish, today, hoursLabel }: { wish: Wish; today: string; hour
             Sí, lo compro
           </Button>
         )}
-        <Button size="sm" variant={ready ? 'soft' : 'ghost'} onClick={() => void decideWish(wish, 'skipped')}>
+        <Button
+          size="sm"
+          variant={ready ? 'soft' : 'ghost'}
+          onClick={() => void decideWish(wish, 'skipped')}
+        >
           Ya no lo quiero
         </Button>
         {!ready && (
-          <Button size="sm" variant="ghost" onClick={() => void deleteDoc('wishes', wish.id, 'Quitado de tu lista')}>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => void deleteDoc('wishes', wish.id, 'Quitado de tu lista')}
+          >
             Quitar
           </Button>
         )}

@@ -172,7 +172,7 @@ export function CaptureSheet() {
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder={showExamples ? 'Ej. galleta 30' : 'Qué y cuánto…'}
-              aria-label="¿Qué gastaste o recibiste?"
+              aria-label="¿Qué pagaste o recibiste?"
               enterKeyHint="done"
               autoComplete="off"
               autoCapitalize="none"

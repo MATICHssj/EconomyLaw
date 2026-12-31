@@ -28,7 +28,7 @@ import { usePartner } from './usePartner';
 type Row = { key: keyof Omit<PersonMoney, 'uid' | 'name'>; label: string; hint: string };
 const MONTH_ROWS: Row[] = [
   { key: 'earnedCents', label: 'Ganó', hint: 'Lo que entró a sus cuentas.' },
-  { key: 'spentCents', label: 'Gastó', hint: 'Lo suyo más su parte de lo de los dos.' },
+  { key: 'spentCents', label: 'Utilizó', hint: 'Lo suyo más su parte de lo de los dos.' },
   { key: 'paidCents', label: 'Pagó', hint: 'Lo que salió de su bolsa, aunque fuera para los dos.' },
 ];
 const NOW_ROWS: Row[] = [
@@ -182,7 +182,7 @@ export function CouplePanel() {
                 <span className="font-medium text-ink">
                   {{
                     Ganó: 'Ganaron',
-                    Gastó: 'Gastaron',
+                    Utilizó: 'Utilizaron',
                     Pagó: 'Pagaron',
                     Tiene: 'Tienen',
                     'Debe en tarjetas': 'Deben en tarjetas',

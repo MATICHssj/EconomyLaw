@@ -30,7 +30,7 @@ interface DayEvent {
   direction: 'in' | 'out';
 }
 
-/** El mes: días de pago, cobros, vencimientos y lo que gastaste cada día. */
+/** El mes: días de pago, cobros, vencimientos y lo que utilizaste cada día. */
 export function MonthCalendar({
   selected,
   onSelect: setSelected,
@@ -191,7 +191,8 @@ export function MonthCalendar({
         <h2 className="font-semibold text-ink">{formatLongDate(selected, true)}</h2>
         {spent[selected] ? (
           <p className="text-sm text-muted">
-            Gastaste <Money cents={spent[selected]!} className="font-semibold text-ink" /> este día.
+            Utilizaste <Money cents={spent[selected]!} className="font-semibold text-ink" /> este
+            día.
           </p>
         ) : null}
         {sel.length === 0 ? (

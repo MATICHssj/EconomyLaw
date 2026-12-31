@@ -29,7 +29,7 @@ test('Agenda: escribir "pagar luz 500 el 15" lo pone en su día y luego se paga'
   await page.getByRole('button', { name: 'Agendar' }).click();
   await expect(page.getByText('Lo que sigue')).toBeVisible();
   // No se anotó como gasto.
-  await expect(page.getByRole('link', { name: /Gastaste \$0/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Utilizado \$0/ })).toBeVisible();
 
   await page
     .getByRole('navigation', { name: 'Principal' })
@@ -77,5 +77,5 @@ test('Agenda: si ya lo pagaste, un toque lo vuelve gasto', async ({ page }) => {
   await page.getByLabel('Anotar gasto o ingreso').fill('pagar agua 200 hoy');
   await page.getByRole('button', { name: 'Ya lo pagué: anótalo como gasto' }).click();
   await page.getByRole('button', { name: 'Guardar' }).click();
-  await expect(page.getByRole('link', { name: /Gastaste \$200/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Utilizado \$200/ })).toBeVisible();
 });
