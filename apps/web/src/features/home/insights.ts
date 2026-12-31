@@ -167,7 +167,7 @@ export function useInsights(f: ReturnType<typeof useFinance>): Insight[] {
         emoji: '❓',
         title: `${f.reviewCount} ${f.reviewCount === 1 ? 'movimiento' : 'movimientos'} por revisar`,
         text: 'No supe en qué categoría van. Ayúdame una vez y aprendo.',
-        to: '/movimientos',
+        to: '/completar',
       });
     }
 

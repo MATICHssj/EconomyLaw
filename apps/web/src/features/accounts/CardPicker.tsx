@@ -3,6 +3,7 @@ import { ChevronRight, Plus, Search } from 'lucide-react';
 import {
   ACCOUNT_TYPE_LABELS,
   INSTITUTION_MAP,
+  normalizeText,
   searchCards,
   type Account,
   type AccountType,
@@ -20,6 +21,13 @@ const TYPES: Record<Tab, AccountType[]> = {
 const PLAIN: CardOption[] = [
   { id: 'cash', name: 'Efectivo', institution: 'cash', type: 'cash', keywords: 'efectivo dinero' },
   { id: 'savings', name: 'Mi ahorro', institution: '', type: 'savings', keywords: 'ahorro' },
+  {
+    id: 'held',
+    name: 'Lo tiene mi pareja',
+    institution: '',
+    type: 'cash',
+    keywords: 'pareja mama papa hermano alguien otra persona me guarda lo tiene dinero mio',
+  },
 ];
 
 const tabOf = (t: AccountType): Tab =>
@@ -50,7 +58,11 @@ export function CardPicker({
   const [q, setQ] = useState('');
   const [all, setAll] = useState(false);
   const text = q.trim();
-  const inTab = [...(tab === 'other' && !text ? PLAIN : []), ...searchCards(text, TYPES[tab])];
+  const words = normalizeText(text);
+  const plain = PLAIN.filter((c) =>
+    words ? normalizeText(`${c.name} ${c.keywords}`).includes(words) : tab === 'other',
+  );
+  const inTab = [...plain, ...searchCards(text, TYPES[tab])];
   // Al buscar también se ve lo que hay en las otras pestañas ("nu" es crédito y débito).
   const rest = text ? searchCards(text).filter((c) => !TYPES[tab].includes(c.type)) : [];
   const list = [...inTab, ...rest];
@@ -102,7 +114,11 @@ export function CardPicker({
               <CardSwatch institution={c.institution} />
               <span className="min-w-0 flex-1">
                 <span className="block font-medium text-ink">{c.name}</span>
-                <span className="block text-xs text-muted">{ACCOUNT_TYPE_LABELS[c.type]}</span>
+                <span className="block text-xs text-muted">
+                  {c.id === 'held'
+                    ? 'Dinero tuyo que te guarda alguien; cambia el nombre'
+                    : ACCOUNT_TYPE_LABELS[c.type]}
+                </span>
               </span>
               <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden />
             </button>

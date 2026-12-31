@@ -41,3 +41,4 @@ export * from './couple';
 export * from './trackers';
 export * from './growth';
 export * from './style';
+export * from './year';

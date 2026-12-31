@@ -84,6 +84,8 @@ const StylePage = lazy(() => import('@/features/style/StylePage'));
 const SheetsPage = lazy(() => import('@/features/sheets/SheetsPage'));
 const SheetPage = lazy(() => import('@/features/sheets/SheetPage'));
 const FixedTermPage = lazy(() => import('@/features/tools/FixedTermPage'));
+const YearPage = lazy(() => import('@/features/reports/YearPage'));
+const CompletePage = lazy(() => import('@/features/transactions/CompletePage'));
 const GrowthPage = lazy(() => import('@/features/tools/GrowthPage'));
 const HomeLayoutPage = lazy(() => import('@/features/home/HomeLayoutPage'));
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'));
@@ -140,6 +142,8 @@ const router = createHashRouter([
       { path: '/pagos', element: <PaymentsPage /> },
       { path: '/plazos', element: <FinancingPage /> },
       { path: '/ingresos', element: <IncomePage /> },
+      { path: '/tu-anio', element: <YearPage /> },
+      { path: '/completar', element: <CompletePage /> },
       { path: '/resumen', element: <SummaryPage /> },
       { path: '/quincenas', element: <QuincenasPage /> },
       { path: '/cobros', element: <ChargesPage /> },

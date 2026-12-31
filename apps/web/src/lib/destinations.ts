@@ -119,6 +119,19 @@ export const SECTIONS: Array<{ title: string; tiles: Tile[] }> = [
         feature: 'warranties',
         keywords: 'ticket factura foto garantía',
       },
+      {
+        to: '/tu-anio',
+        emoji: 'i:chartColumn',
+        label: 'Tu año en números',
+        feature: 'reports',
+        keywords: 'resumen anual año cierre 2026 2027 comparar meses promedio',
+      },
+      {
+        to: '/completar',
+        emoji: 'i:check',
+        label: 'Completar lo que falta',
+        keywords: 'sin categoría por revisar clasificar pendientes datos',
+      },
       { to: '/reportes', emoji: '📊', label: 'Reportes', feature: 'reports' },
       {
         to: '/calendario',

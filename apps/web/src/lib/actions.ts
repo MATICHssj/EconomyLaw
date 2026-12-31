@@ -550,11 +550,7 @@ export function entryToChanges(
           col: 'investments',
           before: clean(inv),
           after: {
-            ...addToMonth(
-              clean(inv) as Investment,
-              monthKey(entry.date),
-              entry.amountMxnCents,
-            ),
+            ...addToMonth(clean(inv) as Investment, monthKey(entry.date), entry.amountMxnCents),
             contributions: [...inv.contributions, contribution],
             currentValueCents: inv.currentValueCents + entry.amountMxnCents,
             updatedAt: stamp,
@@ -713,10 +709,37 @@ export async function commitEntries(
     txs.length === 1
       ? plan
         ? { label: 'Lo que debo', onClick: () => void navigateTo('/debes') }
-        : { label: 'Editar', onClick: () => useUI.getState().editTx(first.id) }
+        : (setAsideAction(first) ?? {
+            label: 'Editar',
+            onClick: () => useUI.getState().editTx(first.id),
+          })
       : undefined,
   );
   return txs;
+}
+
+/** Compraste con una tarjeta de la que apartas el dinero: ofrece apartarlo de una vez. */
+function setAsideAction(tx: Transaction): { label: string; onClick: () => void } | null {
+  if (tx.kind !== 'expense' || tx.cardPotId || !tx.accountId) return null;
+  const accounts = getDocs('accounts').filter((a) => !a.archived);
+  const card = accounts.find((a) => a.id === tx.accountId && a.type === 'credit');
+  const target = accounts.find((a) => a.id === card?.setAsideAccountId);
+  if (!target) return null;
+  const usable = accounts.filter((a) => a.id !== target.id && !LIABILITY_TYPES.has(a.type));
+  const from = usable.find((a) => a.type === 'debit') ?? usable.find((a) => a.type === 'wallet');
+  return {
+    label: `Apartar ${formatMoney(tx.amountMxnCents)}`,
+    onClick: () =>
+      from
+        ? void moveMoney({
+            fromAccountId: from.id,
+            toAccountId: target.id,
+            amountCents: tx.amountMxnCents,
+            date: tx.date,
+            note: `Para pagar: ${tx.description}`,
+          })
+        : navigateTo('/tarjetas/quien-debe'),
+  };
 }
 
 /** Ir a una pantalla desde fuera de React (avisos con botón). */
@@ -1184,9 +1207,7 @@ export async function loadDemoData(): Promise<void> {
       if (col === 'budgets' && existing && !isDemoDoc(existing)) continue;
       // El presupuesto de ejemplo usa la forma de repartir que elegiste.
       const after =
-        col === 'budgets'
-          ? { ...doc, method: useData.getState().settings.budgetMethod }
-          : doc;
+        col === 'budgets' ? { ...doc, method: useData.getState().settings.budgetMethod } : doc;
       changes.push({
         space: 'personal',
         col,
@@ -1220,7 +1241,11 @@ export async function clearDemoData(): Promise<void> {
   // Tu reparto: el de ejemplo se quita; en el tuyo se sueltan las cuentas y metas de ejemplo.
   const plan = s.settings.paySplit;
   if (plan?.demo) await s.updateSettings({ paySplit: { items: [] } });
-  else if (plan?.items.some((i) => i.accountId?.startsWith(DEMO_PREFIX) || i.goalId?.startsWith(DEMO_PREFIX)))
+  else if (
+    plan?.items.some(
+      (i) => i.accountId?.startsWith(DEMO_PREFIX) || i.goalId?.startsWith(DEMO_PREFIX),
+    )
+  )
     await s.updateSettings({
       paySplit: {
         items: plan.items.map((i) => ({

@@ -791,6 +791,8 @@ export const CardPotSchema = z.object({
   /** Lo que ya se debía de esto antes de anotarlo aquí (está dentro del saldo de la tarjeta). */
   openingCents: positiveCents.default(0),
   members: z.array(CardPotMemberSchema).min(1).max(10),
+  /** Para cuándo quieren terminar de pagarlo. */
+  dueDate: isoDate.optional(),
   tripId: z.string().optional(),
   note: z.string().max(300).optional(),
   archived: z.boolean().default(false),

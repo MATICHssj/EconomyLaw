@@ -1,5 +1,6 @@
 import { LIABILITY_TYPES } from './institutions';
-import { allocateCents } from './money';
+import { addMonths } from './dates';
+import { allocateCents, formatMoney } from './money';
 import { normalizeText } from './ids';
 import type { Account, CardPot, CardPotMember, Transaction } from './schemas';
 
@@ -187,6 +188,47 @@ export function cardPotsOverview(p: {
   const list = [...people.values()].filter((x) => x.items.length).sort((a, b) => b.cents - a.cents);
   const othersCents = list.filter((x) => !x.isMe).reduce((s, x) => s + x.cents, 0);
   return { owedCents, othersCents, mineCents: owedCents - othersCents, cards, pots, people: list };
+}
+
+// ——————————————————— Terminar a tiempo y cobrar ———————————————————
+
+export interface PotPlan {
+  dueDate: string;
+  late: boolean;
+  /** Pagos mensuales que caben de aquí a la fecha (mínimo 1). */
+  months: number;
+  perMonthCents: number;
+  members: Array<{ member: CardPotMember; perMonthCents: number }>;
+}
+
+/** Cuánto hay que abonar cada mes para terminar en la fecha que eligieron. */
+export function potPlan(s: PotSummary, today: string): PotPlan | null {
+  const dueDate = s.pot.dueDate;
+  if (!dueDate || s.owedCents <= 0) return null;
+  let months = 0;
+  while (months < 600 && addMonths(today, months + 1) <= dueDate) months++;
+  months = Math.max(1, months);
+  const each = (cents: number) => Math.ceil(Math.max(0, cents) / months);
+  return {
+    dueDate,
+    late: dueDate < today,
+    months,
+    perMonthCents: each(s.owedCents),
+    members: s.members.filter((m) => m.owesCents > 0).map((m) => ({ member: m.member, perMonthCents: each(m.owesCents) })),
+  };
+}
+
+/** Mensaje amable para mandarle a alguien lo que le falta. */
+export function owesMessage(p: Pick<PersonOwes, 'name' | 'items'>): string {
+  const items = p.items.filter((i) => i.cents > 0);
+  const extra = p.items.filter((i) => i.cents < 0);
+  const total = p.items.reduce((s, i) => s + i.cents, 0);
+  return [
+    `Hola, ${p.name}. Te paso cómo vamos:`,
+    ...items.map((i) => `• ${i.name}: faltan ${formatMoney(i.cents)}`),
+    ...extra.map((i) => `• ${i.name}: a tu favor ${formatMoney(-i.cents)}`),
+    ...(p.items.length > 1 ? [`Total: ${formatMoney(total)}`] : []),
+  ].join('\n');
 }
 
 // ——————————————————— Dinero apartado para pagar la tarjeta ———————————————————

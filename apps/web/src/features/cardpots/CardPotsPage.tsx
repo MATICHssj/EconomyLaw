@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { ChevronRight, Plus, Scale } from 'lucide-react';
-import type { CardBreakdown, PotSummary } from '@fina/core';
+import { ChevronRight, Plus, Scale, Send } from 'lucide-react';
+import { owesMessage, type CardBreakdown, type PotSummary } from '@fina/core';
 import {
   Button,
   Card,
@@ -16,6 +16,7 @@ import {
 import { AccountIcon } from '@/components/icons';
 import { OwnerLabel } from '@/features/household/OwnerField';
 import { useCardPots } from '@/lib/cardpots';
+import { shareText } from '@/lib/share';
 import { MatchSheet } from './MoneySheets';
 import { ImportPots } from './ImportPots';
 import { PotSheet } from './PotSheet';
@@ -100,6 +101,16 @@ export default function CardPotsPage() {
                   </span>
                   <Money cents={Math.abs(p.cents)} className="font-bold text-ink" />
                 </div>
+                {!p.isMe && p.cents > 0 && (
+                  <button
+                    type="button"
+                    aria-label={`Mandarle la cuenta a ${p.name}`}
+                    onClick={() => shareText(owesMessage(p))}
+                    className="float-right -mr-2 inline-flex min-h-9 items-center gap-1.5 px-2 text-sm font-semibold text-accent-700"
+                  >
+                    <Send className="h-4 w-4" aria-hidden /> Mandar cuenta
+                  </button>
+                )}
                 <p className="text-xs text-muted">
                   {p.cents < 0 && 'Pagó de más · '}
                   {p.items.map((i, n) => (

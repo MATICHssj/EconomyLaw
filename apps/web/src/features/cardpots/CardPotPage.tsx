@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { Archive, Pencil, Plus, Trash2, X } from 'lucide-react';
-import { formatShortDate } from '@fina/core';
+import { formatLongDate, formatShortDate, potPlan, todayISO } from '@fina/core';
 import {
   Badge,
   Button,
@@ -49,6 +49,7 @@ export default function CardPotPage() {
     );
   const { pot } = s;
   const nameOf = (x: string | null | undefined) => accounts.find((a) => a.id === x)?.name;
+  const plan = potPlan(s, todayISO());
   const close = () => setSheet(null);
 
   return (
@@ -84,6 +85,30 @@ export default function CardPotPage() {
           </Button>
         </div>
       </Card>
+
+      {plan && (
+        <Card aria-label="Para terminar a tiempo" className="space-y-1">
+          <p className="text-sm text-muted">
+            {plan.late
+              ? `Querían terminar el ${formatLongDate(plan.dueDate, true)}`
+              : `Para terminar el ${formatLongDate(plan.dueDate, true)}`}
+          </p>
+          <p className="text-ink">
+            <Money cents={plan.perMonthCents} className="text-xl font-bold" />{' '}
+            {plan.months === 1 ? 'en un solo pago' : `al mes, ${plan.months} meses`}
+          </p>
+          {plan.members.length > 1 && (
+            <p className="text-sm text-muted">
+              {plan.members.map((m, i) => (
+                <span key={m.member.id}>
+                  {i > 0 && ' · '}
+                  {m.member.isMe ? 'Tú' : m.member.name} <Money cents={m.perMonthCents} />
+                </span>
+              ))}
+            </p>
+          )}
+        </Card>
+      )}
 
       {s.members.length > 1 && (
         <Card>

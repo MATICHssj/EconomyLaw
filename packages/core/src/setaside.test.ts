@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cardPotsOverview, findPots, setAsides } from './cardpots';
+import { cardPotsOverview, findPots, owesMessage, potPlan, potSummary, setAsides } from './cardpots';
+import { yearReview, yearsWithData } from './year';
 import { computeBalances } from './balances';
 import { fixedTerm } from './growth';
 import { isSum, sumExpression } from './money';
@@ -86,5 +87,36 @@ describe('cuentas a pagos desde Excel', () => {
     expect(pots[0]!.people).toEqual(['Luz', 'Teo']);
     expect(pots[0]!.payments[1]).toEqual({ cents: 100000, date: '2026-09-28', who: 'Teo' });
     expect(pots[1]!.payments[0]!.who).toBeNull();
+  });
+});
+
+describe('terminar a tiempo y cobrar', () => {
+  const two = CardPotSchema.parse({ ...pot, dueDate: '2027-04-10', members: [{ id: 'l', name: 'Luz' }, { id: 't', name: 'Teo' }] });
+  it('dice cuánto toca al mes', () => {
+    const s = potSummary(two, [], accounts);
+    expect(potPlan(s, '2027-01-05')).toMatchObject({ months: 3, perMonthCents: 50000, late: false });
+    expect(potPlan(s, '2027-01-05')!.members.map((m) => m.perMonthCents)).toEqual([25000, 25000]);
+    expect(potPlan(s, '2027-05-01')).toMatchObject({ months: 1, late: true, perMonthCents: 150000 });
+    expect(potPlan(potSummary(pot, [], accounts), '2027-01-05')).toBeNull();
+  });
+  it('arma el mensaje con lo que falta', () => {
+    const items = [{ potId: 'a', name: 'Sofá', cents: 150000 }, { potId: 'b', name: 'Viaje', cents: -20000 }];
+    expect(owesMessage({ name: 'Luz', items })).toBe('Hola, Luz. Te paso cómo vamos:\n• Sofá: faltan $1,500\n• Viaje: a tu favor $200\nTotal: $1,300');
+  });
+});
+
+describe('tu año', () => {
+  const e = (date: string, amountCents: number, categoryId = 'food') => tx({ kind: 'expense', date, amountCents, categoryId });
+  const list = [e('2025-03-02', 40000), e('2026-01-10', 10000), e('2026-02-10', 30000, 'home'), tx({ kind: 'income', date: '2026-02-01', amountCents: 100000, categoryId: 'salary' }), e('2026-12-31', 5000), e('2027-01-15', 9900)];
+  it('suma el año, sus meses y lo compara con el anterior', () => {
+    const y = yearReview(list, [], 2026, '2027-01-02');
+    expect(y).toMatchObject({ incomeCents: 100000, spentCents: 45000, savedCents: 55000, averageSpentCents: 15000, spentChangeCents: 5000 });
+    expect(y.highest).toMatchObject({ key: '2026-02', spentCents: 30000 });
+    expect(y.lowest).toMatchObject({ key: '2026-12' });
+    expect(y.top[0]).toMatchObject({ categoryId: 'home', cents: 30000 });
+  });
+  it('no cuenta lo que todavía no pasa', () => {
+    expect(yearReview(list, [], 2027, '2027-01-02').spentCents).toBe(0);
+    expect(yearsWithData(list, '2026-12-31')).toEqual([2026, 2025]);
   });
 });
