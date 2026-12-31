@@ -20,7 +20,7 @@ import { PersonalPanel, useCategoryMap, useFinance, useMoneyDocs } from '@/lib/f
 import { useData } from '@/stores/data';
 import { useSession } from '@/stores/session';
 import { toast, useUI } from '@/stores/ui';
-import { loadDemoData } from '@/lib/actions';
+import { DemoNotice } from './DemoNotice';
 import {
   Badge,
   Button,
@@ -119,7 +119,13 @@ function HomeContent() {
 
   const wide = useWide(1200);
 
-  if (settings.simpleMode) return <SimpleHome />;
+  if (settings.simpleMode)
+    return (
+      <div className="space-y-4">
+        <DemoNotice />
+        <SimpleHome />
+      </div>
+    );
 
   const sections: Record<HomeSectionId, ReactNode> = {
     numbers: <>{(f.txCount > 0 || f.hasAccounts) && <KeyNumbers />}</>,
@@ -136,13 +142,6 @@ function HomeContent() {
             <div className="mt-4 flex flex-wrap gap-2">
               <Button variant="secondary" onClick={() => openCapture('café 45')}>
                 Probar con “café 45”
-              </Button>
-              <Button
-                variant="ghost"
-                className="text-white hover:bg-white/10"
-                onClick={() => void loadDemoData()}
-              >
-                Ver con datos de ejemplo
               </Button>
             </div>
           </Card>
@@ -436,6 +435,7 @@ function HomeContent() {
           {settings.privacyMode ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
         </IconButton>
       </header>
+      <DemoNotice />
 
       {household && <PanelSwitch value={panel} onChange={setPanel} />}
       {household && panel === 'couple' ? (

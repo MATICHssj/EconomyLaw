@@ -1221,6 +1221,9 @@ export async function moveMoney(p: {
 
 // ——————————————————— Datos de ejemplo ———————————————————
 
+/** Ingreso del ejemplo; se quita junto con los demás datos inventados. */
+const DEMO_INCOME_CENTS = 29_000_00;
+
 export async function loadDemoData(): Promise<void> {
   const demo = generateDemoData(todayISO());
   const changes: Change[] = [];
@@ -1246,7 +1249,8 @@ export async function loadDemoData(): Promise<void> {
     changes.unshift({ space: 'personal', col: 'categories', before: null, after: c });
   await applyChanges(changes);
   const s = useData.getState();
-  if (!s.profile?.monthlyIncomeCents) await s.updateProfile({ monthlyIncomeCents: 2900000 });
+  if (!s.profile?.monthlyIncomeCents)
+    await s.updateProfile({ monthlyIncomeCents: DEMO_INCOME_CENTS });
   if (!s.settings.paySplit?.items.length)
     await s.updateSettings({ paySplit: { items: DEMO_PAY_SPLIT_PLAN, demo: true } });
   toast('Datos de ejemplo cargados: 3 meses ficticios. Puedes borrarlos en Ajustes.', 'success');
@@ -1262,6 +1266,8 @@ export async function clearDemoData(): Promise<void> {
     }
   }
   await s.write(ops);
+  if (s.profile?.monthlyIncomeCents === DEMO_INCOME_CENTS)
+    await s.updateProfile({ monthlyIncomeCents: undefined });
   // Tu reparto: el de ejemplo se quita; en el tuyo se sueltan las cuentas y metas de ejemplo.
   const plan = s.settings.paySplit;
   if (plan?.demo) await s.updateSettings({ paySplit: { items: [] } });

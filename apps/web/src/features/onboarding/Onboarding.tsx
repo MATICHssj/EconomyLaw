@@ -1,3 +1,4 @@
+import { config } from '@/config';
 import { EmojiIcon, LEVEL_ICONS } from '@/components/icons';
 import { useState } from 'react';
 import { ArrowLeft, Check, ChevronDown } from 'lucide-react';
@@ -549,9 +550,11 @@ export function Onboarding() {
             <Button block size="lg" onClick={() => void finish(false)}>
               ¡Empezar!
             </Button>
-            <Button block variant="ghost" onClick={() => void finish(true)}>
-              Empezar con datos de ejemplo para explorar
-            </Button>
+            {!config.isDemoBuild && (
+              <Button block variant="ghost" onClick={() => void finish(true)}>
+                Explorar con datos de ejemplo (inventados)
+              </Button>
+            )}
           </>
         ) : (
           <Button block size="lg" onClick={next} disabled={current === 'name' && !name.trim()}>

@@ -193,3 +193,20 @@ test('estudiante que trabaja y tiene un negocio: varios tipos e ingresos a la ve
   await expect(tortas).toContainText('+$600');
   expect(errors).toEqual([]);
 });
+
+test('los datos de ejemplo se quitan desde Inicio con un toque', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Comenzar' }).click();
+  await page.getByLabel('Tu nombre').fill('Ale');
+  for (let i = 0; i < 7; i++) {
+    const next = page.getByRole('button', { name: 'Continuar' });
+    if (!(await next.isVisible().catch(() => false))) break;
+    await next.click();
+  }
+  await page.getByRole('button', { name: /datos de ejemplo/ }).click();
+  await expect(page.getByText('Estás viendo datos de ejemplo.')).toBeVisible();
+  await page.getByRole('button', { name: 'Quitarlos y dejar lo mío' }).click();
+  await expect(page.getByText('Estás viendo datos de ejemplo.')).toBeHidden();
+  await page.goto('./#/movimientos');
+  await expect(page.getByText('Quincena')).toHaveCount(0);
+});

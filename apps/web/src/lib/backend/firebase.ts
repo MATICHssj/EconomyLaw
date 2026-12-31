@@ -1,6 +1,7 @@
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDocs,
   onSnapshot,
@@ -93,9 +94,18 @@ export class FirebaseBackend implements DataBackend {
   }
 
   async setMeta(patch: MetaDoc): Promise<void> {
-    setDoc(doc(this.db, 'users', this.uid), stripUndefined(patch), { merge: true }).catch(
-      this.onError,
+    // Al combinar, un campo vacío se quedaría con su valor anterior: se borra de forma explícita.
+    const clean = (o: object) =>
+      Object.fromEntries(
+        Object.entries(o).map(([k, v]) => [k, v === undefined ? deleteField() : stripUndefined(v)]),
+      );
+    const data = Object.fromEntries(
+      Object.entries(patch).map(([k, v]) => [
+        k,
+        (k === 'profile' || k === 'settings') && v ? clean(v) : stripUndefined(v),
+      ]),
     );
+    setDoc(doc(this.db, 'users', this.uid), data, { merge: true }).catch(this.onError);
   }
 
   async wipe(): Promise<void> {
