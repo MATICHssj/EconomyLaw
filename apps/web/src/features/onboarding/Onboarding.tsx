@@ -91,6 +91,7 @@ export function Onboarding() {
     cash: { selected: true, balance: 0 },
   });
   const [tryText, setTryText] = useState('');
+  const [entering, setEntering] = useState(false);
   const current = STEPS[step]!;
   const next = () => setStep((s) => Math.min(STEPS.length - 1, s + 1));
   const back = () => setStep((s) => Math.max(0, s - 1));
@@ -567,6 +568,19 @@ export function Onboarding() {
         ) : (
           <Button block size="lg" onClick={next} disabled={current === 'name' && !name.trim()}>
             {current === 'welcome' ? 'Comenzar' : 'Continuar'}
+          </Button>
+        )}
+        {current === 'name' && (
+          <Button
+            block
+            variant="ghost"
+            disabled={!name.trim() || entering}
+            onClick={() => {
+              setEntering(true);
+              void finish();
+            }}
+          >
+            Entrar ya y configurar después
           </Button>
         )}
         {current === 'welcome' && <RestoreBackup block label="Ya tengo mi archivo de Fina" />}

@@ -55,6 +55,7 @@ test('cada quien arma su nivel: explicación, su forma de repartir y funciones s
   await page.getByRole('switch', { name: 'Tandas' }).click();
   await expect(page.getByText(/Vas en Básico y prendiste 2 funciones/)).toBeVisible();
   await page.goto('./#/mas');
+  await page.getByRole('button', { name: /^Ahorro, metas y viajes/ }).click();
   await expect(page.getByRole('link', { name: 'Tandas' })).toBeVisible();
 
   // Volver a lo de su nivel: Tandas se esconde otra vez.

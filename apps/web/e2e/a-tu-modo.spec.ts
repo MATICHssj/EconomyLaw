@@ -135,7 +135,7 @@ test('Inversiones mes a mes y calculadora', async ({ page }) => {
 
 test('el nivel Diferente acomoda Fina como un Excel y los demás siguen igual', async ({ page }) => {
   await start(page, false);
-  const bar = page.getByRole('navigation').first();
+  const bar = page.getByRole('navigation', { name: 'Principal' });
   await page.goto('./#/ajustes');
   await page.getByRole('button', { name: /^Diferente/ }).click();
   await expect(page.getByRole('link', { name: 'Pagos TDC' }).first()).toBeVisible();

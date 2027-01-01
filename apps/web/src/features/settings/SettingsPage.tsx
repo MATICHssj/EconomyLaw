@@ -81,6 +81,17 @@ import { DangerSheet, type DangerMode } from './DangerSheet';
 import { FeatureToggles } from '@/features/levels/FeatureToggles';
 import { useScrollToHash } from '@/features/levels/useBudgetMethod';
 
+/** Ajustes es larga: con esto llegas directo a cada parte. */
+const JUMPS = [
+  ['cuenta', 'Cuenta'],
+  ['perfil', 'Perfil'],
+  ['nivel', 'Nivel'],
+  ['apariencia', 'Letra y colores'],
+  ['notificaciones', 'Avisos'],
+  ['seguridad', 'PIN y privacidad'],
+  ['datos', 'Respaldo'],
+] as const;
+
 export default function SettingsPage() {
   const levelChoice = useLevelChoice();
   const profile = useData((s) => s.profile);
@@ -110,6 +121,16 @@ export default function SettingsPage() {
   return (
     <div className="space-y-4">
       <PageHeader title="Ajustes" back />
+      <nav aria-label="Ir a" className="flex flex-wrap gap-2">
+        {JUMPS.map(([id, label]) => (
+          <Chip
+            key={id}
+            onClick={() => document.getElementById(id)?.scrollIntoView({ block: 'start' })}
+          >
+            {label}
+          </Chip>
+        ))}
+      </nav>
 
       <Card id="cuenta" className="scroll-mt-4 space-y-3">
         <CardTitle>Cuenta</CardTitle>

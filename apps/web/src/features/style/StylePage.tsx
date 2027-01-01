@@ -25,6 +25,7 @@ import {
   cx,
 } from '@/components/ui';
 import {
+  CONFIG_SECTION,
   DESTINATIONS,
   SECTIONS,
   screenName,
@@ -313,7 +314,7 @@ function Names() {
     path;
   const options = [
     { to: '/movimientos', label: 'Movimientos' },
-    ...SECTIONS.filter((s) => s.title !== 'Aprende y configura').flatMap((s) => s.tiles),
+    ...SECTIONS.filter((s) => s.title !== CONFIG_SECTION).flatMap((s) => s.tiles),
     ...EXTRA_NAMES,
   ];
   return (

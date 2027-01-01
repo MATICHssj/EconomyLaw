@@ -74,6 +74,25 @@ const SIDE: ReadonlySet<HomeSectionId> = new Set<HomeSectionId>([
   'assistant',
 ]);
 
+/** En el teléfono, lo que se consulta de vez en cuando queda tras "Ver más". */
+const LATER: ReadonlySet<HomeSectionId> = new Set<HomeSectionId>([
+  'nextStep',
+  'trip',
+  'topCategories',
+  'ant',
+  'assistant',
+]);
+/** Si tú acomodaste Inicio, se ven de entrada las primeras de tu lista. */
+const MINE_SHOWN = 7;
+const MORE_KEY = 'fina:home-more';
+const readMore = () => {
+  try {
+    return localStorage.getItem(MORE_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+
 export function HomePage() {
   return (
     <PersonalPanel.Provider value>
@@ -120,6 +139,7 @@ function HomeContent() {
 
   const wide = useWide(1200);
   const [editing, setEditing] = useState(false);
+  const [more, setMore] = useState(readMore);
 
   if (settings.simpleMode)
     return (
@@ -415,6 +435,20 @@ function HomeContent() {
   // En computadora, lo que pusiste antes que todo va en la columna principal, no a un lado.
   const lead = settings.home.order.length ? shown.findIndex((id) => !SIDE.has(id)) : 0;
   const onSide = (id: HomeSectionId, i: number) => i >= lead && SIDE.has(id);
+  const later =
+    wide || f.txCount < 10
+      ? []
+      : settings.home.order.length
+        ? shown.slice(MINE_SHOWN)
+        : shown.filter((id) => LATER.has(id));
+  const toggleMore = () => {
+    setMore(!more);
+    try {
+      localStorage.setItem(MORE_KEY, more ? '0' : '1');
+    } catch {
+      /* sin almacenamiento */
+    }
+  };
   const finishEditing = () => {
     setEditing(false);
     window.scrollTo(0, 0);
@@ -481,7 +515,23 @@ function HomeContent() {
               ))}
             </div>
           ) : (
-            shown.map((id) => <Fragment key={id}>{sections[id]}</Fragment>)
+            <>
+              {shown
+                .filter((id) => !later.includes(id))
+                .map((id) => (
+                  <Fragment key={id}>{sections[id]}</Fragment>
+                ))}
+              {later.length > 0 && (
+                <Button variant="secondary" block aria-expanded={more} onClick={toggleMore}>
+                  {more ? 'Ver menos' : 'Ver más de Inicio'}
+                  <ChevronDown
+                    className={cx('h-4 w-4 transition', more && 'rotate-180')}
+                    aria-hidden
+                  />
+                </Button>
+              )}
+              {more && later.map((id) => <Fragment key={id}>{sections[id]}</Fragment>)}
+            </>
           )}
 
           <div className="flex flex-wrap justify-center gap-1">
