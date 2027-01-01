@@ -106,3 +106,32 @@ export function monthGrid(transactions: Transaction[], plans: InstallmentPlan[],
     totals: { incomeCents: sum(incomeCents), spentCents: sum(spentCents), leftCents: sum(incomeCents) - sum(spentCents) },
   };
 }
+
+export interface MonthDiff {
+  rows: Array<{ categoryId: string; a: number; b: number; diff: number }>;
+  a: { incomeCents: number; spentCents: number };
+  b: { incomeCents: number; spentCents: number };
+  /** Hasta qué día se comparan los dos meses; null = completos. */
+  untilDay: number | null;
+}
+
+/**
+ * Qué cambió entre dos meses, de lo que más se movió a lo que menos. Si uno es
+ * el mes en curso, los dos se cortan en el mismo día para que la comparación sea pareja.
+ */
+export function compareMonths(transactions: Transaction[], plans: InstallmentPlan[], a: string, b: string, today: string): MonthDiff {
+  const untilDay = [a, b].includes(today.slice(0, 7)) ? Number(today.slice(8, 10)) : null;
+  const day = String(untilDay ?? 31).padStart(2, '0');
+  const pa = summarizePeriod(transactions, plans, `${a}-01`, `${a}-${day}`);
+  const pb = summarizePeriod(transactions, plans, `${b}-01`, `${b}-${day}`);
+  const ids = new Set([...Object.keys(pa.byCategory), ...Object.keys(pb.byCategory)]);
+  const rows = [...ids]
+    .map((categoryId) => {
+      const x = pa.byCategory[categoryId] ?? 0;
+      const y = pb.byCategory[categoryId] ?? 0;
+      return { categoryId, a: x, b: y, diff: y - x };
+    })
+    .sort((x, y) => Math.abs(y.diff) - Math.abs(x.diff) || y.b - x.b);
+  const pick = (p: typeof pa) => ({ incomeCents: p.incomeCents, spentCents: p.spentCents });
+  return { rows, a: pick(pa), b: pick(pb), untilDay };
+}

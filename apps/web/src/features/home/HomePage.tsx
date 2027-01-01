@@ -1,6 +1,6 @@
 import { useWide } from '@/lib/useWide';
 import { useFeatures } from '@/lib/features';
-import { Bug, CalendarDays } from 'lucide-react';
+import { Bug, CalendarDays, Search } from 'lucide-react';
 import { CatIcon, EmojiIcon } from '@/components/icons';
 import { Link } from 'react-router';
 import { ArrowRight, ChevronDown, Eye, EyeOff, Sparkles, X } from 'lucide-react';
@@ -20,7 +20,7 @@ import { PersonalPanel, useCategoryMap, useFinance, useMoneyDocs } from '@/lib/f
 import { useData } from '@/stores/data';
 import { useSession } from '@/stores/session';
 import { toast, useUI } from '@/stores/ui';
-import { loadDemoData } from '@/lib/actions';
+import { DemoNotice } from './DemoNotice';
 import {
   Badge,
   Button,
@@ -51,7 +51,8 @@ import { useInsights, type Insight } from './insights';
 import { ALERTS_SHOWN, HIDE_DAYS, useHiddenInsights, visibleInsights } from './hiddenInsights';
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { homeSections, type HomeSectionId } from '@fina/core';
-import { SlidersHorizontal } from 'lucide-react';
+import { Pencil, SlidersHorizontal } from 'lucide-react';
+import { HomeEditor } from './HomeEditor';
 import { SimpleHome } from './SimpleHome';
 import { scheduleLocalReminders } from '@/lib/notifications';
 
@@ -72,6 +73,25 @@ const SIDE: ReadonlySet<HomeSectionId> = new Set<HomeSectionId>([
   'ant',
   'assistant',
 ]);
+
+/** En el teléfono, lo que se consulta de vez en cuando queda tras "Ver más". */
+const LATER: ReadonlySet<HomeSectionId> = new Set<HomeSectionId>([
+  'nextStep',
+  'trip',
+  'topCategories',
+  'ant',
+  'assistant',
+]);
+/** Si tú acomodaste Inicio, se ven de entrada las primeras de tu lista. */
+const MINE_SHOWN = 7;
+const MORE_KEY = 'fina:home-more';
+const readMore = () => {
+  try {
+    return localStorage.getItem(MORE_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
 
 export function HomePage() {
   return (
@@ -118,8 +138,16 @@ function HomeContent() {
   const topMax = top[0]?.[1] ?? 1;
 
   const wide = useWide(1200);
+  const [editing, setEditing] = useState(false);
+  const [more, setMore] = useState(readMore);
 
-  if (settings.simpleMode) return <SimpleHome />;
+  if (settings.simpleMode)
+    return (
+      <div className="space-y-4">
+        <DemoNotice />
+        <SimpleHome />
+      </div>
+    );
 
   const sections: Record<HomeSectionId, ReactNode> = {
     numbers: <>{(f.txCount > 0 || f.hasAccounts) && <KeyNumbers />}</>,
@@ -136,13 +164,6 @@ function HomeContent() {
             <div className="mt-4 flex flex-wrap gap-2">
               <Button variant="secondary" onClick={() => openCapture('café 45')}>
                 Probar con “café 45”
-              </Button>
-              <Button
-                variant="ghost"
-                className="text-white hover:bg-white/10"
-                onClick={() => void loadDemoData()}
-              >
-                Ver con datos de ejemplo
               </Button>
             </div>
           </Card>
@@ -411,11 +432,33 @@ function HomeContent() {
   const shown = homeSections(settings.home)
     .filter((x) => !x.hidden)
     .map((x) => x.id);
+  // En computadora, lo que pusiste antes que todo va en la columna principal, no a un lado.
+  const lead = settings.home.order.length ? shown.findIndex((id) => !SIDE.has(id)) : 0;
+  const onSide = (id: HomeSectionId, i: number) => i >= lead && SIDE.has(id);
+  const later =
+    wide || f.txCount < 10
+      ? []
+      : settings.home.order.length
+        ? shown.slice(MINE_SHOWN)
+        : shown.filter((id) => LATER.has(id));
+  const toggleMore = () => {
+    setMore(!more);
+    try {
+      localStorage.setItem(MORE_KEY, more ? '0' : '1');
+    } catch {
+      /* sin almacenamiento */
+    }
+  };
+  const finishEditing = () => {
+    setEditing(false);
+    window.scrollTo(0, 0);
+    toast('Listo: así queda tu Inicio', 'success');
+  };
 
   return (
     <div className="space-y-4">
-      <header className="flex items-center justify-between pt-1">
-        <div>
+      <header className="flex items-center pt-1">
+        <div className="min-w-0 flex-1">
           <p className="text-sm text-muted">{formatLongDate(f.today)}</p>
           <h1 className="text-2xl font-bold tracking-tight text-ink">
             {greeting()}
@@ -423,12 +466,30 @@ function HomeContent() {
           </h1>
         </div>
         <IconButton
+          label="Buscar en Fina"
+          onClick={() => useUI.getState().setPalette(true)}
+          className="lg:hidden"
+        >
+          <Search className="h-5 w-5" />
+        </IconButton>
+        <IconButton
           label={settings.privacyMode ? 'Mostrar montos' : 'Ocultar montos (modo discreto)'}
           onClick={() => void updateSettings({ privacyMode: !settings.privacyMode })}
         >
           {settings.privacyMode ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
         </IconButton>
+        {panel !== 'couple' || !household ? (
+          <IconButton
+            label="Personalizar Inicio"
+            aria-pressed={editing}
+            onClick={() => setEditing((v) => !v)}
+            className={cx(editing && 'bg-accent-50 text-accent-700 dark:bg-accent-950/60')}
+          >
+            <Pencil className="h-5 w-5" />
+          </IconButton>
+        ) : null}
       </header>
+      {!editing && <DemoNotice />}
 
       {household && <PanelSwitch value={panel} onChange={setPanel} />}
       {household && panel === 'couple' ? (
@@ -437,6 +498,8 @@ function HomeContent() {
           <CoupleCard />
           <CouplePanel />
         </>
+      ) : editing ? (
+        <HomeEditor sections={sections} onDone={finishEditing} />
       ) : (
         <>
           {wide ? (
@@ -444,7 +507,7 @@ function HomeContent() {
               {[false, true].map((side) => (
                 <div key={String(side)} className="space-y-4">
                   {shown
-                    .filter((id) => SIDE.has(id) === side)
+                    .filter((id, i) => onSide(id, i) === side)
                     .map((id) => (
                       <Fragment key={id}>{sections[id]}</Fragment>
                     ))}
@@ -452,7 +515,23 @@ function HomeContent() {
               ))}
             </div>
           ) : (
-            shown.map((id) => <Fragment key={id}>{sections[id]}</Fragment>)
+            <>
+              {shown
+                .filter((id) => !later.includes(id))
+                .map((id) => (
+                  <Fragment key={id}>{sections[id]}</Fragment>
+                ))}
+              {later.length > 0 && (
+                <Button variant="secondary" block aria-expanded={more} onClick={toggleMore}>
+                  {more ? 'Ver menos' : 'Ver más de Inicio'}
+                  <ChevronDown
+                    className={cx('h-4 w-4 transition', more && 'rotate-180')}
+                    aria-hidden
+                  />
+                </Button>
+              )}
+              {more && later.map((id) => <Fragment key={id}>{sections[id]}</Fragment>)}
+            </>
           )}
 
           <div className="flex flex-wrap justify-center gap-1">
@@ -463,13 +542,17 @@ function HomeContent() {
               <Sparkles className="h-4 w-4" aria-hidden />
               Fina a tu modo
             </Link>
-            <Link
-              to="/inicio-a-tu-gusto"
+            <button
+              type="button"
+              onClick={() => {
+                setEditing(true);
+                window.scrollTo(0, 0);
+              }}
               className="flex w-fit items-center gap-1.5 rounded-full px-3 py-2 text-sm text-muted transition hover:bg-surface-2 hover:text-ink"
             >
               <SlidersHorizontal className="h-4 w-4" aria-hidden />
               Acomodar Inicio
-            </Link>
+            </button>
           </div>
         </>
       )}

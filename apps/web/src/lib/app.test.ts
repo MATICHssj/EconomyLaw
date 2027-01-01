@@ -979,6 +979,8 @@ describe('reparte tu quincena', () => {
     await clearDemoData();
     await waitFor(() => useData.getState().data.paySplits.length === 0);
     expect(useData.getState().settings.paySplit?.items).toEqual([]);
+    // Tampoco se queda el ingreso inventado.
+    expect(useData.getState().profile?.monthlyIncomeCents).not.toBe(2900000);
   });
 });
 

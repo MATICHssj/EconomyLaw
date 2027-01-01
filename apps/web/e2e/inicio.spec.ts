@@ -15,10 +15,14 @@ test('Inicio a tu gusto y modo sencillo', async ({ page }) => {
   }
   await page.getByRole('button', { name: /datos de ejemplo/ }).click();
   await expect(page.getByText(/Buen[oa]s/)).toBeVisible();
+  // Lo de consultar de vez en cuando queda tras "Ver más", y se acuerda.
+  await expect(page.getByText('Últimos movimientos')).toBeVisible();
+  await expect(page.getByText('Tus gastos hormiga del mes')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ver más de Inicio' }).click();
   await expect(page.getByText('Tus gastos hormiga del mes')).toBeVisible();
 
   // Ocultar "Gastos hormiga" y volver a dejarlo como venía.
-  await page.getByRole('link', { name: 'Acomodar Inicio' }).click();
+  await page.goto('./#/inicio-a-tu-gusto');
   await expect(page.getByRole('heading', { name: 'Inicio a tu gusto' })).toBeVisible();
   const ant = page.getByRole('switch', { name: 'Mostrar Gastos hormiga' });
   await ant.click();

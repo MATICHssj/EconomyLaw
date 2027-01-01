@@ -25,8 +25,9 @@ import {
   Tip,
 } from '@/components/ui';
 import { MoveMoneySheet } from './MoveMoneySheet';
+import { QuickAccount } from './QuickAccount';
 import { useFinance, useToday } from '@/lib/finance';
-import { useDocs } from '@/stores/data';
+import { useDocs, type WithSpace } from '@/stores/data';
 import { SpaceSwitcher } from '@/features/household/SpaceSwitcher';
 
 type Period = '30d' | 'month' | 'last';
@@ -256,23 +257,26 @@ function BankCard({ group: g }: { group: BankGroup }) {
         </dl>
       )}
       {g.accounts.map(({ account: a, balanceCents }) => (
-        <ListItem
-          key={a.id}
-          to={`/cuentas/${a.id}`}
-          icon={<AccountIcon account={a} />}
-          title={a.name}
-          subtitle={a.archived ? 'Archivada' : undefined}
-          right={
-            LIABILITY_TYPES.has(a.type) ? (
-              <div className="text-right">
-                <Money cents={Math.max(0, -balanceCents)} className="font-semibold text-ink" />
-                <div className="text-xs text-muted">debes</div>
-              </div>
-            ) : (
-              <Money cents={balanceCents} className="font-semibold text-ink" />
-            )
-          }
-        />
+        <div key={a.id} className="flex items-center">
+          <ListItem
+            className="min-w-0 flex-1"
+            to={`/cuentas/${a.id}`}
+            icon={<AccountIcon account={a} />}
+            title={a.name}
+            subtitle={a.archived ? 'Archivada' : undefined}
+            right={
+              LIABILITY_TYPES.has(a.type) ? (
+                <div className="text-right">
+                  <Money cents={Math.max(0, -balanceCents)} className="font-semibold text-ink" />
+                  <div className="text-xs text-muted">debes</div>
+                </div>
+              ) : (
+                <Money cents={balanceCents} className="font-semibold text-ink" />
+              )
+            }
+          />
+          <QuickAccount account={a as WithSpace<typeof a>} className="shrink-0" />
+        </div>
       ))}
     </Card>
   );

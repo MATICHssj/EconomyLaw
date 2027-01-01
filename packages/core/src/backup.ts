@@ -128,12 +128,15 @@ export function parseBackup(raw: unknown): BackupResult {
 
   const profile = ProfileSchema.partial().safeParse(obj.profile);
   const settings = SettingsSchema.partial().safeParse(obj.settings);
+  // Solo lo que trae el archivo: un respaldo parcial no regresa lo demás (PIN, tema…) a lo de fábrica.
+  const only = <T extends object>(parsed: T, source: unknown) =>
+    Object.fromEntries(Object.entries(parsed).filter(([k]) => Object.hasOwn(source as object, k))) as T;
   return {
     ok: true,
     backup: {
       exportedAt: typeof obj.exportedAt === 'string' ? obj.exportedAt : null,
-      profile: profile.success ? profile.data : null,
-      settings: settings.success ? settings.data : null,
+      profile: profile.success ? only(profile.data, obj.profile ?? {}) : null,
+      settings: settings.success ? only(settings.data, obj.settings ?? {}) : null,
       data,
       counts,
       skipped,

@@ -1,5 +1,9 @@
-import { lazy, Suspense, useEffect } from 'react';
-import { createHashRouter, Navigate, Outlet, RouterProvider } from 'react-router';
+import { CommandPalette } from '@/components/CommandPalette';
+import { lazy, Suspense, useEffect, useLayoutEffect } from 'react';
+import { createHashRouter, Navigate, Outlet, RouterProvider, useNavigate } from 'react-router';
+import { screenReady } from '@/lib/destinations';
+import { useFeatures } from '@/lib/features';
+import { ScreenSheet } from '@/features/style/ScreenSheet';
 import { useSession } from '@/stores/session';
 import { useData } from '@/stores/data';
 import { useUI } from '@/stores/ui';
@@ -84,6 +88,8 @@ const StylePage = lazy(() => import('@/features/style/StylePage'));
 const SheetsPage = lazy(() => import('@/features/sheets/SheetsPage'));
 const SheetPage = lazy(() => import('@/features/sheets/SheetPage'));
 const FixedTermPage = lazy(() => import('@/features/tools/FixedTermPage'));
+const ComparePage = lazy(() => import('@/features/reports/ComparePage'));
+const PastePage = lazy(() => import('@/features/capture/PastePage'));
 const MonthsPage = lazy(() => import('@/features/reports/MonthsPage'));
 const YearPage = lazy(() => import('@/features/reports/YearPage'));
 const CompletePage = lazy(() => import('@/features/transactions/CompletePage'));
@@ -93,7 +99,24 @@ const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'));
 const InstallPage = lazy(() => import('@/pages/InstallPage'));
 const LegalPage = lazy(() => import('@/pages/LegalPage'));
 
+let started = false;
+
+/** Al abrir la app (no al navegar) sale la pantalla que cada quien eligió. */
+function useStartPage() {
+  const startPage = useData((s) => s.settings.startPage);
+  const on = useFeatures();
+  const nav = useNavigate();
+  useLayoutEffect(() => {
+    if (started) return;
+    started = true;
+    // Si vienes de un atajo o un enlace, ese manda.
+    if (location.search || !['', '#', '#/'].includes(location.hash)) return;
+    if (startPage !== '/' && screenReady(startPage, on)) void nav(startPage, { replace: true });
+  }, [startPage, on, nav]);
+}
+
 function Shell() {
+  useStartPage();
   useBalanceCheckAutoOpen();
   return (
     <Layout>
@@ -101,6 +124,8 @@ function Shell() {
         <Outlet />
       </Suspense>
       <CaptureSheet />
+      <CommandPalette />
+      <ScreenSheet />
       <EditTransactionSheet />
       <BalanceCheckSheet />
     </Layout>
@@ -144,6 +169,8 @@ const router = createHashRouter([
       { path: '/plazos', element: <FinancingPage /> },
       { path: '/ingresos', element: <IncomePage /> },
       { path: '/mes-a-mes', element: <MonthsPage /> },
+      { path: '/comparar', element: <ComparePage /> },
+      { path: '/pegar', element: <PastePage /> },
       { path: '/tu-anio', element: <YearPage /> },
       { path: '/completar', element: <CompletePage /> },
       { path: '/resumen', element: <SummaryPage /> },

@@ -244,6 +244,20 @@ export const CoupleShareSchema = z.object({
 });
 export type CoupleShare = z.infer<typeof CoupleShareSchema>;
 
+/** Filtros de Movimientos con nombre. `period` se recalcula solo ("este mes"). */
+export const SavedViewSchema = z.object({
+  id: z.string().max(40),
+  name: z.string().min(1).max(30),
+  q: z.string().max(80).default(''),
+  kind: z.enum(['all', 'expense', 'income', 'other', 'review']).default('all'),
+  accountId: z.string().max(60).default(''),
+  categoryId: z.string().max(60).default(''),
+  period: z.string().max(20).default(''),
+  from: z.string().max(10).default(''),
+  to: z.string().max(10).default(''),
+});
+export type SavedView = z.infer<typeof SavedViewSchema>;
+
 export const SettingsSchema = z.object({
   theme: z.enum(['system', 'light', 'dark']).default('system'),
   accent: z.enum(['indigo', 'violet', 'blue', 'emerald', 'teal', 'rose', 'orange', 'graphite']).default('indigo'),
@@ -299,6 +313,8 @@ export const SettingsSchema = z.object({
   style: z.string().max(30).optional(),
   /** Los dos lugares libres de la barra (rutas). Vacío = como viene. */
   nav: z.array(z.string().max(60)).max(2).default([]),
+  /** La pantalla que sale al abrir Fina. */
+  startPage: z.string().max(60).default('/'),
   /** Atajos y números que pusiste en Inicio. */
   shortcuts: z.array(z.string().max(60)).max(8).default([]),
   metrics: z.array(z.string().max(30)).max(6).default([]),
@@ -306,6 +322,8 @@ export const SettingsSchema = z.object({
   labels: z.record(z.string().max(60), z.string().max(30)).default({}),
   /** Cómo llevas tus tarjetas: qué partes ves y en qué orden. Vacío = como viene. */
   cardParts: z.array(z.string().max(20)).max(10).default([]),
+  /** Tus vistas guardadas en Movimientos. */
+  savedViews: z.array(SavedViewSchema).max(12).default([]),
   /** Más espacio o más cosas en la pantalla. */
   density: z.enum(['cozy', 'compact']).default('cozy'),
   /** Modo sencillo: letras grandes y solo lo esencial. */

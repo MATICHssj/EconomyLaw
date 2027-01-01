@@ -31,6 +31,7 @@ import { WhoOwesCard } from '@/features/cardpots/WhoOwesCard';
 import { OwnerLabel } from '@/features/household/OwnerField';
 import { AccountForm } from './AccountForm';
 import { MoneyAtWorkCard } from './MoneyAtWorkCard';
+import { QuickAccount } from './QuickAccount';
 import { BestCardToday, OtherCards } from './CardHelpers';
 
 export default function CardsPage() {
@@ -76,53 +77,61 @@ export default function CardsPage() {
         cards.map((a) => {
           const st = f.statements.find((s) => s.accountId === a.id);
           return (
-            <Link key={a.id} to={`/cuentas/${a.id}`} className="block">
-              <Card
-                className="relative overflow-hidden text-white"
-                style={{ background: `linear-gradient(135deg, ${a.color}, #111827)` }}
-              >
-                <div className="flex items-start justify-between">
-                  <div>
-                    <p className="text-sm text-white/70">
-                      {a.name}
-                      <OwnerLabel ownerUid={a.ownerUid} />
-                    </p>
-                    {a.purpose && <p className="text-xs text-white/70">{a.purpose}</p>}
-                    <p className="text-3xl font-bold">
-                      <Money cents={st?.totalOwedCents ?? 0} />
-                    </p>
-                    <p className="text-xs text-white/70">debes en total</p>
-                  </div>
-                  {st && st.daysUntilDue >= 0 && st.remainingToPayCents > 0 && (
-                    <Badge tone={st.daysUntilDue <= 3 ? 'bad' : 'warn'}>
-                      Paga en {st.daysUntilDue} d
-                    </Badge>
-                  )}
-                </div>
-                {st ? (
-                  <div className="mt-4 grid grid-cols-3 gap-2 text-sm">
+            <div key={a.id} className="relative">
+              <Link to={`/cuentas/${a.id}`} className="block">
+                <Card
+                  className="relative overflow-hidden text-white"
+                  style={{ background: `linear-gradient(135deg, ${a.color}, #111827)` }}
+                >
+                  <div className="flex items-start justify-between pr-11">
                     <div>
-                      <p className="text-white/60">Sin intereses</p>
-                      <p className="font-semibold">
-                        <Money cents={st.remainingToPayCents} />
+                      <p className="text-sm text-white/70">
+                        {a.name}
+                        <OwnerLabel ownerUid={a.ownerUid} />
                       </p>
+                      {a.purpose && <p className="text-xs text-white/70">{a.purpose}</p>}
+                      <p className="text-3xl font-bold">
+                        <Money
+                          cents={st?.totalOwedCents ?? Math.max(0, -(f.balances[a.id] ?? 0))}
+                        />
+                      </p>
+                      <p className="text-xs text-white/70">debes en total</p>
                     </div>
-                    <div>
-                      <p className="text-white/60">Fecha límite</p>
-                      <p className="font-semibold">{formatLongDate(st.dueDate)}</p>
-                    </div>
-                    <div>
-                      <p className="text-white/60">Próximo corte</p>
-                      <p className="font-semibold">{formatLongDate(st.nextCutoffDate)}</p>
-                    </div>
+                    {st && st.daysUntilDue >= 0 && st.remainingToPayCents > 0 && (
+                      <Badge tone={st.daysUntilDue <= 3 ? 'bad' : 'warn'}>
+                        Paga en {st.daysUntilDue} d
+                      </Badge>
+                    )}
                   </div>
-                ) : (
-                  <p className="mt-3 text-sm text-white/80">
-                    Configura el corte y la fecha de pago →
-                  </p>
-                )}
-              </Card>
-            </Link>
+                  {st ? (
+                    <div className="mt-4 grid grid-cols-3 gap-2 text-sm">
+                      <div>
+                        <p className="text-white/60">Sin intereses</p>
+                        <p className="font-semibold">
+                          <Money cents={st.remainingToPayCents} />
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-white/60">Fecha límite</p>
+                        <p className="font-semibold">{formatLongDate(st.dueDate)}</p>
+                      </div>
+                      <div>
+                        <p className="text-white/60">Próximo corte</p>
+                        <p className="font-semibold">{formatLongDate(st.nextCutoffDate)}</p>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="mt-3 text-sm text-white/80">
+                      Configura el corte y la fecha de pago →
+                    </p>
+                  )}
+                </Card>
+              </Link>
+              <QuickAccount
+                account={a}
+                className="absolute top-3 right-3 text-white/80 hover:bg-white/15 hover:text-white"
+              />
+            </div>
           );
         })
       )}

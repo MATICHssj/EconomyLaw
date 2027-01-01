@@ -35,4 +35,14 @@ describe('respaldos', () => {
     expect(parseBackup(null).ok).toBe(false);
     expect(parseBackup({ app: 'Fina' }).ok).toBe(false);
   });
+
+  it('un respaldo parcial solo cambia los ajustes que trae', () => {
+    const r = parseBackup({
+      app: 'Fina',
+      settings: { accent: 'teal' },
+      rules: [{ id: 'r', match: { contains: 'cena' }, set: {}, createdAt: '2026-01-01' }],
+    });
+    expect(r.ok && r.backup.settings).toEqual({ accent: 'teal' });
+    expect(r.ok && r.backup.profile).toBeFalsy();
+  });
 });

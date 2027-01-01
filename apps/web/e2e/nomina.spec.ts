@@ -26,6 +26,7 @@ test('recibo de nómina: qué te descuentan, qué cambió y subir el XML', async
 
   // Desde Más.
   await page.getByRole('link', { name: 'Más', exact: true }).click();
+  await page.getByRole('button', { name: /^Hojas, archivos y papeles/ }).click();
   await page.getByRole('link', { name: /Recibo de nómina/ }).click();
   await expect(page.getByText('Tu último recibo')).toBeVisible();
   await expect(page.getByText(/Te depositaron/).first()).toBeVisible();

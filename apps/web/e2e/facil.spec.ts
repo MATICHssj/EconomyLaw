@@ -47,6 +47,8 @@ test('más fácil: buscar ajustes, pantallas que abren arriba, ayuda y lo que m�
   await page.getByLabel('Buscar en Más').fill('');
 
   // Una pantalla nueva abre arriba; al regresar, vuelves a donde estabas.
+  for (const name of [/^Lo de todos los días/, /^Tarjetas y deudas/, /^Ayuda y ajustes/])
+    await page.getByRole('button', { name }).click();
   await page.getByRole('link', { name: 'Categorías e íconos' }).scrollIntoViewIfNeeded();
   const before = await page.evaluate(() => window.scrollY);
   expect(before).toBeGreaterThan(300);

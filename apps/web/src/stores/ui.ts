@@ -24,6 +24,10 @@ interface UIState {
   editingTxId: string | null;
   /** Hoja "Ponte al corriente" (cuánto tienes hoy en cada cuenta). */
   balanceCheckOpen: boolean;
+  /** Buscador de todo (Ctrl+K). */
+  paletteOpen: boolean;
+  /** Hoja "Personalizar esta pantalla". */
+  screenSheet: boolean;
   privacyPeek: boolean;
   locked: boolean;
   installEvent: BeforeInstallPromptEvent | null;
@@ -32,6 +36,7 @@ interface UIState {
   closeCapture(): void;
   editTx(id: string | null): void;
   setBalanceCheck(open: boolean): void;
+  setPalette(open: boolean): void;
   pushToast(t: Omit<Toast, 'id' | 'timeout'> & { timeout?: number }): number;
   dismissToast(id: number): void;
   setLocked(v: boolean): void;
@@ -54,6 +59,8 @@ export const useUI = create<UIState>((set, get) => ({
   captureMode: null,
   editingTxId: null,
   balanceCheckOpen: false,
+  paletteOpen: false,
+  screenSheet: false,
   privacyPeek: false,
   locked: false,
   installEvent: null,
@@ -66,6 +73,9 @@ export const useUI = create<UIState>((set, get) => ({
   },
   editTx(id) {
     set({ editingTxId: id });
+  },
+  setPalette(open) {
+    set({ paletteOpen: open });
   },
   setBalanceCheck(open) {
     set({ balanceCheckOpen: open });

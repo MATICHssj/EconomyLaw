@@ -1,3 +1,9 @@
+import {
+  LEVEL_CHOICES,
+  chooseLevel,
+  levelInfo,
+  useLevelChoice,
+} from '@/features/levels/useLevelChoice';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import {
@@ -18,7 +24,6 @@ import {
   overrideSummary,
   splitTitle,
   BALANCE_CHECK_OPTIONS,
-  LEVEL_INFO,
   PERSONAS,
   PERSONA_INFO,
   profilePersonas,
@@ -76,7 +81,19 @@ import { DangerSheet, type DangerMode } from './DangerSheet';
 import { FeatureToggles } from '@/features/levels/FeatureToggles';
 import { useScrollToHash } from '@/features/levels/useBudgetMethod';
 
+/** Ajustes es larga: con esto llegas directo a cada parte. */
+const JUMPS = [
+  ['cuenta', 'Cuenta'],
+  ['perfil', 'Perfil'],
+  ['nivel', 'Nivel'],
+  ['apariencia', 'Letra y colores'],
+  ['notificaciones', 'Avisos'],
+  ['seguridad', 'PIN y privacidad'],
+  ['datos', 'Respaldo'],
+] as const;
+
 export default function SettingsPage() {
+  const levelChoice = useLevelChoice();
   const profile = useData((s) => s.profile);
   const settings = useData((s) => s.settings);
   const updateProfile = useData((s) => s.updateProfile);
@@ -104,6 +121,16 @@ export default function SettingsPage() {
   return (
     <div className="space-y-4">
       <PageHeader title="Ajustes" back />
+      <nav aria-label="Ir a" className="flex flex-wrap gap-2">
+        {JUMPS.map(([id, label]) => (
+          <Chip
+            key={id}
+            onClick={() => document.getElementById(id)?.scrollIntoView({ block: 'start' })}
+          >
+            {label}
+          </Chip>
+        ))}
+      </nav>
 
       <Card id="cuenta" className="scroll-mt-4 space-y-3">
         <CardTitle>Cuenta</CardTitle>
@@ -204,24 +231,24 @@ export default function SettingsPage() {
         <p className="text-sm text-muted">
           Es tu punto de partida: solo muestra u oculta funciones. Tus datos no cambian.
         </p>
-        {(['basic', 'organized', 'expert'] as Level[]).map((l) => (
+        {LEVEL_CHOICES.map((l) => (
           <button
             key={l}
             type="button"
-            onClick={() => void updateProfile({ level: l })}
-            aria-pressed={level === l}
+            onClick={() => void chooseLevel(l)}
+            aria-pressed={levelChoice === l}
             className={cx(
               'w-full rounded-2xl border-2 p-3 text-left transition',
-              level === l
+              levelChoice === l
                 ? 'border-accent-500 bg-accent-50 dark:bg-accent-950/40'
                 : 'border-line hover:border-accent-300',
             )}
           >
             <p className="font-semibold text-ink">
-              {LEVEL_INFO[l].label}{' '}
-              <span className="font-normal text-muted">· “{LEVEL_INFO[l].tagline}”</span>
+              {levelInfo(l).label}{' '}
+              <span className="font-normal text-muted">· “{levelInfo(l).tagline}”</span>
             </p>
-            <p className="text-sm text-muted">{LEVEL_INFO[l].description}</p>
+            <p className="text-sm text-muted">{levelInfo(l).description}</p>
           </button>
         ))}
         <div

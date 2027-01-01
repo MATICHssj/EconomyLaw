@@ -2,16 +2,17 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import {
   BUDGET_METHOD_INFO,
+  DIFFERENT_LEVEL,
   LEVEL_INFO,
   SPLIT_PRESETS,
   presetGroups,
   splitGroupsOf,
-  type Level,
 } from '@fina/core';
 import { useData } from '@/stores/data';
 import { toast } from '@/stores/ui';
 import { Badge, Button, Card, CardTitle, Money, PageHeader } from '@/components/ui';
 import { LevelGuide } from './LevelGuide';
+import { chooseLevel, useLevelChoice } from './useLevelChoice';
 import { FeatureToggles } from './FeatureToggles';
 import { SplitEditorSheet, SplitExample, useExampleIncome } from './SplitEditor';
 import { useChooseBudgetMethod, useCurrentSplitChoice, useScrollToHash } from './useBudgetMethod';
@@ -22,8 +23,8 @@ import { useChooseBudgetMethod, useCurrentSplitChoice, useScrollToHash } from '.
  */
 export default function LevelsPage() {
   useScrollToHash();
-  const level: Level = useData((s) => s.profile?.level ?? 'basic');
-  const updateProfile = useData((s) => s.updateProfile);
+  const choiceNow = useLevelChoice();
+  const different = choiceNow === 'different';
   const settings = useData((s) => s.settings);
   const income = useExampleIncome();
   const choice = useCurrentSplitChoice();
@@ -48,12 +49,33 @@ export default function LevelsPage() {
 
       <Card>
         <LevelGuide
-          current={level}
-          onUse={(l) => {
-            void updateProfile({ level: l });
+          current={different ? undefined : choiceNow}
+          initial={different ? 'expert' : choiceNow}
+          onUse={async (l) => {
+            await chooseLevel(l);
             toast(`Listo: ahora estás en ${LEVEL_INFO[l].label}. No se borró nada.`, 'success');
           }}
         />
+      </Card>
+
+      <Card className="space-y-2">
+        <CardTitle>Nivel {DIFFERENT_LEVEL.label}</CardTitle>
+        <p className="text-sm font-medium text-ink">“{DIFFERENT_LEVEL.tagline}”</p>
+        <p className="text-sm text-muted">{DIFFERENT_LEVEL.description}</p>
+        {different ? (
+          <Badge tone="good">tu nivel</Badge>
+        ) : (
+          <Button
+            block
+            variant="soft"
+            onClick={async () => {
+              await chooseLevel('different');
+              toast('Listo: ahora estás en Diferente. No se borró nada.', 'success');
+            }}
+          >
+            Usar {DIFFERENT_LEVEL.label}
+          </Button>
+        )}
       </Card>
 
       <Card id="funciones" className="scroll-mt-4 space-y-3">

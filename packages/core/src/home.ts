@@ -77,6 +77,24 @@ export function moveHomeSection(layout: HomeLayout | undefined, id: HomeSectionI
   return { order: list.map((s) => s.id), hidden: layout?.hidden ?? [] };
 }
 
+/** Como moveHomeSection, pero se brinca las ocultas: cada toque cambia algo que se ve. */
+export function moveVisibleHomeSection(layout: HomeLayout | undefined, id: HomeSectionId, dir: -1 | 1): HomeLayout {
+  const list = homeSections(layout);
+  const shown = list.filter((s) => !s.hidden);
+  const other = shown[shown.findIndex((s) => s.id === id) + dir];
+  const order = list.map((s) => s.id);
+  if (!other || !shown.some((s) => s.id === id)) return { order, hidden: layout?.hidden ?? [] };
+  const rest = order.filter((x) => x !== id);
+  rest.splice(rest.indexOf(other.id) + (dir === 1 ? 1 : 0), 0, id);
+  return { order: rest, hidden: layout?.hidden ?? [] };
+}
+
+/** Pone una sección hasta arriba y a la vista: lo que personalizas es lo primero que ves. */
+export function placeHomeFirst(layout: HomeLayout | undefined, id: HomeSectionId): HomeLayout {
+  const order = homeSections(layout).map((s) => s.id);
+  return { order: [id, ...order.filter((x) => x !== id)], hidden: (layout?.hidden ?? []).filter((h) => h !== id) };
+}
+
 /** Muestra u oculta una sección. */
 export function toggleHomeSection(layout: HomeLayout | undefined, id: HomeSectionId, show: boolean): HomeLayout {
   const hidden = (layout?.hidden ?? []).filter((h) => h !== id);

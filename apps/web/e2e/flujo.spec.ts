@@ -193,3 +193,78 @@ test('estudiante que trabaja y tiene un negocio: varios tipos e ingresos a la ve
   await expect(tortas).toContainText('+$600');
   expect(errors).toEqual([]);
 });
+
+test('los datos de ejemplo se quitan desde Inicio con un toque', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Comenzar' }).click();
+  await page.getByLabel('Tu nombre').fill('Ale');
+  for (let i = 0; i < 7; i++) {
+    const next = page.getByRole('button', { name: 'Continuar' });
+    if (!(await next.isVisible().catch(() => false))) break;
+    await next.click();
+  }
+  await page.getByRole('button', { name: /datos de ejemplo/ }).click();
+  await expect(page.getByText('Estás viendo datos de ejemplo.')).toBeVisible();
+  await page.getByRole('button', { name: 'Quitarlos y dejar lo mío' }).click();
+  await expect(page.getByText('Estás viendo datos de ejemplo.')).toBeHidden();
+  await page.goto('./#/movimientos');
+  await expect(page.getByText('Quincena')).toHaveCount(0);
+});
+
+test('con un archivo de Fina se entra directo, ya acomodada', async ({ page }) => {
+  await page.goto('./');
+  const createdAt = '2026-01-01T12:00:00.000Z';
+  const backup = {
+    app: 'Fina',
+    profile: { name: 'Sam', level: 'expert', onboarded: true },
+    settings: { nav: ['/movimientos', '/hojas'], labels: { '/hojas': 'Mis tablas' } },
+    categories: [{ id: 'cena', name: 'Cena', emoji: 'i:soup', type: 'expense' }],
+    rules: [
+      {
+        id: 'r1',
+        match: { contains: 'cena' },
+        set: { categoryId: 'cena' },
+        createdAt,
+      },
+    ],
+  };
+  await page.getByLabel('Elegir respaldo').setInputFiles({
+    name: 'fina.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(backup)),
+  });
+  await page.getByRole('button', { name: /^Restaurar 2/ }).click();
+  await expect(page.getByRole('heading', { name: /Sam/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Mis tablas' }).first()).toBeVisible();
+  await page.goto('./#/pegar');
+  await page.getByLabel('Pega aquí, un movimiento por renglón').fill('cena 150');
+  await page.getByRole('button', { name: 'Revisar' }).click();
+  await expect(page.getByLabel('Categoría de Cena')).toHaveValue('cena');
+});
+
+test('una tarjeta sin fecha de corte también dice cuánto se debe', async ({ page }) => {
+  await page.goto('./');
+  const backup = {
+    app: 'Fina',
+    profile: { name: 'Sam', level: 'basic', onboarded: true },
+    settings: { balanceCheckEvery: 'never' },
+    accounts: [
+      {
+        id: 'tdc',
+        name: 'Mi tarjeta',
+        type: 'credit',
+        openingBalanceCents: -123400,
+        createdAt: '2026-01-01T12:00:00.000Z',
+      },
+    ],
+  };
+  await page.getByLabel('Elegir respaldo').setInputFiles({
+    name: 'fina.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(backup)),
+  });
+  await page.getByRole('button', { name: /^Restaurar 1/ }).click();
+  await expect(page.getByRole('heading', { name: /Sam/ })).toBeVisible();
+  await page.goto('./#/tarjetas');
+  await expect(page.getByRole('link', { name: /Mi tarjeta/ }).last()).toContainText('$1,234');
+});

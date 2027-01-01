@@ -8,6 +8,7 @@ import {
   type Tracker,
   type TrackerColumn,
   type TrackerRow,
+  placeHomeFirst,
 } from '@fina/core';
 import {
   Button,
@@ -30,7 +31,9 @@ import {
   useSheets,
 } from '@/lib/sheets';
 import { useStored } from '@/features/tools/useStored';
+import { useData } from '@/stores/data';
 import { toast } from '@/stores/ui';
+import { PrintButton } from '@/components/PrintButton';
 import { blankRow, RowForm } from './RowForm';
 import { SheetForm } from './SheetForm';
 import { SheetSummary } from './SheetSummary';
@@ -46,7 +49,11 @@ const PER_ROW: Partial<Record<Tracker['mode'], string>> = {
 export default function SheetPage() {
   const { id } = useParams();
   const nav = useNavigate();
-  const sheet = useSheets().find((t) => t.id === id);
+  const sheets = useSheets();
+  const sheet = sheets.find((t) => t.id === id);
+  const anyPinned = sheets.some((t) => t.pinned && !t.archived);
+  const home = useData((s) => s.settings.home);
+  const updateSettings = useData((s) => s.updateSettings);
   const [row, setRow] = useState<TrackerRow | null>(null);
   const [editing, setEditing] = useState(false);
   const [views, setViews] = useStored<Record<string, 'list' | 'table'>>('fina:hojas-vista', {});
@@ -65,14 +72,18 @@ export default function SheetPage() {
         back
         actions={
           <>
+            <PrintButton />
             <IconButton
               label={sheet.pinned ? 'Quitar de Inicio' : 'Fijar en Inicio'}
-              onClick={() =>
+              onClick={() => {
+                // La primera que fijas sube hasta arriba de Inicio.
+                if (!sheet.pinned && !anyPinned)
+                  void updateSettings({ home: placeHomeFirst(home, 'sheets') });
                 void saveSheet(
                   { ...sheet, pinned: !sheet.pinned },
                   sheet.pinned ? 'Ya no sale en Inicio' : 'Lista: ya sale en Inicio',
-                )
-              }
+                );
+              }}
             >
               {sheet.pinned ? <PinOff className="h-5 w-5" /> : <Pin className="h-5 w-5" />}
             </IconButton>

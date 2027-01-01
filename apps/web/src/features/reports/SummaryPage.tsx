@@ -19,6 +19,7 @@ import { capitalize, useFinance, usePayday } from '@/lib/finance';
 import { exportReportXlsx, exportTransactionsCsv } from '@/lib/exporter';
 import { useData, useDocs } from '@/stores/data';
 import { toast } from '@/stores/ui';
+import { PrintButton } from '@/components/PrintButton';
 import {
   Button,
   Card,
@@ -119,8 +120,9 @@ export default function SummaryPage() {
     <div className="space-y-4">
       <PageHeader
         title="Resumen de tus finanzas"
-        subtitle="Todo junto y fácil de leer. Descárgalo en Excel."
+        subtitle="Todo junto y fácil de leer. Descárgalo en Excel o imprímelo."
         back
+        actions={<PrintButton />}
       />
 
       <Card className="space-y-3">
@@ -194,7 +196,7 @@ export default function SummaryPage() {
         )}
       </div>
 
-      <Card className="space-y-2">
+      <Card className="space-y-2" data-no-print>
         <CardTitle>Descargar</CardTitle>
         <p className="text-sm text-muted">
           El Excel trae varias hojas: <b className="text-ink">Resumen</b> (totales, en qué se te

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HOME_SECTIONS, homeSections, moveHomeSection, SettingsSchema, toggleHomeSection } from './index';
+import { HOME_SECTIONS, homeSections, moveHomeSection, moveVisibleHomeSection, placeHomeFirst, SettingsSchema, toggleHomeSection } from './index';
 
 describe('Inicio a tu gusto', () => {
   it('por defecto: todas en su orden y visibles', () => {
@@ -31,5 +31,22 @@ describe('Inicio a tu gusto', () => {
     expect(s.map((x) => x.id)).toHaveLength(HOME_SECTIONS.length);
     expect(s[0]!.id).toBe('recent');
     expect(s.map((x) => x.id).indexOf('savings')).toBe(s.map((x) => x.id).indexOf('capture') + 3);
+  });
+});
+
+describe('lo que personalizas va primero', () => {
+  it('pone una sección hasta arriba y la muestra si estaba oculta', () => {
+    const next = placeHomeFirst({ order: [], hidden: ['sheets', 'ant'] }, 'sheets');
+    expect(homeSections(next)[0]).toEqual({ id: 'sheets', hidden: false });
+    expect(next.hidden).toEqual(['ant']);
+  });
+
+  it('al mover se brinca las ocultas', () => {
+    const base = { order: [], hidden: ['shortcuts', 'metrics'] };
+    const seen = (l: { order: string[]; hidden: string[] }) => homeSections(l).filter((x) => !x.hidden).map((x) => x.id);
+    expect(seen(base).slice(0, 3)).toEqual(['numbers', 'capture', 'savings']);
+    expect(seen(moveVisibleHomeSection(base, 'savings', -1)).slice(0, 3)).toEqual(['numbers', 'savings', 'capture']);
+    expect(seen(moveVisibleHomeSection(base, 'capture', 1)).slice(0, 3)).toEqual(['numbers', 'savings', 'capture']);
+    expect(seen(moveVisibleHomeSection(base, 'numbers', -1))).toEqual(seen(base));
   });
 });
