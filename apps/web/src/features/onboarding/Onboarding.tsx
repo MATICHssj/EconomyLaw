@@ -1,3 +1,4 @@
+import { RestoreBackup } from '@/features/settings/RestoreBackup';
 import { config } from '@/config';
 import { EmojiIcon, LEVEL_ICONS } from '@/components/icons';
 import { useState } from 'react';
@@ -561,6 +562,7 @@ export function Onboarding() {
             {current === 'welcome' ? 'Comenzar' : 'Continuar'}
           </Button>
         )}
+        {current === 'welcome' && <RestoreBackup block label="Ya tengo mi archivo de Fina" />}
       </div>
     </div>
   );

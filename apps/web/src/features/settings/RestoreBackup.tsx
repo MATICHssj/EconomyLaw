@@ -29,7 +29,13 @@ export async function restoreBackup(b: ParsedBackup, includeProfile: boolean): P
   return ops.length;
 }
 
-export function RestoreBackup() {
+export function RestoreBackup({
+  label = 'Restaurar un respaldo',
+  block = false,
+}: {
+  label?: string;
+  block?: boolean;
+}) {
   const input = useRef<HTMLInputElement>(null);
   const [backup, setBackup] = useState<ParsedBackup | null>(null);
   const [includeProfile, setIncludeProfile] = useState(true);
@@ -54,8 +60,12 @@ export function RestoreBackup() {
 
   return (
     <>
-      <Button variant="secondary" onClick={() => input.current?.click()}>
-        <Upload className="h-4 w-4" /> Restaurar un respaldo
+      <Button
+        variant={block ? 'ghost' : 'secondary'}
+        block={block}
+        onClick={() => input.current?.click()}
+      >
+        <Upload className="h-4 w-4" /> {label}
       </Button>
       <input
         ref={input}
