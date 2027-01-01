@@ -51,8 +51,8 @@ export default function LevelsPage() {
         <LevelGuide
           current={different ? undefined : choiceNow}
           initial={different ? 'expert' : choiceNow}
-          onUse={(l) => {
-            void chooseLevel(l);
+          onUse={async (l) => {
+            await chooseLevel(l);
             toast(`Listo: ahora estás en ${LEVEL_INFO[l].label}. No se borró nada.`, 'success');
           }}
         />
@@ -68,8 +68,8 @@ export default function LevelsPage() {
           <Button
             block
             variant="soft"
-            onClick={() => {
-              void chooseLevel('different');
+            onClick={async () => {
+              await chooseLevel('different');
               toast('Listo: ahora estás en Diferente. No se borró nada.', 'success');
             }}
           >

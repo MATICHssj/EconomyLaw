@@ -32,11 +32,12 @@ export function SavedViews({
   const on = views.find((v) => same(v, current));
   if (!views.length && !active) return null;
 
-  function save() {
+  async function save() {
     const n = name?.trim();
     if (!n) return;
-    void update({ savedViews: [...views, { ...current, id: newId(), name: n }] });
     setName(null);
+    // Avisar hasta que ya quedó en el teléfono: si no, al recargar se podía perder.
+    await update({ savedViews: [...views, { ...current, id: newId(), name: n }] });
     toast(`Vista “${n}” guardada`, 'success');
   }
 
@@ -71,7 +72,7 @@ export function SavedViews({
         onClose={() => setName(null)}
         title="Guardar esta vista"
         footer={
-          <Button block disabled={!name?.trim()} onClick={save}>
+          <Button block disabled={!name?.trim()} onClick={() => void save()}>
             Guardar
           </Button>
         }
@@ -83,7 +84,7 @@ export function SavedViews({
           placeholder="Comidas del mes"
           hint="Guarda la búsqueda y los filtros que tienes puestos."
           onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && save()}
+          onKeyDown={(e) => e.key === 'Enter' && void save()}
         />
       </Sheet>
     </div>
