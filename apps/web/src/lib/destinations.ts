@@ -1,4 +1,5 @@
-import type { FeatureId } from '@fina/core';
+import { NAV_CHOICES, type FeatureId } from '@fina/core';
+import { useFeatures } from '@/lib/features';
 import { useData } from '@/stores/data';
 
 export interface Tile {
@@ -269,4 +270,28 @@ export const DESTINATIONS: Tile[] = SECTIONS.flatMap((s) => s.tiles);
 export function useLabels(): (to: string, fallback: string) => string {
   const labels = useData((s) => s.settings.labels);
   return (to, fallback) => labels[to] || fallback;
+}
+
+const CONFIG = SECTIONS.find((s) => s.title === 'Aprende y configura')?.tiles ?? [];
+
+/** Nombre normal de una pantalla que se puede personalizar (las de ajustes no). */
+export function screenName(to: string): string | undefined {
+  if (CONFIG.some((t) => t.to === to)) return undefined;
+  return (DESTINATIONS.find((d) => d.to === to) ?? NAV_CHOICES.find((c) => c.to === to))?.label;
+}
+
+/** ¿Esta pantalla existe y su función está prendida? */
+export function screenReady(to: string, on: (f: FeatureId) => boolean): boolean {
+  const d = DESTINATIONS.find((x) => x.to === to) ?? NAV_CHOICES.find((x) => x.to === to);
+  return !!d && !!screenName(to) && (!d.feature || on(d.feature));
+}
+
+/** Los dos botones libres de la barra de abajo y todo lo que se puede poner ahí. */
+export function useNavNow(): { now: string[]; choices: string[] } {
+  const nav = useData((s) => s.settings.nav);
+  const on = useFeatures();
+  const choices = NAV_CHOICES.filter((c) => !c.feature || on(c.feature)).map((c) => c.to);
+  const usual = ['/movimientos', on('calendar') ? '/calendario' : '/pagos'];
+  const mine = nav.filter((to) => choices.includes(to));
+  return { now: [...mine, ...usual.filter((u) => !mine.includes(u))].slice(0, 2), choices };
 }

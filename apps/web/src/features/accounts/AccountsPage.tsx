@@ -15,6 +15,7 @@ import {
   Stat,
 } from '@/components/ui';
 import { AccountForm } from './AccountForm';
+import { QuickAccount } from './QuickAccount';
 import { SpaceSwitcher } from '@/features/household/SpaceSwitcher';
 
 const GROUPS: Array<{ label: string; types: Account['type'][] }> = [
@@ -41,7 +42,8 @@ export default function AccountsPage() {
         actions={
           <div className="flex gap-2">
             <LinkButton size="sm" to="/bancos">
-              <ArrowLeftRight className="h-4 w-4" aria-hidden /> Por banco
+              <ArrowLeftRight className="h-4 w-4" aria-hidden />
+              <span className="sr-only sm:not-sr-only">Por banco</span>
             </LinkButton>
             <Button size="sm" onClick={() => setOpen(true)}>
               <Plus className="h-4 w-4" /> Nueva
@@ -82,38 +84,41 @@ export default function AccountsPage() {
               {list.map((a) => {
                 const bal = f.balances[a.id] ?? 0;
                 return (
-                  <ListItem
-                    key={a.id}
-                    to={`/cuentas/${a.id}`}
-                    icon={<AccountIcon account={a} />}
-                    title={
-                      <>
-                        {a.name}{' '}
-                        {a.archived && <span className="text-xs text-muted">(archivada)</span>}{' '}
-                        {a.space === 'household' && (
-                          <House
-                            className="inline h-3.5 w-3.5 text-muted"
-                            aria-label="Compartida"
-                          />
-                        )}
-                      </>
-                    }
-                    subtitle={`${
-                      a.card?.last4
-                        ? `${ACCOUNT_TYPE_LABELS[a.type]} •${a.card.last4}`
-                        : ACCOUNT_TYPE_LABELS[a.type]
-                    }${a.yieldRate ? ` · gana ${Math.round(a.yieldRate * 1000) / 10} % anual` : ''}`}
-                    right={
-                      LIABILITY_TYPES.has(a.type) ? (
-                        <div>
-                          <Money cents={Math.max(0, -bal)} className="font-semibold text-ink" />
-                          <div className="text-xs text-muted">debes</div>
-                        </div>
-                      ) : (
-                        <Money cents={bal} className="font-semibold text-ink" />
-                      )
-                    }
-                  />
+                  <div key={a.id} className="flex items-center">
+                    <ListItem
+                      className="min-w-0 flex-1"
+                      to={`/cuentas/${a.id}`}
+                      icon={<AccountIcon account={a} />}
+                      title={
+                        <>
+                          {a.name}{' '}
+                          {a.archived && <span className="text-xs text-muted">(archivada)</span>}{' '}
+                          {a.space === 'household' && (
+                            <House
+                              className="inline h-3.5 w-3.5 text-muted"
+                              aria-label="Compartida"
+                            />
+                          )}
+                        </>
+                      }
+                      subtitle={`${
+                        a.card?.last4
+                          ? `${ACCOUNT_TYPE_LABELS[a.type]} •${a.card.last4}`
+                          : ACCOUNT_TYPE_LABELS[a.type]
+                      }${a.yieldRate ? ` · gana ${Math.round(a.yieldRate * 1000) / 10} % anual` : ''}`}
+                      right={
+                        LIABILITY_TYPES.has(a.type) ? (
+                          <div>
+                            <Money cents={Math.max(0, -bal)} className="font-semibold text-ink" />
+                            <div className="text-xs text-muted">debes</div>
+                          </div>
+                        ) : (
+                          <Money cents={bal} className="font-semibold text-ink" />
+                        )
+                      }
+                    />
+                    <QuickAccount account={a} className="shrink-0" />
+                  </div>
                 );
               })}
             </Card>

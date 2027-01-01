@@ -1,6 +1,9 @@
 import { CommandPalette } from '@/components/CommandPalette';
-import { lazy, Suspense, useEffect } from 'react';
-import { createHashRouter, Navigate, Outlet, RouterProvider } from 'react-router';
+import { lazy, Suspense, useEffect, useLayoutEffect } from 'react';
+import { createHashRouter, Navigate, Outlet, RouterProvider, useNavigate } from 'react-router';
+import { screenReady } from '@/lib/destinations';
+import { useFeatures } from '@/lib/features';
+import { ScreenSheet } from '@/features/style/ScreenSheet';
 import { useSession } from '@/stores/session';
 import { useData } from '@/stores/data';
 import { useUI } from '@/stores/ui';
@@ -96,7 +99,24 @@ const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'));
 const InstallPage = lazy(() => import('@/pages/InstallPage'));
 const LegalPage = lazy(() => import('@/pages/LegalPage'));
 
+let started = false;
+
+/** Al abrir la app (no al navegar) sale la pantalla que cada quien eligió. */
+function useStartPage() {
+  const startPage = useData((s) => s.settings.startPage);
+  const on = useFeatures();
+  const nav = useNavigate();
+  useLayoutEffect(() => {
+    if (started) return;
+    started = true;
+    // Si vienes de un atajo o un enlace, ese manda.
+    if (location.search || !['', '#', '#/'].includes(location.hash)) return;
+    if (startPage !== '/' && screenReady(startPage, on)) void nav(startPage, { replace: true });
+  }, [startPage, on, nav]);
+}
+
 function Shell() {
+  useStartPage();
   useBalanceCheckAutoOpen();
   return (
     <Layout>
@@ -105,6 +125,7 @@ function Shell() {
       </Suspense>
       <CaptureSheet />
       <CommandPalette />
+      <ScreenSheet />
       <EditTransactionSheet />
       <BalanceCheckSheet />
     </Layout>

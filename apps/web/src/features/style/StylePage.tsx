@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { ArrowRight, X } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import {
   ACCENT_PALETTES,
   APP_STYLES,
@@ -9,7 +9,6 @@ import {
   MONEY_PLACES,
   NAV_CHOICES,
   type AccentName,
-  type MetricId,
   type Settings,
   type StyleId,
 } from '@fina/core';
@@ -18,7 +17,6 @@ import {
   Button,
   Card,
   CardTitle,
-  Chip,
   Input,
   LinkButton,
   PageHeader,
@@ -26,7 +24,15 @@ import {
   Select,
   cx,
 } from '@/components/ui';
-import { DESTINATIONS, SECTIONS, useLabels } from '@/lib/destinations';
+import {
+  DESTINATIONS,
+  SECTIONS,
+  screenName,
+  screenReady,
+  useLabels,
+  useNavNow,
+} from '@/lib/destinations';
+import { NumbersPicker, ShortcutsPicker } from './Pickers';
 import { CardWays } from '@/features/cardpots/CardWays';
 import { useFeatures } from '@/lib/features';
 import { useData } from '@/stores/data';
@@ -98,6 +104,7 @@ export default function StylePage() {
       </Card>
 
       <Look />
+      <StartPage />
       <NavBar />
       <PickNumbers />
       <PickShortcuts />
@@ -211,14 +218,10 @@ function Look() {
 
 /** Los dos lugares libres de la barra de abajo. */
 function NavBar() {
-  const settings = useData((s) => s.settings);
   const update = useData((s) => s.updateSettings);
-  const on = useFeatures();
   const named = useLabels();
-  const available = NAV_CHOICES.filter((c) => !c.feature || on(c.feature));
-  const usual = ['/movimientos', on('calendar') ? '/calendario' : '/pagos'];
-  const mine = settings.nav.filter((to) => available.some((a) => a.to === to));
-  const now = [...mine, ...usual.filter((u) => !mine.includes(u))].slice(0, 2);
+  const { now, choices } = useNavNow();
+  const available = NAV_CHOICES.filter((c) => choices.includes(c.to));
   const put = (i: number, to: string) => {
     const next = [...now];
     // Si ya estaba en el otro lugar, se intercambian.
@@ -248,74 +251,44 @@ function NavBar() {
 }
 
 function PickNumbers() {
-  const metrics = useData((s) => s.settings.metrics);
-  const update = useData((s) => s.updateSettings);
   return (
     <Card className="space-y-3">
       <CardTitle>Tus números en Inicio</CardTitle>
-      <p className="text-sm text-muted">Hasta 6. Salen en el orden en que los toques.</p>
-      <div className="flex flex-wrap gap-2">
-        {(Object.keys(METRICS) as MetricId[]).map((id) => {
-          const active = metrics.includes(id);
-          return (
-            <Chip
-              key={id}
-              active={active}
-              onClick={() => {
-                if (active) void update({ metrics: metrics.filter((m) => m !== id) });
-                else if (metrics.length < 6) void update({ metrics: [...metrics, id] });
-                else toast('Ya tienes 6. Quita uno para poner otro.');
-              }}
-            >
-              {METRICS[id]}
-            </Chip>
-          );
-        })}
-      </div>
+      <NumbersPicker />
     </Card>
   );
 }
 
 function PickShortcuts() {
-  const shortcuts = useData((s) => s.settings.shortcuts);
-  const update = useData((s) => s.updateSettings);
-  const on = useFeatures();
-  const named = useLabels();
-  const label = (to: string) => named(to, DESTINATIONS.find((d) => d.to === to)?.label ?? to);
   return (
     <Card className="space-y-3">
       <CardTitle>Tus atajos en Inicio</CardTitle>
-      <p className="text-sm text-muted">Hasta 8 pantallas a un toque.</p>
-      {shortcuts.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {shortcuts.map((to) => (
-            <button
-              key={to}
-              type="button"
-              aria-label={`Quitar atajo ${label(to)}`}
-              onClick={() => void update({ shortcuts: shortcuts.filter((x) => x !== to) })}
-              className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-3 py-1.5 text-sm font-medium text-ink"
-            >
-              {label(to)} <X className="h-3.5 w-3.5 text-muted" />
-            </button>
-          ))}
-        </div>
-      )}
-      {shortcuts.length < 8 && (
-        <Select
-          label="Agregar atajo"
-          value=""
-          onChange={(e) =>
-            e.target.value && void update({ shortcuts: [...shortcuts, e.target.value] })
-          }
-          options={[
-            { value: '', label: 'Elige una pantalla…' },
-            ...DESTINATIONS.filter(
-              (d) => (!d.feature || on(d.feature)) && !shortcuts.includes(d.to),
-            ).map((d) => ({ value: d.to, label: named(d.to, d.label) })),
-          ]}
-        />
-      )}
+      <ShortcutsPicker />
+    </Card>
+  );
+}
+
+/** Qué pantalla sale al abrir la app. */
+function StartPage() {
+  const startPage = useData((s) => s.settings.startPage);
+  const update = useData((s) => s.updateSettings);
+  const on = useFeatures();
+  const named = useLabels();
+  const screens = [...new Set(['/movimientos', ...DESTINATIONS.map((d) => d.to)])].filter((to) =>
+    screenReady(to, on),
+  );
+  return (
+    <Card className="space-y-3">
+      <CardTitle>Lo primero que ves</CardTitle>
+      <Select
+        label="Al abrir Fina"
+        value={screens.includes(startPage) ? startPage : '/'}
+        onChange={(e) => void update({ startPage: e.target.value })}
+        options={[
+          { value: '/', label: 'Inicio' },
+          ...screens.map((to) => ({ value: to, label: named(to, screenName(to)!) })),
+        ]}
+      />
     </Card>
   );
 }

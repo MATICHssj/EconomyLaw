@@ -18,7 +18,7 @@ test('Inicio a tu gusto y modo sencillo', async ({ page }) => {
   await expect(page.getByText('Tus gastos hormiga del mes')).toBeVisible();
 
   // Ocultar "Gastos hormiga" y volver a dejarlo como venía.
-  await page.getByRole('link', { name: 'Acomodar Inicio' }).click();
+  await page.goto('./#/inicio-a-tu-gusto');
   await expect(page.getByRole('heading', { name: 'Inicio a tu gusto' })).toBeVisible();
   const ant = page.getByRole('switch', { name: 'Mostrar Gastos hormiga' });
   await ant.click();

@@ -26,6 +26,8 @@ interface UIState {
   balanceCheckOpen: boolean;
   /** Buscador de todo (Ctrl+K). */
   paletteOpen: boolean;
+  /** Hoja "Personalizar esta pantalla". */
+  screenSheet: boolean;
   privacyPeek: boolean;
   locked: boolean;
   installEvent: BeforeInstallPromptEvent | null;
@@ -58,6 +60,7 @@ export const useUI = create<UIState>((set, get) => ({
   editingTxId: null,
   balanceCheckOpen: false,
   paletteOpen: false,
+  screenSheet: false,
   privacyPeek: false,
   locked: false,
   installEvent: null,

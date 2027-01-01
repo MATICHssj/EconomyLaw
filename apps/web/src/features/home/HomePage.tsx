@@ -51,7 +51,8 @@ import { useInsights, type Insight } from './insights';
 import { ALERTS_SHOWN, HIDE_DAYS, useHiddenInsights, visibleInsights } from './hiddenInsights';
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { homeSections, type HomeSectionId } from '@fina/core';
-import { SlidersHorizontal } from 'lucide-react';
+import { Pencil, SlidersHorizontal } from 'lucide-react';
+import { HomeEditor } from './HomeEditor';
 import { SimpleHome } from './SimpleHome';
 import { scheduleLocalReminders } from '@/lib/notifications';
 
@@ -118,6 +119,7 @@ function HomeContent() {
   const topMax = top[0]?.[1] ?? 1;
 
   const wide = useWide(1200);
+  const [editing, setEditing] = useState(false);
 
   if (settings.simpleMode)
     return (
@@ -410,11 +412,19 @@ function HomeContent() {
   const shown = homeSections(settings.home)
     .filter((x) => !x.hidden)
     .map((x) => x.id);
+  // En computadora, lo que pusiste antes que todo va en la columna principal, no a un lado.
+  const lead = settings.home.order.length ? shown.findIndex((id) => !SIDE.has(id)) : 0;
+  const onSide = (id: HomeSectionId, i: number) => i >= lead && SIDE.has(id);
+  const finishEditing = () => {
+    setEditing(false);
+    window.scrollTo(0, 0);
+    toast('Listo: así queda tu Inicio', 'success');
+  };
 
   return (
     <div className="space-y-4">
-      <header className="flex items-center justify-between pt-1">
-        <div>
+      <header className="flex items-center pt-1">
+        <div className="min-w-0 flex-1">
           <p className="text-sm text-muted">{formatLongDate(f.today)}</p>
           <h1 className="text-2xl font-bold tracking-tight text-ink">
             {greeting()}
@@ -424,7 +434,7 @@ function HomeContent() {
         <IconButton
           label="Buscar en Fina"
           onClick={() => useUI.getState().setPalette(true)}
-          className="ml-auto lg:hidden"
+          className="lg:hidden"
         >
           <Search className="h-5 w-5" />
         </IconButton>
@@ -434,8 +444,18 @@ function HomeContent() {
         >
           {settings.privacyMode ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
         </IconButton>
+        {panel !== 'couple' || !household ? (
+          <IconButton
+            label="Personalizar Inicio"
+            aria-pressed={editing}
+            onClick={() => setEditing((v) => !v)}
+            className={cx(editing && 'bg-accent-50 text-accent-700 dark:bg-accent-950/60')}
+          >
+            <Pencil className="h-5 w-5" />
+          </IconButton>
+        ) : null}
       </header>
-      <DemoNotice />
+      {!editing && <DemoNotice />}
 
       {household && <PanelSwitch value={panel} onChange={setPanel} />}
       {household && panel === 'couple' ? (
@@ -444,6 +464,8 @@ function HomeContent() {
           <CoupleCard />
           <CouplePanel />
         </>
+      ) : editing ? (
+        <HomeEditor sections={sections} onDone={finishEditing} />
       ) : (
         <>
           {wide ? (
@@ -451,7 +473,7 @@ function HomeContent() {
               {[false, true].map((side) => (
                 <div key={String(side)} className="space-y-4">
                   {shown
-                    .filter((id) => SIDE.has(id) === side)
+                    .filter((id, i) => onSide(id, i) === side)
                     .map((id) => (
                       <Fragment key={id}>{sections[id]}</Fragment>
                     ))}
@@ -470,13 +492,17 @@ function HomeContent() {
               <Sparkles className="h-4 w-4" aria-hidden />
               Fina a tu modo
             </Link>
-            <Link
-              to="/inicio-a-tu-gusto"
+            <button
+              type="button"
+              onClick={() => {
+                setEditing(true);
+                window.scrollTo(0, 0);
+              }}
               className="flex w-fit items-center gap-1.5 rounded-full px-3 py-2 text-sm text-muted transition hover:bg-surface-2 hover:text-ink"
             >
               <SlidersHorizontal className="h-4 w-4" aria-hidden />
               Acomodar Inicio
-            </Link>
+            </button>
           </div>
         </>
       )}

@@ -12,8 +12,9 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { ChevronLeft, ChevronRight, CircleHelp, Plus, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CircleHelp, Pencil, Plus, X } from 'lucide-react';
 import { lessonForPath } from '@/features/academy/help';
+import { screenName } from '@/lib/destinations';
 import { formatMoney, isSum, sumExpression } from '@fina/core';
 import { useData } from '@/stores/data';
 import { useUI } from '@/stores/ui';
@@ -67,15 +68,21 @@ export function LinkButton({
   size = 'md',
   className,
   children,
+  onClick,
 }: {
   to: string;
   variant?: BtnVariant;
   size?: keyof typeof btnSizes;
   className?: string;
   children: ReactNode;
+  onClick?: () => void;
 }) {
   return (
-    <Link to={to} className={cx(btnBase, btnVariants[variant], btnSizes[size], className)}>
+    <Link
+      to={to}
+      onClick={onClick}
+      className={cx(btnBase, btnVariants[variant], btnSizes[size], className)}
+    >
       {children}
     </Link>
   );
@@ -162,7 +169,7 @@ export function PageHeader({
   const mine = useData((s) => s.settings.labels[pathname]);
   return (
     <header className="mb-4 pt-2">
-      <div className="flex items-start gap-2">
+      <div className="flex flex-wrap items-start gap-2">
         {back && (
           <IconButton
             label="Regresar"
@@ -172,11 +179,23 @@ export function PageHeader({
             <ChevronLeft className="h-6 w-6" />
           </IconButton>
         )}
-        <h1 className="min-w-0 flex-1 pt-1 text-2xl font-bold tracking-tight text-ink">
-          {mine || title}
-        </h1>
+        {/* Si el nombre no cabe junto a los botones, los botones bajan de renglón. */}
+        <div className="flex min-w-0 grow basis-[min-content] items-start">
+          <h1 className="min-w-0 pt-1 text-2xl font-bold tracking-tight text-ink">
+            {mine || title}
+          </h1>
+          {screenName(pathname) && (
+            <IconButton
+              label="Personalizar esta pantalla"
+              onClick={() => useUI.setState({ screenSheet: true })}
+              className="mt-0.5 shrink-0 print:hidden"
+            >
+              <Pencil className="h-4 w-4" />
+            </IconButton>
+          )}
+        </div>
         {(actions || help) && (
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="ml-auto flex shrink-0 items-center gap-1">
             {actions}
             {help && (
               <IconButton

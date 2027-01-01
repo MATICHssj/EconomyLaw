@@ -313,6 +313,8 @@ export const SettingsSchema = z.object({
   style: z.string().max(30).optional(),
   /** Los dos lugares libres de la barra (rutas). Vacío = como viene. */
   nav: z.array(z.string().max(60)).max(2).default([]),
+  /** La pantalla que sale al abrir Fina. */
+  startPage: z.string().max(60).default('/'),
   /** Atajos y números que pusiste en Inicio. */
   shortcuts: z.array(z.string().max(60)).max(8).default([]),
   metrics: z.array(z.string().max(30)).max(6).default([]),
