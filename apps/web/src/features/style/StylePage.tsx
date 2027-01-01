@@ -67,7 +67,7 @@ export default function StylePage() {
       <Card>
         <CardTitle>¿Cómo te gusta llevarlo?</CardTitle>
         <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Estilo">
-          {APP_STYLES.map((s) => {
+          {APP_STYLES.filter((s) => s.id !== 'different' || settings.style === s.id).map((s) => {
             const active = (settings.style ?? 'original') === s.id;
             return (
               <button

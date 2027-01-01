@@ -1,9 +1,10 @@
+import { levelInfo, useLevelChoice } from '@/features/levels/useLevelChoice';
 import { EmojiIcon, LEVEL_ICONS } from '@/components/icons';
 import { FeedbackCard } from '@/components/FeedbackCard';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { ArrowRight, GraduationCap, Search, Settings } from 'lucide-react';
-import { FEATURES, LEVEL_INFO, normalizeText, type FeatureId, type Level } from '@fina/core';
+import { FEATURES, normalizeText, type FeatureId, type Level } from '@fina/core';
 import { useData } from '@/stores/data';
 import { useFeatures } from '@/lib/features';
 import { useSession } from '@/stores/session';
@@ -27,6 +28,7 @@ export default function MorePage() {
   const [q, setQ] = useState('');
   const nq = normalizeText(q);
   // Aprende: la siguiente guía de tu ruta.
+  const levelChoice = useLevelChoice();
   const done = completedLessons();
   const path = PATHS[savedPath(level)];
   const pathDone = path.lessons.filter((id) => done.has(id)).length;
@@ -69,7 +71,7 @@ export default function MorePage() {
             {mode === 'local' ? 'Modo sin cuenta' : user?.email}
           </p>
           <p className="text-sm text-muted">
-            Nivel {LEVEL_INFO[level].label} · {Math.round(progress * 100)} % de misiones
+            Nivel {levelInfo(levelChoice).label} · {Math.round(progress * 100)} % de misiones
           </p>
         </div>
         <LinkButton to="/ajustes" size="sm">

@@ -241,3 +241,30 @@ test('con un archivo de Fina se entra directo, ya acomodada', async ({ page }) =
   await page.getByRole('button', { name: 'Revisar' }).click();
   await expect(page.getByLabel('Categoría de Cena')).toHaveValue('cena');
 });
+
+test('una tarjeta sin fecha de corte también dice cuánto se debe', async ({ page }) => {
+  await page.goto('./');
+  const backup = {
+    app: 'Fina',
+    profile: { name: 'Sam', level: 'basic', onboarded: true },
+    settings: { balanceCheckEvery: 'never' },
+    accounts: [
+      {
+        id: 'tdc',
+        name: 'Mi tarjeta',
+        type: 'credit',
+        openingBalanceCents: -123400,
+        createdAt: '2026-01-01T12:00:00.000Z',
+      },
+    ],
+  };
+  await page.getByLabel('Elegir respaldo').setInputFiles({
+    name: 'fina.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(backup)),
+  });
+  await page.getByRole('button', { name: /^Restaurar 1/ }).click();
+  await expect(page.getByRole('heading', { name: /Sam/ })).toBeVisible();
+  await page.goto('./#/tarjetas');
+  await expect(page.getByRole('link', { name: /Mi tarjeta/ }).last()).toContainText('$1,234');
+});

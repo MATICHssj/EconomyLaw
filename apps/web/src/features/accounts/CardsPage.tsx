@@ -89,7 +89,7 @@ export default function CardsPage() {
                     </p>
                     {a.purpose && <p className="text-xs text-white/70">{a.purpose}</p>}
                     <p className="text-3xl font-bold">
-                      <Money cents={st?.totalOwedCents ?? 0} />
+                      <Money cents={st?.totalOwedCents ?? Math.max(0, -(f.balances[a.id] ?? 0))} />
                     </p>
                     <p className="text-xs text-white/70">debes en total</p>
                   </div>

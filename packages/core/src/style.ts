@@ -1,7 +1,7 @@
-import type { FeatureId } from './features';
+import { featureOn, type FeatureId } from './features';
 import type { HomeSectionId } from './home';
 import { HOME_SECTIONS } from './home';
-import type { Settings } from './schemas';
+import type { Level, Settings } from './schemas';
 
 // ——————————————————— Tu Fina a tu modo ———————————————————
 
@@ -42,7 +42,7 @@ export const NAV_CHOICES: Array<{ to: string; label: string; icon: string; featu
   { to: '/reportes', label: 'Reportes', icon: 'i:chartColumn', feature: 'reports' },
 ];
 
-export type StyleId = 'original' | 'sheet' | 'cards' | 'couple' | 'invest' | 'business' | 'calm';
+export type StyleId = 'original' | 'sheet' | 'cards' | 'couple' | 'invest' | 'business' | 'calm' | 'different';
 
 export interface AppStyle {
   id: StyleId;
@@ -58,6 +58,10 @@ export interface AppStyle {
   periodView: Settings['periodView'];
   density: Settings['density'];
   features: FeatureId[];
+  /** Cómo se llama cada sección en este estilo. */
+  labels?: Record<string, string>;
+  /** Qué partes de las tarjetas se ven. */
+  cardParts?: string[];
 }
 
 const style = (s: Partial<AppStyle> & Pick<AppStyle, 'id' | 'label' | 'hint' | 'icon'>): AppStyle => ({
@@ -145,18 +149,64 @@ export const APP_STYLES: AppStyle[] = [
     hide: ['metrics', 'shortcuts', 'savings', 'nextStep', 'couple', 'trip', 'sheets', 'topCategories', 'ant', 'assistant'],
     nav: ['/movimientos', '/calendario'],
   }),
+  style({
+    id: 'different',
+    label: 'Diferente',
+    hint: 'Como en un Excel: por quincena, tus hojas y de quién es cada parte de las tarjetas.',
+    icon: 'i:sliders',
+    top: ['numbers', 'capture', 'metrics', 'shortcuts', 'sheets', 'alerts', 'perDay', 'recent', 'couple', 'trip', 'savings'],
+    hide: ['nextStep', 'ant', 'assistant', 'topCategories'],
+    nav: ['/movimientos', '/tarjetas/quien-debe'],
+    shortcuts: ['/hojas', '/bancos', '/quincenas', '/mes-a-mes'],
+    metrics: ['spentMonth', 'cards', 'othersOwe', 'dueSoon'],
+    periodView: 'quincena',
+    density: 'compact',
+    features: ['trackers', 'creditCards', 'accounts', 'reports'],
+    labels: { '/tarjetas/quien-debe': 'Pagos TDC', '/hojas': 'Mis Excel', '/mes-a-mes': 'Resumen del año' },
+    cardParts: ['where', 'people', 'pots', 'cards'],
+  }),
 ];
+
+const DIFFERENT = APP_STYLES.find((s) => s.id === 'different')!;
+
+/** "Diferente" es el nivel Experto acomodado a la manera de un Excel. */
+export const DIFFERENT_LEVEL = {
+  label: 'Diferente',
+  tagline: 'Quiero llevarlo como en mi Excel.',
+  description:
+    'Por quincena, con tus hojas a la mano, el resumen del año y de quién es cada parte de tus tarjetas. Con las mismas funciones que Experto.',
+};
+
+export const isDifferent = (level: Level, style: string | undefined) => level === 'expert' && style === 'different';
+
+/** Elegir un nivel, contando "Diferente". Al salir de él, Inicio vuelve a como viene. */
+export function levelPatch(
+  choice: Level | 'different',
+  settings: Pick<Settings, 'featureOverrides'> & Partial<Pick<Settings, 'style' | 'labels'>>,
+): { level: Level; settings: Partial<Settings> | null } {
+  if (choice === 'different') {
+    const on = (f: FeatureId) => featureOn('expert', f, settings.featureOverrides);
+    return { level: 'expert', settings: applyStyle('different', settings, on) };
+  }
+  return { level: choice, settings: settings.style === 'different' ? applyStyle('original', settings, () => true) : null };
+}
 
 /** Lo que cambia en tus ajustes al elegir un estilo. Tus datos no se tocan. */
 export function applyStyle(
   id: StyleId,
-  settings: Pick<Settings, 'featureOverrides'>,
+  settings: Pick<Settings, 'featureOverrides'> & Partial<Pick<Settings, 'style' | 'labels'>>,
   isOn: (feature: FeatureId) => boolean,
 ): Partial<Settings> {
   const s = APP_STYLES.find((x) => x.id === id) ?? APP_STYLES[0]!;
   const overrides = { ...settings.featureOverrides };
   for (const f of s.features) if (!isOn(f)) overrides[f] = true;
+  // Los nombres de "Diferente" entran y salen con él; los que tú pusiste se quedan.
+  const labels = { ...settings.labels };
+  if (settings.style === 'different' && s.id !== 'different')
+    for (const [to, name] of Object.entries(DIFFERENT.labels ?? {})) if (labels[to] === name) delete labels[to];
+  for (const [to, name] of Object.entries(s.labels ?? {})) labels[to] ??= name;
   return {
+    ...(s.labels || settings.style === 'different' ? { labels, cardParts: [...(s.cardParts ?? [])] } : {}),
     style: s.id,
     simpleMode: false,
     home: {

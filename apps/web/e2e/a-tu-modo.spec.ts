@@ -57,7 +57,9 @@ test('Mis hojas: palomitas, cambiar columnas y traer de un Excel sin contraseña
   await expect(page.getByTestId('sheet-total')).toHaveText('1 de 14');
   // La tabla se desliza por dentro: la pantalla no se sale de lado.
   expect(
-    await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    ),
   ).toBe(0);
   await page.getByRole('button', { name: 'Editar hoja' }).click();
   await page.getByRole('button', { name: 'Quitar D', exact: true }).click();
@@ -129,4 +131,36 @@ test('Inversiones mes a mes y calculadora', async ({ page }) => {
   await expect(page.getByText(/al mes, .* al año/)).toBeVisible();
   await page.goto('./#/herramientas/invertir');
   await expect(page.getByText('Empezar con dinero y subir')).toBeVisible();
+});
+
+test('el nivel Diferente acomoda Fina como un Excel y los demás siguen igual', async ({ page }) => {
+  await start(page, false);
+  const bar = page.getByRole('navigation').first();
+  await page.goto('./#/ajustes');
+  await page.getByRole('button', { name: /^Diferente/ }).click();
+  await expect(page.getByRole('link', { name: 'Pagos TDC' }).first()).toBeVisible();
+  await page.goto('./#/mas');
+  await expect(page.getByText(/Nivel Diferente/)).toBeVisible();
+  await page.goto('./#/ajustes');
+  await page.getByRole('button', { name: /^Básico/ }).click();
+  await expect(page.getByRole('link', { name: 'Pagos TDC' })).toHaveCount(0);
+  await expect(bar.getByRole('link', { name: 'Agenda' })).toBeVisible();
+});
+
+test('se puede empezar en el nivel Diferente', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Comenzar' }).click();
+  await page.getByLabel('Tu nombre').fill('Ale');
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByRole('checkbox', { name: /Trabajo con sueldo/ }).click();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByRole('radio', { name: /^Diferente/ }).click();
+  for (let i = 0; i < 6; i++) {
+    const next = page.getByRole('button', { name: 'Continuar' });
+    if (!(await next.isVisible().catch(() => false))) break;
+    await next.click();
+  }
+  await page.getByRole('button', { name: '¡Empezar!' }).click();
+  await expect(page.getByText(/Buen[oa]s/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Pagos TDC' }).first()).toBeVisible();
 });

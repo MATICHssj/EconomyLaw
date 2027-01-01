@@ -4,7 +4,7 @@ import { featureOn } from './features';
 import { growth, growthScenarios, investmentMonth, investmentTotals, withMonthValue } from './growth';
 import { homeSections } from './home';
 import { SettingsSchema, TrackerSchema, type Investment, type Tracker } from './schemas';
-import { APP_STYLES, applyStyle, isMetric, NAV_CHOICES } from './style';
+import { APP_STYLES, applyStyle, levelPatch, isMetric, NAV_CHOICES } from './style';
 import { evenShares, findTables, isSecretColumn, settleUp, summarizeTracker, TRACKER_TEMPLATES, trackerFromTemplate, trackerToTable } from './trackers';
 
 let n = 0;
@@ -147,6 +147,17 @@ describe('a tu modo', () => {
       expect(new Set(list.map((x) => x.id)).size).toBe(list.length);
       expect(list.find((x) => x.id === 'capture')!.hidden).toBe(false);
     }
+  });
+  it('"Diferente" pone y quita lo suyo, y respeta tus nombres', () => {
+    const base = SettingsSchema.parse({ labels: { '/bancos': 'Mis cuentas', '/hojas': 'Libreta' } });
+    const into = levelPatch('different', base);
+    expect(into.level).toBe('expert');
+    const inside = SettingsSchema.parse({ ...base, ...into.settings });
+    expect(inside.labels).toMatchObject({ '/bancos': 'Mis cuentas', '/hojas': 'Libreta', '/tarjetas/quien-debe': 'Pagos TDC' });
+    const out = levelPatch('basic', inside);
+    expect(out.level).toBe('basic');
+    expect(SettingsSchema.parse({ ...inside, ...out.settings })).toMatchObject({ labels: base.labels, nav: [], cardParts: [], style: 'original', featureOverrides: {} });
+    expect(levelPatch('basic', base).settings).toBeNull();
   });
   it('los ajustes viejos siguen sirviendo', () => {
     expect(SettingsSchema.parse({ home: { order: ['recent'], hidden: [] } })).toMatchObject({ nav: [], shortcuts: [], metrics: [], labels: {}, density: 'cozy' });

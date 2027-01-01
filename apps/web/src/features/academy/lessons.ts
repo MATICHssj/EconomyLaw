@@ -115,7 +115,7 @@ const BASE_LESSONS: Lesson[] = [
     track: 'app',
     level: 'basic',
     body: [
-      'Fina tiene tres niveles: **Básico** (solo anotar y ver en qué se te va), **Organizado** (cuentas, tarjetas, presupuesto y metas) y **Experto** (base cero, deudas, tandas, inversiones y SAT).',
+      'Fina tiene cuatro niveles: **Básico** (solo anotar y ver en qué se te va), **Organizado** (cuentas, tarjetas, presupuesto y metas), **Experto** (base cero, deudas, tandas, inversiones y SAT) y **Diferente** (todo lo de Experto, acomodado como un Excel).',
       'El nivel es **solo el punto de partida**. ¿Eres Básico pero quieres metas? Préndelas. ¿Experto pero no haces tandas? Apágalas. Está en Ajustes → Nivel → Funciones a tu gusto.',
       'Cambiar de nivel o apagar algo **nunca borra tus datos**: solo lo muestra u oculta.',
     ],

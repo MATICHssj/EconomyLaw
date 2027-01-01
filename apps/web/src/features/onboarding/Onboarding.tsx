@@ -1,3 +1,9 @@
+import {
+  LEVEL_CHOICES,
+  chooseLevel,
+  levelInfo,
+  type LevelChoice,
+} from '@/features/levels/useLevelChoice';
 import { RestoreBackup } from '@/features/settings/RestoreBackup';
 import { config } from '@/config';
 import { EmojiIcon, LEVEL_ICONS } from '@/components/icons';
@@ -12,7 +18,6 @@ import {
   featureOn,
   presetGroups,
   withOverride,
-  LEVEL_INFO,
   PERSONAS,
   PERSONA_INFO,
   examplesFor,
@@ -74,7 +79,8 @@ export function Onboarding() {
   const updateProfile = useData((s) => s.updateProfile);
   const [step, setStep] = useState(0);
   const [name, setName] = useState(user?.name?.split(' ')[0] ?? '');
-  const [level, setLevel] = useState<Level>('basic');
+  const [levelChoice, setLevelChoice] = useState<LevelChoice>('basic');
+  const level: Level = levelChoice === 'different' ? 'expert' : levelChoice;
   const [guideOpen, setGuideOpen] = useState(false);
   /** Cómo quiere repartir: 'later', 'category', 'zero' o un reparto listo ('50-30-20'…). */
   const [split, setSplit] = useState('later');
@@ -158,6 +164,7 @@ export function Onboarding() {
           after: doc,
         })),
       );
+    if (levelChoice === 'different') await chooseLevel('different');
     // Ya nos dijo cuánto tiene hoy: no se lo volvemos a preguntar al entrar.
     await useData.getState().updateSettings({ balanceCheckedAt: todayISO() });
     // Su forma de repartir (no todos usan 50/30/20). Si eligió una, prendemos
@@ -286,7 +293,7 @@ export function Onboarding() {
                     onClick={() => {
                       const list = on ? personas.filter((x) => x !== p) : [...personas, p];
                       setPersonas(list);
-                      setLevel(suggestedLevelFor(list));
+                      setLevelChoice(suggestedLevelFor(list));
                       if (!sourcesTouched) setSources(sourcesForPersonas(list));
                     }}
                     className={cx(
@@ -324,27 +331,27 @@ export function Onboarding() {
               Puedes cambiarlo cuando quieras. Nunca pierdes información.
             </p>
             <div className="space-y-3" role="radiogroup">
-              {(['basic', 'organized', 'expert'] as Level[]).map((l) => (
+              {LEVEL_CHOICES.map((l) => (
                 <button
                   key={l}
                   type="button"
                   role="radio"
-                  aria-checked={level === l}
-                  onClick={() => setLevel(l)}
+                  aria-checked={levelChoice === l}
+                  onClick={() => setLevelChoice(l)}
                   className={cx(
                     'w-full rounded-2xl border-2 p-4 text-left transition',
-                    level === l
+                    levelChoice === l
                       ? 'border-accent-500 bg-accent-50 dark:bg-accent-950/40'
                       : 'border-line bg-surface hover:border-accent-300',
                   )}
                 >
                   <div className="flex items-center gap-2">
-                    <LevelIcon level={l} />
-                    <span className="text-lg font-bold text-ink">{LEVEL_INFO[l].label}</span>
-                    {level === l && <Check className="ml-auto h-5 w-5 text-accent-600" />}
+                    <LevelIcon level={l === 'different' ? 'expert' : l} />
+                    <span className="text-lg font-bold text-ink">{levelInfo(l).label}</span>
+                    {levelChoice === l && <Check className="ml-auto h-5 w-5 text-accent-600" />}
                   </div>
-                  <p className="mt-1 font-medium text-ink">“{LEVEL_INFO[l].tagline}”</p>
-                  <p className="mt-1 text-sm text-muted">{LEVEL_INFO[l].description}</p>
+                  <p className="mt-1 font-medium text-ink">“{levelInfo(l).tagline}”</p>
+                  <p className="mt-1 text-sm text-muted">{levelInfo(l).description}</p>
                 </button>
               ))}
             </div>
@@ -414,7 +421,7 @@ export function Onboarding() {
                 current={level}
                 initial={level}
                 onUse={(l) => {
-                  setLevel(l);
+                  setLevelChoice(l);
                   setGuideOpen(false);
                 }}
               />
